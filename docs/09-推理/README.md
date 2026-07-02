@@ -382,7 +382,7 @@ $$
 ### 9.8.3 推理总显存速算
 
 $$
-\text{Total Inference Memory} = \underbrace{N \times \text{bytes}}_{权重} + \underbrace{B \times 2 \times L \times h_{\text{kv}} \times d_k \times s \times \text{bytes}}_{Batch Size B 的 KV Cache}
+\text{Total Inference Memory} = \underbrace{N \times \text{bytes}}_{\text{权重}} + \underbrace{B \times 2 \times L \times h_{\text{kv}} \times d_k \times s \times \text{bytes}}_{\text{Batch Size B 的 KV Cache}}
 $$
 
 **工程速算**：

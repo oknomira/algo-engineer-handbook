@@ -416,7 +416,7 @@ $$
 ### 3.9.5 总显存速算公式
 
 $$
-\text{Total Memory} = \underbrace{N \times (p_{\text{param}} + p_{\text{grad}})}_{参数+梯度} + \underbrace{N \times p_{\text{opt}} \times s_{\text{opt}}}_{优化器状态} + \underbrace{M_{\text{act}}}_{激活值} + \underbrace{M_{\text{comm}}}_{通信缓冲}
+\text{Total Memory} = \underbrace{N \times (p_{\text{param}} + p_{\text{grad}})}_{\text{参数+梯度}} + \underbrace{N \times p_{\text{opt}} \times s_{\text{opt}}}_{\text{优化器状态}} + \underbrace{M_{\text{act}}}_{\text{激活值}} + \underbrace{M_{\text{comm}}}_{\text{通信缓冲}}
 $$
 
 **工程速算**：BF16 训练下，总显存 ≈ 参数量的 **16-20 倍**（假设未启用 Gradient Checkpointing）。例如 7B 模型约需 112-140 GB。
