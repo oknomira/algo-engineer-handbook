@@ -373,6 +373,182 @@ GRPO 的组内比较机制在 MoE 模型上存在特殊问题：
 
 ---
 
+## 7.9 PRM（Process Reward Model / 过程奖励模型）
+
+> 从结果监督到过程监督：让模型的每一步思考都得到精确的信用分配。
+
+### 7.9.1 ORM vs PRM：为什么需要过程监督
+
+奖励模型（Reward Model）在 RL 对齐中扮演着信用分配（credit assignment）的角色——它告诉策略网络"哪个输出更好"。根据监督的粒度，奖励模型可以分为两类：
+
+| 维度 | ORM（Outcome Reward Model） | PRM（Process Reward Model） |
+|------|----------------------------|----------------------------|
+| 监督粒度 | 整个回答一个奖励值 | 每个中间步骤一个奖励值 |
+| 信号形式 | $r(x, y) \in \mathbb{R}$ | $\{r(x, y_1), r(x, y_2), ..., r(x, y_K)\}$，$y_k$ 为第 $k$ 步 |
+| 信用分配 | 粗粒度：无法区分哪步对还是错 | 细粒度：可以定位到具体错误的步骤 |
+| 对推理任务 | 容易产生"正确答案但过程错误"的伪正反馈 | 强制正确推理过程 |
+| 标注成本 | 低（只需标注最终答案好坏） | 高（需要标注每一步的正确性） |
+| 代表工作 | InstructGPT RLHF | Let's Verify Step by Step (OpenAI 2023) |
+
+**为什么 ORM 不够？** 对于数学推理、代码生成等多步骤任务，ORM 只评估最终结果。一个典型的例子：
+
+> **问题**：如果 $x=3$，求 $2x^2 + 5$ 的值。
+>
+> 模型推理步骤：
+> 1. 首先计算 $x^2 = 9$ ✓
+> 2. 然后计算 $2 \cdot 9 = 18$ ✓
+> 3. 最后 $18 + 5 = 22$ ✓
+>
+> $\Rightarrow$ 最终答案 22，ORM 给高奖励 ✓（正确）
+>
+> 但如果模型第 2 步算成 $2 \cdot 9 = 17$，最后一步居然写成 $17 + 5 = 22$——ORM 同样给高奖励，因为最终答案对了。
+>
+> **这就是 ORM 的致命缺陷**：它无法检测推理过程中的错误，反而会强化错误的推理习惯。
+
+PRM 通过对每个步骤给出奖励，解决了这个问题：上述例子中，即使最终答案正确，PRM 会在第 2 步给出低分，从而引导模型学习正确的推理过程。
+
+### 7.9.2 PRM 的形式化定义
+
+令模型的完整生成为 $y = \{s_1, s_2, ..., s_K\}$，其中 $s_k$ 是第 $k$ 个推理步骤（通常以换行、自然段落或特殊分隔符如 `\n\n` 划分）。
+
+PRM 是一个函数：
+
+$$r_{\text{PRM}}(x, y) = \frac{1}{K} \sum_{k=1}^K R(s_k | x, s_{\lt k})$$
+
+其中 $R(s_k | x, s_{\lt k}) \in [0, 1]$ 表示第 $k$ 步在给定问题 $x$ 和历史步骤 $s_{\lt k}$ 下的**正确性概率**。
+
+更常用的形式是**步骤级 Advantage**：
+
+$$\hat{A}_k = R(s_k | x, s_{\lt k}) - \text{baseline}_k$$
+
+在集成到 RL 算法时，可以将 PRM 的步骤奖励转换为策略梯度中的 Advantage 信号。以下是两种主要集成方式：
+
+**方式一：Token 级 Credit Assignment**
+
+将步骤奖励均匀分配到该步骤的所有 token 上，然后在 PPO 中替代原有的奖励信号：
+
+$$r_t = \frac{R(s_k | x, s_{\lt k})}{|s_k|} \quad \text{for } t \in \text{positions of } s_k$$
+
+**方式二：Step-level Advantage 替代 Value Model**
+
+GRPO 风格：用 PRM 评分作为组内排序的依据，直接构造 Advantage：
+
+$$\hat{A}_i^{(k)} = \frac{R(s_k^{(i)} | x, s_{\lt k}^{(i)}) - \mu_{\text{group}}^{(k)}}{\sigma_{\text{group}}^{(k)}}$$
+
+其中上标 $(i)$ 表示第 $i$ 个采样，$\mu_{\text{group}}^{(k)}$ 和 $\sigma_{\text{group}}^{(k)}$ 是 $G$ 个采样在第 $k$ 步的 PRM 评分均值和标准差。
+
+### 7.9.3 PRM 训练数据构建
+
+PRM 的训练数据由 `(x, {s_1, ..., s_K}, {l_1, ..., l_K})` 三元组构成，其中 $l_k \in \{0, 1\}$ 是第 $k$ 步的二元正确性标签。构建方法主要有三种：
+
+**1. 人工标注（最准确，最昂贵）**
+
+OpenAI 在 "Let's Verify Step by Step"（2023）中采用的方法：
+- 对每个 MATH 问题的模型解答，逐步骤标注正确/错误
+- 标注者遵循严格的质量控制流程，对模糊步骤进行二次审核
+- 最终发布 PRM800K 数据集：约 800K 步骤级标注
+
+**2. MCTS / MC 估计（自动标注，有噪声）**
+
+通过蒙特卡洛搜索估计步骤的正确性概率：
+
+$$R(s_k | x, s_{\lt k}) \approx \mathbb{E}_{s_{k+1:K} \sim \pi(\cdot | x, s_{\le k})} [\text{is correct}]$$
+
+具体做法：
+- 从当前步骤开始，让模型继续生成 $N$ 条完整推理路径
+- 检查各路径的最终答案是否正确
+- $R(s_k) = \frac{\text{正确路径数}}{N}$
+
+代表工作：Math-Shepherd（Wang et al., 2024）、RLVF（Lightman et al., 2023 的自动变体）
+
+**3. 错误步骤定位 + 自动标注**
+
+利用"正确答案"和"错误答案"的对比来定位错误步骤：
+- 给定 $x$，采样两条轨迹：一条导向正确答案，一条导向错误答案
+- 在两条轨迹的交汇点中，找到第一个分叉步骤（模型在该步骤做出不同选择）
+- 将分叉点之前的步骤标为正确，分叉点之后的步骤标为错误
+
+### 7.9.4 PRM 训练方法
+
+**分类式训练（最常用）**
+
+将 PRM 建模为二分类器，预测每个步骤的正确性：
+
+$$\mathcal{L}_{\text{PRM}} = -\sum_{k=1}^K \left[ l_k \log R(s_k) + (1 - l_k) \log(1 - R(s_k)) \right]$$
+
+其中 $l_k \in \{0, 1\}$ 是步骤 $s_k$ 的正确性标签。
+
+PRM 通常基于一个预训练语言模型（如 LLaMA、Qwen 系列），在最后一层加一个线性分类头：
+
+$$R(s_k | x, s_{\lt k}) = \sigma(W \cdot h_k + b)$$
+
+其中 $h_k$ 是第 $k$ 步最后一个 token 的隐藏状态，$\sigma$ 是 sigmoid 函数。
+
+**对比式训练**
+
+利用步骤间的相对偏好信号进行训练。如果步骤 $s_k$ 比 $s_j$ 更正确，则：
+
+$$\mathcal{L}_{\text{contrast}} = -\log \frac{\exp(R(s_k))}{\exp(R(s_k)) + \exp(R(s_j))}$$
+
+**生成式训练（PRM 内化到模型本身）**
+
+不是训练一个外部奖励模型，而是让策略模型自己学会评估步骤正确性。例如在输出每个推理步骤后，模型 token 预测一个特殊的 `<CORRECT>` / `<WRONG>` 标记。这种方式省去了额外的 PRM 模型，但可能影响生成质量。
+
+### 7.9.5 PRM + RL：三种集成范式
+
+| 范式 | 描述 | 代表工作 | 优势 | 劣势 |
+|------|------|---------|------|------|
+| **Reward Shaping** | PRM 的步骤级奖励替代 ORM 的最终奖励，在 PPO 中作为 reward signal | Let's Verify Step by Step; Math-Shepherd | 细粒度指导，避免稀疏奖励 | 需要额外维护 PRM 模型 |
+| **Guided Search** | 推理时（inference-time）用 PRM 做 Beam Search / Best-of-N 的评分函数 | OpenAI PRM; Qwen2.5-Math PRM | 推理时可用，无需训练 | 不改变策略自身，仅改善搜索 |
+| **Self-Critic** | 策略模型自身生成步骤并评估步骤正确性，实现 Self-Play | AlphaMath; SPIN | 无需外部 RM | 自评可能存在偏差 |
+
+**Reward Shaping 的数学形式**
+
+在 PPO 中，PRM 提供的步骤级奖励直接替换（或加权组合）最终的 ORM 奖励：
+
+$$\hat{R}_t = \alpha \cdot R_{\text{PRM}}(s_k) + (1 - \alpha) \cdot R_{\text{ORM}}(y) \quad \text{for } t \in s_k$$
+
+实践中 $\alpha$ 通常取 $0.5$–$0.8$，优先保证过程正确性。
+
+**Guided Search 示例（Best-of-N with PRM）**
+
+```
+对于每个 prompt x:
+  1. 从 π_θ 采样 N 条完整推理路径 {y^(1), ..., y^(N)}
+  2. 对每条路径 y^(i) = {s_1^(i), ..., s_K^(i)}:
+     score(y^(i)) = min_k R_PRM(s_k^(i) | x, s_<k^(i))
+                  // 最差步骤评分——确保没有错误步骤
+  3. 选择 score 最高的路径作为最终输出
+```
+
+使用 `min` 聚合而非 `mean` 有直观意义：一条推理链的安全性与最弱一环相当。OpenAI 的实验表明 min-aggregation 比 mean-aggregation 在 MATH 上高出 3-5 个百分点。
+
+### 7.9.6 代表工作与局限性
+
+**代表工作**
+
+| 工作 | 年份 | 核心贡献 |
+|------|------|---------|
+| Let's Verify Step by Step（OpenAI）| 2023 | 提出 PRM800K 数据集，证明 PRM 显著优于 ORM |
+| Math-Shepherd | 2024 | 提出自动化 PRM 数据标注（MCTS 估计），无需人工 |
+| OpenR（ETH / PKU）| 2024 | 开源 PRM 训练 + RL 集成框架 |
+| Qwen2.5-Math PRM | 2024 | 发布 Qwen2.5-Math-PRM-72B，当前最强开源 PRM |
+| DeepSeek-R1（隐含 PRM）| 2025 | 通过 GRPO + 可验证奖励实现隐式过程监督 |
+| AlphaMath（Self-Play PRM）| 2024 | 将 PRM 与 MCTS 结合，实现自我改进 |
+| SPIN（Self-Play Fine-Tuning）| 2024 | 模型即裁判：用自身判断作为奖励信号 |
+
+**局限性 ⚠️**
+
+1. **步骤划分标准不统一**：什么是"一步"？按换行、按句子、还是按语义块？不同的划分方式会导致不同的 PRM 行为。
+2. **标注噪声**：自动标注方法（MCTS 估计）会产生假阳性——一个步骤在 MCTS 中看似正确是因为后续路径碰巧纠错了，而非该步骤本身正确。
+3. **泛化性不足**：在数学推理上训练的 PRM 迁移到代码、逻辑推理等领域的表现明显下降。领域特化的 PRM 是目前的主流。
+4. **计算开销**：PRM 需要对每个步骤做一次前向推理，推理时开销是 ORM 的 $K$ 倍（$K$ 为步数）。Flash PRM 等方案通过一次性编码 + 步骤级分类头来降低开销。
+5. **PRM 自身的对抗鲁棒性**：模型可能学会生成"看起来正确"的步骤来欺骗 PRM，而非真正改进推理过程。这与 GRPO 中的 reward hacking 类似。
+
+（参考：Lightman et al., 2023 "Let's Verify Step by Step" [2305.20050]; Wang et al., 2024 "Math-Shepherd" [2312.08935]; Luo et al., 2024 "OpenR" [2410.13742]; Qwen Team, 2024 "Qwen2.5-Math" [2409.12122]; DeepSeek-AI, 2025 "DeepSeek-R1" [2501.12948]; Chen et al., 2024 "AlphaMath" [2405.03548]; Chen et al., 2024 "SPIN" [2404.00635]）
+
+---
+
 ## 参考来源
 
 - [Training language models to follow instructions with human feedback](https://arxiv.org/abs/2203.02155) — Ouyang et al., NeurIPS 2022 (InstructGPT). [Used for: §7.1, §7.2]
@@ -381,10 +557,16 @@ GRPO 的组内比较机制在 MoE 模型上存在特殊问题：
 - [DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning](https://arxiv.org/abs/2501.12948) — DeepSeek-AI, 2025. [Used for: §7.5]
 - [Advantage Collapse in Group Relative Policy Optimization](https://arxiv.org/abs/2605.21125) — 2025. [Used for: §7.5.3]
 - [MO-GRPO: Mitigating Reward Hacking of Group Relative Policy Optimization](https://arxiv.org/abs/2509.22047) — 2025. [Used for: §7.5.3]
-- [GRPO is Secretly a Process Reward Model](https://arxiv.org/abs/2509.21154) — 2025. [Used for: §7.5.3 §⑤]
-- [From Reasoning to Agentic: Credit Assignment in Reinforcement Learning](https://arxiv.org/abs/2604.09459) — 2025. [Used for: §7.5.3 §⑤]
+- [GRPO is Secretly a Process Reward Model](https://arxiv.org/abs/2509.21154) — 2025. [Used for: §7.5.3, §7.9]
+- [From Reasoning to Agentic: Credit Assignment in Reinforcement Learning](https://arxiv.org/abs/2604.09459) — 2025. [Used for: §7.5.3]
 - [A Survey of On-Policy Distillation for Large Language Models](https://arxiv.org/abs/2604.00626) — 2025. [Used for: §7.6]
 - [OPD+: Rethinking the Advantage Design for On-Policy Distillation](https://arxiv.org/abs/2606.01039) — 2026. [Used for: §7.6.3]
 - [Llama 2: Open Foundation and Fine-Tuned Chat Models](https://arxiv.org/abs/2307.09288) — Touvron et al., 2023. [Used for: §7.2 (RLHF practical case)]
 - [GVPO: Group Variance Policy Optimization](https://openreview.net/forum?id=cCYUFaR6En) — 2025. [Used for: §7.5.4]
 - [Stabilizing MoE Reinforcement Learning by Aligning Training and Inference Routers](https://arxiv.org/abs/2510.11370) — 2025. [Used for: §7.8]
+- [Let's Verify Step by Step](https://arxiv.org/abs/2305.20050) — Lightman et al., 2023 (OpenAI PRM). [Used for: §7.9]
+- [Math-Shepherd: Verify and Reinforce LLMs Step-by-Step without Human Annotations](https://arxiv.org/abs/2312.08935) — Wang et al., 2024. [Used for: §7.9]
+- [OpenR: An Open Source Framework for Advanced Math Reasoning with Process Rewards](https://arxiv.org/abs/2410.13742) — Luo et al., 2024. [Used for: §7.9]
+- [Qwen2.5-Math: Open Mathematical Language Models](https://arxiv.org/abs/2409.12122) — Qwen Team, 2024. [Used for: §7.9]
+- [AlphaMath: Process Reward Model for Mathematical Reasoning](https://arxiv.org/abs/2405.03548) — Chen et al., 2024. [Used for: §7.9]
+- [SPIN: Self-Play Fine-Tuning Makes Language Models Better](https://arxiv.org/abs/2404.00635) — Chen et al., 2024. [Used for: §7.9]
