@@ -1,0 +1,819 @@
+
+<!DOCTYPE HTML>
+<html lang="zh" >
+    <head>
+        <meta charset="UTF-8">
+        <title>06 监督微调 (SFT) · 算法工程师知识技能手册</title>
+        <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+        <meta name="description" content="">
+        <meta name="generator" content="HonKit 6.2.2">
+        
+        
+        
+    
+    <link rel="stylesheet" href="../../gitbook/style.css">
+
+    
+            
+                
+                <link rel="stylesheet" href="../../gitbook/honkit-plugin-katex/katex.min.css">
+                
+            
+                
+                <link rel="stylesheet" href="../../gitbook/@honkit/honkit-plugin-highlight/website.css">
+                
+            
+                
+                <link rel="stylesheet" href="../../gitbook/@honkit/honkit-plugin-fontsettings/website.css">
+                
+            
+        
+
+    
+
+    
+        
+    
+        
+    
+        
+    
+        
+    
+        
+    
+        
+    
+
+        
+    
+    
+    <meta name="HandheldFriendly" content="true"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <link rel="apple-touch-icon-precomposed" sizes="152x152" href="../../gitbook/images/apple-touch-icon-precomposed-152.png">
+    <link rel="shortcut icon" href="../../gitbook/images/favicon.ico" type="image/x-icon">
+
+    
+    <link rel="next" href="../07-RL/" />
+    
+    
+    <link rel="prev" href="../05-PEFT/" />
+    
+
+    </head>
+    <body>
+        
+<div class="book honkit-cloak">
+    <div class="book-summary">
+        
+            
+            
+                <nav role="navigation">
+                
+
+
+<ul class="summary">
+    
+    
+
+    
+
+    
+        
+        
+    
+        <li class="chapter " data-level="1.1" data-path="../../">
+            
+                <a href="../../">
+            
+                    
+                    📖 关于本书
+            
+                </a>
+            
+
+            
+        </li>
+    
+
+    
+        
+        <li class="header">基础篇</li>
+        
+        
+    
+        <li class="chapter " data-level="2.1" data-path="../01-数学基础/">
+            
+                <a href="../01-数学基础/">
+            
+                    
+                    01 数学基础
+            
+                </a>
+            
+
+            
+        </li>
+    
+        <li class="chapter " data-level="2.2" data-path="../02-大模型基础结构/">
+            
+                <a href="../02-大模型基础结构/">
+            
+                    
+                    02 大模型基础结构
+            
+                </a>
+            
+
+            
+        </li>
+    
+
+    
+        
+        <li class="header">训练篇</li>
+        
+        
+    
+        <li class="chapter " data-level="3.1" data-path="../03-Pretrain/">
+            
+                <a href="../03-Pretrain/">
+            
+                    
+                    03 预训练 (Pretrain)
+            
+                </a>
+            
+
+            
+        </li>
+    
+        <li class="chapter " data-level="3.2" data-path="../04-Continue-Pretrain/">
+            
+                <a href="../04-Continue-Pretrain/">
+            
+                    
+                    04 持续预训练 (Continue Pretrain)
+            
+                </a>
+            
+
+            
+        </li>
+    
+        <li class="chapter " data-level="3.3" data-path="../05-PEFT/">
+            
+                <a href="../05-PEFT/">
+            
+                    
+                    05 参数高效微调 (PEFT)
+            
+                </a>
+            
+
+            
+        </li>
+    
+        <li class="chapter active" data-level="3.4" data-path="./">
+            
+                <a href="./">
+            
+                    
+                    06 监督微调 (SFT)
+            
+                </a>
+            
+
+            
+        </li>
+    
+        <li class="chapter " data-level="3.5" data-path="../07-RL/">
+            
+                <a href="../07-RL/">
+            
+                    
+                    07 强化学习 (RL)
+            
+                </a>
+            
+
+            
+        </li>
+    
+
+    
+        
+        <li class="header">工程篇</li>
+        
+        
+    
+        <li class="chapter " data-level="4.1" data-path="../08-分布式训练/">
+            
+                <a href="../08-分布式训练/">
+            
+                    
+                    08 大规模分布式训练
+            
+                </a>
+            
+
+            
+        </li>
+    
+        <li class="chapter " data-level="4.2" data-path="../09-推理/">
+            
+                <a href="../09-推理/">
+            
+                    
+                    09 推理优化
+            
+                </a>
+            
+
+            
+        </li>
+    
+
+    
+        
+        <li class="header">进阶篇</li>
+        
+        
+    
+        <li class="chapter " data-level="5.1" data-path="../10-Agent/">
+            
+                <a href="../10-Agent/">
+            
+                    
+                    10 Agent 与大模型应用
+            
+                </a>
+            
+
+            
+        </li>
+    
+        <li class="chapter " data-level="5.2" data-path="../11-常用算法细讲/">
+            
+                <a href="../11-常用算法细讲/">
+            
+                    
+                    11 常用算法细讲
+            
+                </a>
+            
+
+            
+        </li>
+    
+        <li class="chapter " data-level="5.3" data-path="../12-框架指南/">
+            
+                <a href="../12-框架指南/">
+            
+                    
+                    12 常用框架指南
+            
+                </a>
+            
+
+            
+        </li>
+    
+
+    
+        
+        <li class="header">附录</li>
+        
+        
+    
+        <li class="chapter " data-level="6.1" data-path="../13-参考文献/">
+            
+                <a href="../13-参考文献/">
+            
+                    
+                    13 参考文献
+            
+                </a>
+            
+
+            
+        </li>
+    
+
+    
+
+    <li class="divider"></li>
+
+    <li>
+        <a href="https://github.com/honkit/honkit" target="blank" class="gitbook-link">
+            本書使用 HonKit 釋出
+        </a>
+    </li>
+</ul>
+
+
+                </nav>
+            
+        
+    </div>
+
+    <div class="book-body">
+        
+            <div class="body-inner">
+                
+                    
+
+<div class="book-header" role="navigation">
+    
+
+    <!-- Title -->
+    <h1>
+        <i class="fa fa-circle-o-notch fa-spin"></i>
+        <a href="../.." >06 监督微调 (SFT)</a>
+    </h1>
+</div>
+
+
+
+
+                    <div class="page-wrapper" tabindex="-1" role="main">
+                        <div class="page-inner">
+                            
+                                <section class="normal markdown-section">
+                                
+                                <h1 id="06-监督微调（sft）">06 监督微调（SFT）</h1>
+<blockquote>
+<p>从基座模型到指令跟随模型：数据构建、训练策略与 MoE 微调的特殊问题。</p>
+</blockquote>
+<hr></hr>
+<h2 id="61-sft-的目标">6.1 SFT 的目标</h2>
+<p>预训练之后，模型具备强大的语言能力，但不会"回答问题"——它的输出分布反映了训练语料的统计特性，而非人类的指令跟随期望。SFT（Supervised Fine-Tuning）填补这一鸿沟。</p>
+<p><strong>SFT 的核心目标</strong>：</p>
+<ol>
+<li><strong>格式对齐</strong>：学会对话格式（User/Assistant 轮次）</li>
+<li><strong>指令遵循</strong>：理解并执行用户的请求</li>
+<li><strong>拒绝能力</strong>：学会拒绝不当请求（与 RLHF 配合更有效）</li>
+<li><strong>风格适配</strong>：调整回答的语言风格、详细程度等</li>
+</ol>
+<p>与预训练不同，SFT 是<strong>有监督学习</strong>——使用人工标注或高质量合成的 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><mtext>指令</mtext><mo separator="true">,</mo><mtext>回答</mtext><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">(指令, 回答)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord cjk_fallback">指令</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mord cjk_fallback">回答</span><span class="mclose">)</span></span></span></span> 对进行训练。损失函数仍是 NTP，但<strong>只在回答部分计算梯度</strong>（见 §6.4）。</p>
+<hr></hr>
+<h2 id="62-指令数据构建">6.2 指令数据构建</h2>
+<p>数据是 SFT 的核心——数据质量远胜数量。</p>
+<h3 id="621-数据格式">6.2.1 数据格式</h3>
+<table>
+<thead>
+<tr>
+<th>格式</th>
+<th>代表</th>
+<th>特点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Alpaca</strong></td>
+<td><code>{"instruction": "...", "input": "...", "output": "..."}</code></td>
+<td>单轮问答，最早被广泛使用</td>
+</tr>
+<tr>
+<td><strong>ShareGPT</strong></td>
+<td>多轮对话 JSON</td>
+<td>包含完整多轮对话，广泛应用于开源模型</td>
+</tr>
+<tr>
+<td><strong>ChatML</strong></td>
+<td>`&lt;</td>
+<td>im_start</td>
+<td>&gt;system\n...&lt;</td>
+<td>im_end</td>
+<td>&gt;\n...`</td>
+<td>结构化角色标签，支持 system/user/assistant</td>
+</tr>
+<tr>
+<td><strong>Messages</strong></td>
+<td>OpenAI API 格式</td>
+<td>标准化 message 列表（role + content）</td>
+</tr>
+</tbody>
+</table>
+<h3 id="622-人工标注-vs-合成数据">6.2.2 人工标注 vs 合成数据</h3>
+<table>
+<thead>
+<tr>
+<th>维度</th>
+<th>人工标注</th>
+<th>合成数据</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>成本</strong></td>
+<td>高（每条约 $0.5-5）</td>
+<td>低</td>
+</tr>
+<tr>
+<td><strong>质量</strong></td>
+<td>高（受标注者水平影响）</td>
+<td>参差不齐（受教师模型影响）</td>
+</tr>
+<tr>
+<td><strong>多样性</strong></td>
+<td>有限（标注者偏好分布窄）</td>
+<td>高（可指定 prompt 模板）</td>
+</tr>
+<tr>
+<td><strong>规模</strong></td>
+<td>万级</td>
+<td>百万级</td>
+</tr>
+<tr>
+<td><strong>典型应用</strong></td>
+<td>LLaMA 2 RLHF 偏好数据</td>
+<td>Alpaca, OpenHermes, UltraChat</td>
+</tr>
+</tbody>
+</table>
+<p><strong>当前最佳实践</strong>：两者结合。用合成数据快速覆盖广度，人工数据校准质量。</p>
+<h3 id="623-数据多样性">6.2.3 数据多样性</h3>
+<p>数据的多样性比数量更重要。LIMA（Zhou et al., 2023）的实验表明：<strong>1000 条高质量多样化数据 = 50000 条普通数据</strong>。</p>
+<p>高质量 SFT 数据涵盖的维度：</p>
+<ul>
+<li><strong>任务类型</strong>：问答、写作、总结、翻译、代码、推理等</li>
+<li><strong>难度级别</strong>：简单（单步）、中等（多步推理）、困难（需要专业知识）</li>
+<li><strong>输出长度</strong>：短回答（1-3 句）、中长度（段落）、长回答（多段）</li>
+<li><strong>语言</strong>：中文、英文、代码中英文混合等</li>
+<li><strong>多轮 vs 单轮</strong>：混合比例</li>
+</ul>
+<p>（参考：Zhou et al., 2023, "LIMA: Less Is More for Alignment" [2305.11206]）</p>
+<h3 id="624-数据质量筛选">6.2.4 数据质量筛选</h3>
+<p><strong>自动化筛选方法</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>方法</th>
+<th>核心思想</th>
+<th>代表性工作</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>困惑度过滤</strong></td>
+<td>去掉模型困惑度过低的样本（太简单、可能已被记忆）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><strong>InstaQA</strong></td>
+<td>用 LLM 生成答案 → 另一 LLM 判断质量 → 筛选</td>
+<td>Chen et al., 2024</td>
+</tr>
+<tr>
+<td><strong>Deita</strong></td>
+<td>基于易难度打分进行数据选择</td>
+<td>Liu et al., 2024</td>
+</tr>
+<tr>
+<td><strong>数据难易度评分</strong></td>
+<td>复杂度、领域特异性、推理步骤数等指标</td>
+<td>—</td>
+</tr>
+<tr>
+<td><strong>指令逆转</strong></td>
+<td>从回答反向生成指令，评估指令-回答对齐度</td>
+<td>AutoIF</td>
+</tr>
+</tbody>
+</table>
+<hr></hr>
+<h2 id="63-数据质量--数量">6.3 数据质量 &gt; 数量</h2>
+<h3 id="631-lima-假设">6.3.1 LIMA 假设</h3>
+<blockquote>
+<p>"A model's knowledge and capabilities are largely learned during pretraining, while alignment teaches it which subdistribution of formats to use."</p>
+</blockquote>
+<p>意思是：<strong>预训练学知识，SFT 学格式</strong>。如果这个假设成立，SFT 只需要少量高质量样例来"教会"模型交互格式即可。</p>
+<p>实证上，LIMA 用 1000 条数据达到或接近 GPT-3.5 的水平，但后续研究表明这个结论对<strong>复杂推理任务不完全适用</strong>——SFT 数据中包含推理过程和步骤分解对模型的学习仍有帮助。</p>
+<h3 id="632-何时需要大量-sft-数据">6.3.2 何时需要大量 SFT 数据</h3>
+<ul>
+<li><strong>格式简单、知识需求低的任务</strong>（如写邮件、简单问答）：1000-5000 条高质量数据足够</li>
+<li><strong>复杂推理、领域知识密集的任务</strong>（如数学、代码审查）：需要更多数据来"教导"推理过程</li>
+<li><strong>多轮对话</strong>：需要更多数据来覆盖对话分支和上下文管理</li>
+<li><strong>低资源语言</strong>：SFT 数据在一定程度上可以"教"模型处理低资源语言的指令</li>
+</ul>
+<hr></hr>
+<h2 id="64-loss-设计">6.4 Loss 设计</h2>
+<h3 id="641-answer-only-loss">6.4.1 Answer-Only Loss</h3>
+<p>SFT 中，通常只对<strong>回答部分</strong>计算损失，对指令/系统提示部分 mask 掉梯度：</p>
+<pre><code>Input:  &lt;|user|&gt;\n请解释什么是注意力机制&lt;|assistant|&gt;\n
+Labels: [IGNORE] ... [IGNORE] 注意力机制是一种...
+Loss:   只计算"注意力机制是一种..."部分
+</code></pre><p>实现方式：将指令部分的 label 设为 <code>-100</code>（PyTorch 的 CrossEntropyLoss 默认忽略 <code>-100</code>）。</p>
+<h3 id="642-全序列-loss-vs-answer-only">6.4.2 全序列 Loss vs Answer-Only</h3>
+<table>
+<thead>
+<tr>
+<th>方案</th>
+<th>优点</th>
+<th>缺点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Answer-Only</strong>（推荐）</td>
+<td>只优化回答质量，不浪费梯度在固定指令上</td>
+<td>—</td>
+</tr>
+<tr>
+<td><strong>全序列 Loss</strong></td>
+<td>训练更稳定（更多梯度信号）</td>
+<td>模型会学习"记住指令"而非"理解指令"</td>
+</tr>
+</tbody>
+</table>
+<h3 id="643-多轮对话的-loss-masking">6.4.3 多轮对话的 Loss Masking</h3>
+<p>在多轮对话中，每一轮只需要对 Assistant 的回答部分计算 loss：</p>
+<pre><code>Turn 1: [User] 你好 → [IGNORE]
+         [Assistant] 你好！请问有什么可以帮你的？ → [COMPUTE LOSS]
+Turn 2: [User] 请解释一下 RLHF → [IGNORE]
+         [Assistant] RLHF 是... → [COMPUTE LOSS]
+</code></pre><hr></hr>
+<h2 id="65-多轮对话训练">6.5 多轮对话训练</h2>
+<h3 id="651-对话格式">6.5.1 对话格式</h3>
+<p>训练时需要将对话序列编码为单一长序列，并使用正确的 loss mask。以 ChatML 风格为例：</p>
+<pre><code>&lt;|im_start|&gt;system
+你是一个有帮助的助手。&lt;|im_end|&gt;
+&lt;|im_start|&gt;user
+什么是Transformer？&lt;|im_end|&gt;
+&lt;|im_start|&gt;assistant
+Transformer是一种...&lt;|im_end|&gt;
+&lt;|im_start|&gt;user
+它的核心创新是什么？&lt;|im_end|&gt;
+&lt;|im_start|&gt;assistant
+它的核心创新是...&lt;|im_end|&gt;
+</code></pre><h3 id="652-角色区分与-loss-masking-策略">6.5.2 角色区分与 Loss Masking 策略</h3>
+<table>
+<thead>
+<tr>
+<th>token</th>
+<th>loss mask</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>`&lt;</td>
+<td>im_start</td>
+<td>&gt;` + role token</td>
+<td>IGNORE</td>
+</tr>
+<tr>
+<td>User/System 消息内容</td>
+<td>IGNORE</td>
+</tr>
+<tr>
+<td>Assistant 消息内容</td>
+<td><strong>COMPUTE</strong></td>
+</tr>
+<tr>
+<td>`&lt;</td>
+<td>im_end</td>
+<td>&gt;`</td>
+<td>IGNORE</td>
+</tr>
+</tbody>
+</table>
+<h3 id="653-多轮训练的关键技巧">6.5.3 多轮训练的关键技巧</h3>
+<ul>
+<li><strong>对话长度分布</strong>：控制长短对话的比例（太长会撑爆 batch，太短学不到上下文管理）</li>
+<li><strong>截断策略</strong>：从对话中间截断 vs 从结尾截断（推荐从结尾保留最近的 N 轮）</li>
+<li><strong>系统提示变化</strong>：使用不同的 system prompt 增强泛化性</li>
+</ul>
+<hr></hr>
+<h2 id="66-sft-的常见问题">6.6 SFT 的常见问题</h2>
+<h3 id="661-过拟合">6.6.1 过拟合</h3>
+<p>SFT 数据量通常远小于预训练数据（万级 vs 万亿级），模型很容易过拟合：</p>
+<ul>
+<li><strong>现象</strong>：训练 loss 很低，但生成时重复特定短语或模式</li>
+<li><strong>诊断</strong>：监控训练集和验证集的 loss 差异；观察生成样本的多样性</li>
+<li><strong>缓解</strong>：<ul>
+<li>减少训练 epoch（1-3 个 epoch 通常足够）</li>
+<li>增加 dropout（如果模型支持）</li>
+<li>使用权重衰减</li>
+<li>数据增强（指令重述）</li>
+</ul>
+</li>
+</ul>
+<h3 id="662-帮助性与安全性的平衡">6.6.2 帮助性与安全性的平衡</h3>
+<p>SFT 数据中包含"拒绝回答"的样本会降低模型的帮助性（模型可能过度拒绝）；而完全不包含拒绝样本则不安全。</p>
+<p><strong>最佳实践</strong>：SFT 中包含约 5-10% 的拒绝样本（"对不起，我无法回答这个问题"），覆盖各类敏感话题。</p>
+<h3 id="663-输出坍缩">6.6.3 输出坍缩</h3>
+<p>模型倾向于生成短而简单的回答，尤其在训练中后期。缓解方法：</p>
+<ul>
+<li>在 SFT 数据中混入需要长回答的数据</li>
+<li>在 loss 中不对过短的生成特别"奖励"</li>
+</ul>
+<h3 id="664-moe-微调中的路由破坏问题-🔥">6.6.4 MoE 微调中的路由破坏问题 🔥</h3>
+<p>这是 MoE 模型 SFT 中的特殊问题。</p>
+<p><strong>表现</strong>：</p>
+<ul>
+<li>SFT 后，<strong>MoE 的路由分布发生显著漂移</strong>——预训练阶段形成的 expert specialization 被破坏</li>
+<li>原本特化于"代码"的专家在 SFT 后也开始处理"常识问答"</li>
+<li>路由倾向于坍缩到少数专家，失去稀疏激活的优势</li>
+</ul>
+<p><strong>原因分析</strong>：</p>
+<ol>
+<li><strong>SFT 数据的分布偏差</strong>：SFT 数据的任务分布与预训练数据差异较大。预训练中 50% 是网页文本，SFT 中可能 80% 是指令问答——路由被迫重新适应</li>
+<li><strong>梯度信号竞争</strong>：路由器的梯度来自所有训练样本，SFT 时大量同类任务的数据冲击路由器，导致路由权重朝向"万能"方向调整</li>
+<li><strong>LR 不一致</strong>：如果路由器的学习率与模型主体相同，router 的更新幅度可能过大</li>
+</ol>
+<p><strong>缓解策略</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>策略</th>
+<th>做法</th>
+<th>效果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Router LR 衰减</strong></td>
+<td>Router 的学习率设为主模型的 1/10 ~ 1/100</td>
+<td>⭐ 最常用、最有效</td>
+</tr>
+<tr>
+<td><strong>固定 Router</strong></td>
+<td>SFT 阶段完全冻结路由权重</td>
+<td>⭐ 强约束，但可能限制新任务适配</td>
+</tr>
+<tr>
+<td><strong>路由蒸馏</strong></td>
+<td>用预训练模型的路由分布蒸馏 SFT 模型的路由</td>
+<td>效果好但实现复杂</td>
+</tr>
+<tr>
+<td><strong>SFT 数据多样性</strong></td>
+<td>人工混入与预训练分布相似的数据</td>
+<td>工程实践层面有效</td>
+</tr>
+<tr>
+<td><strong>分阶段微调</strong></td>
+<td>先在小规模质量数据上微调专家参数（冻结路由），再开放全参数</td>
+<td>适合迁移学习场景</td>
+</tr>
+</tbody>
+</table>
+<p>（参考："Stabilizing MoE Reinforcement Learning by Aligning Training and Inference Routers" [2510.11370]，该论文虽然针对 RL，其路由分析同样适用于 SFT 场景）</p>
+<hr></hr>
+<h2 id="67-sft-后评测">6.7 SFT 后评测</h2>
+<h3 id="671-主要评测基准">6.7.1 主要评测基准</h3>
+<table>
+<thead>
+<tr>
+<th>基准</th>
+<th>评估维度</th>
+<th>形式</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>MT-Bench</strong></td>
+<td>多轮对话质量</td>
+<td>GPT-4 打分（1-10）</td>
+<td>8 个类别 × 2 轮对话</td>
+</tr>
+<tr>
+<td><strong>AlpacaEval 2.0</strong></td>
+<td>单轮指令跟随</td>
+<td>GPT-4 胜率对比</td>
+<td>805 条 prompt</td>
+</tr>
+<tr>
+<td><strong>Arena-Hard</strong></td>
+<td>困难用户偏好</td>
+<td>投票对比</td>
+<td>500 条困难 prompt</td>
+</tr>
+<tr>
+<td><strong>Open LLM Leaderboard</strong></td>
+<td>综合能力</td>
+<td>多组 benchmark 平均</td>
+<td>代码/推理/知识等</td>
+</tr>
+</tbody>
+</table>
+<h3 id="672-sft-特有的评估维度">6.7.2 SFT 特有的评估维度</h3>
+<p>除了通用 benchmark，SFT 后应特别关注：</p>
+<ul>
+<li><strong>格式一致性</strong>：是否总以正确格式开始回答</li>
+<li><strong>拒绝率</strong>：是否合理拒绝不当请求（非过度拒绝）</li>
+<li><strong>多轮一致性</strong>：在对话中是否能维持角色和上下文</li>
+<li><strong>幻觉率</strong>：是否生成看似合理但子虚乌有的信息</li>
+</ul>
+<hr></hr>
+<h2 id="参考来源">参考来源</h2>
+<ul>
+<li><a href="https://arxiv.org/abs/2305.11206" target="_blank">LIMA: Less Is More for Alignment</a> — Zhou et al., NeurIPS 2023. [Used for: §6.2.3, §6.3.1]</li>
+<li><a href="https://crfm.stanford.edu/2023/03/13/alpaca.html" target="_blank">Alpaca: A Strong, Replicable Instruction-Following Model</a> — Taori et al., 2023. [Used for: §6.2.1]</li>
+<li><a href="https://arxiv.org/abs/2203.02155" target="_blank">Training language models to follow instructions with human feedback</a> — Ouyang et al., NeurIPS 2022 (InstructGPT). [Used for: §6.1, §6.4]</li>
+<li><a href="https://arxiv.org/abs/2502.04194" target="_blank">The Best Instruction-Tuning Data are Those That Fit</a> — 2025. [Used for: §6.2.4]</li>
+<li><a href="https://arxiv.org/abs/2510.11370" target="_blank">Stabilizing MoE Reinforcement Learning by Aligning Training and Inference Routers</a> — 2025. [Used for: §6.6.4]</li>
+<li><a href="https://arxiv.org/abs/2306.05685" target="_blank">Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena</a> — Zheng et al., NeurIPS 2023. [Used for: §6.7.1]</li>
+<li><a href="https://arxiv.org/abs/2307.09288" target="_blank">LLaMA 2: Open Foundation and Fine-Tuned Chat Models</a> — Touvron et al., 2023. [Used for: §6.2.2]</li>
+<li><a href="https://arxiv.org/abs/2412.19437" target="_blank">DeepSeek-V3 Technical Report</a> — DeepSeek-AI, 2024. [Used for: §6.6.4]</li>
+</ul>
+
+                                
+                                </section>
+                            
+                        </div>
+                    </div>
+                
+            </div>
+
+            
+                
+                <a href="../05-PEFT/" class="navigation navigation-prev " aria-label="Previous page: 05 参数高效微调 (PEFT)">
+                    <i class="fa fa-angle-left"></i>
+                </a>
+                
+                
+                <a href="../07-RL/" class="navigation navigation-next " aria-label="Next page: 07 强化学习 (RL)">
+                    <i class="fa fa-angle-right"></i>
+                </a>
+                
+            
+        
+    </div>
+
+    <script>
+        var gitbook = gitbook || [];
+        gitbook.push(function() {
+            gitbook.page.hasChanged({"page":{"title":"06 监督微调 (SFT)","level":"3.4","depth":1,"next":{"title":"07 强化学习 (RL)","level":"3.5","depth":1,"path":"docs/07-RL/README.md","ref":"docs/07-RL/README.md","articles":[]},"previous":{"title":"05 参数高效微调 (PEFT)","level":"3.3","depth":1,"path":"docs/05-PEFT/README.md","ref":"docs/05-PEFT/README.md","articles":[]},"dir":"ltr"},"config":{"plugins":["katex","-search"],"styles":{"website":"styles/website.css","pdf":"styles/pdf.css","epub":"styles/epub.css","mobi":"styles/mobi.css","ebook":"styles/ebook.css","print":"styles/print.css"},"pluginsConfig":{"katex":{},"highlight":{},"lunr":{"maxIndexSize":1000000,"ignoreSpecialCharacters":false},"fontsettings":{"theme":"white","family":"sans","size":2},"theme-default":{"styles":{"website":"styles/website.css","pdf":"styles/pdf.css","epub":"styles/epub.css","mobi":"styles/mobi.css","ebook":"styles/ebook.css","print":"styles/print.css"},"showLevel":false}},"theme":"default","pdf":{"pageNumbers":true,"fontSize":12,"fontFamily":"Arial","paperSize":"a4","chapterMark":"pagebreak","pageBreaksBefore":"/","margin":{"right":62,"left":62,"top":56,"bottom":56},"embedFonts":false},"structure":{"langs":"LANGS.md","readme":"README.md","glossary":"GLOSSARY.md","summary":"SUMMARY.md"},"variables":{},"title":"算法工程师知识技能手册","language":"zh","gitbook":"*","description":"从数学基础到Agent的全栈知识体系"},"file":{"path":"docs/06-SFT/README.md","mtime":"2026-07-02T09:29:19.110Z","type":"markdown"},"gitbook":{"version":"6.2.2","time":"2026-07-02T09:45:08.816Z"},"basePath":"../..","book":{"language":""}});
+        });
+    </script>
+</div>
+
+        
+    <noscript>
+        <style>
+            .honkit-cloak {
+                display: block !important;
+            }
+        </style>
+    </noscript>
+    <script>
+        // Restore sidebar state as critical path for prevent layout shift
+        function __init__getSidebarState(defaultValue){
+            var baseKey = "";
+            var key = baseKey + ":sidebar";
+            try {
+                var value = localStorage[key];
+                if (value === undefined) {
+                    return defaultValue;
+                }
+                var parsed = JSON.parse(value);
+                return parsed == null ? defaultValue : parsed;
+            } catch (e) {
+                return defaultValue;
+            }
+        }
+        function __init__restoreLastSidebarState() {
+            var isMobile = window.matchMedia("(max-width: 600px)").matches;
+            if (isMobile) {
+                // Init last state if not mobile
+                return;
+            }
+            var sidebarState = __init__getSidebarState(true);
+            var book = document.querySelector(".book");
+            // Show sidebar if it enabled
+            if (sidebarState && book) {
+                book.classList.add("without-animation", "with-summary");
+            }
+        }
+
+        try {
+            __init__restoreLastSidebarState();
+        } finally {
+            var book = document.querySelector(".book");
+            book.classList.remove("honkit-cloak");
+        }
+    </script>
+    <script src="../../gitbook/gitbook.js"></script>
+    <script src="../../gitbook/theme.js"></script>
+    
+        
+        <script src="../../gitbook/gitbook-plugin-lunr/lunr.min.js"></script>
+        
+    
+        
+        <script src="../../gitbook/gitbook-plugin-lunr/search-lunr.js"></script>
+        
+    
+        
+        <script src="../../gitbook/@honkit/honkit-plugin-fontsettings/fontsettings.js"></script>
+        
+    
+
+    </body>
+</html>
+
