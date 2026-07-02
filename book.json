@@ -7,10 +7,10 @@
     "summary": "SUMMARY.md"
   },
   "plugins": [
-    "-katex",
+    "katex",
     "-search"
   ],
   "pluginsConfig": {
-    "-katex": {}
+    "katex": {}
   }
 }

@@ -8,15 +8,15 @@
 
 大语言模型预训练的终极目标是**从海量无标注文本中学习通用的语言表示和世界知识**。核心损失函数是 **Next Token Prediction（NTP）**：
 
-$$\mathcal{L}_{\text{NTP}} = -\frac{1}{N} \sum_{i=1}^N \log P(x_i | x_{<i})$$
+$$\mathcal{L}_{\text{NTP}} = -\frac{1}{N} \sum_{i=1}^N \log P(x_i | x_{\lt i})$$
 
-其中 $x_i$ 是序列中的第 $i$ 个 token，$x_{<i}$ 是其之前的所有 token。
+其中 $x_i$ 是序列中的第 $i$ 个 token，$x_{\lt i}$ 是其之前的所有 token。
 
 ### 困惑度与模型能力
 
 **困惑度（Perplexity, PPL）** 是最常用的预训练评估指标：
 
-$$\text{PPL} = \exp\left(-\frac{1}{N} \sum_{i=1}^N \log P(x_i | x_{<i})\right) = \exp(\mathcal{L}_{\text{NTP}})$$
+$$\text{PPL} = \exp\left(-\frac{1}{N} \sum_{i=1}^N \log P(x_i | x_{\lt i})\right) = \exp(\mathcal{L}_{\text{NTP}})$$
 
 关于 PPL 与下游任务能力的关系：
 - 整体趋势正相关：PPL 越低，模型通常越强
