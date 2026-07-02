@@ -359,6 +359,72 @@ MoE 的 Scaling Laws 与密集模型不同，因为总参数量和激活参数�
 
 ---
 
+## 3.9 显存估算
+
+预训练中的显存规划直接影响能否训练成功。以下是核心估算公式。
+
+### 3.9.1 模型参数显存
+
+$$
+\text{Param Memory} = N \times \text{bytes per param}
+$$
+
+| 精度 | bytes/param | 7B 模型 | 70B 模型 |
+|:----:|:-----------:|:-------:|:--------:|
+| FP32 | 4 | 28 GB | 280 GB |
+| FP16/BF16 | 2 | 14 GB | 140 GB |
+| INT8 | 1 | 7 GB | 70 GB |
+
+### 3.9.2 优化器状态（AdamW）
+
+$$
+\text{Optimizer Memory} = N \times \text{bytes per param} \times \text{states per param}
+$$
+
+| 优化器 | states/param | 单 state 精度 | 7B (BF16) | 70B (BF16) |
+|:-----:|:-----------:|:------------:|:---------:|:----------:|
+| SGD | 1 | 同参数 | - | - |
+| AdamW (FP32) | 3 | 4 bytes | 84 GB | 840 GB |
+| AdamW (混合) | 2 mom FP32 + 1 param BF16 | 4+4+2 | 70 GB | 700 GB |
+
+### 3.9.3 梯度
+
+$$
+\text{Gradient Memory} = N \times \text{bytes per grad}
+$$
+
+通常梯度用与参数相同精度存储（BF16 训练时梯度为 BF16）。
+
+### 3.9.4 激活值（Activation Memory）
+
+这是最容易被低估的部分。Transformer 层的激活值取决于 **batch size、序列长度、隐藏维度、层数**：
+
+$$
+M_{\text{act}} \approx L \times B \times s \times d \times (34 + 5 \times \frac{A}{d}) \times \text{bytes}
+$$
+
+其中 $L$ 是层数，$B$ 是 batch size（micro-batch），$s$ 是序列长度，$d$ 是隐藏维度，$A$ 是 attention heads 数。
+
+对于 7B 模型（$L=32, d=4096, A=32$）、单 micro-batch（$B=1$）、$s=4096$、BF16（2 bytes）：
+
+$$
+M_{\text{act}} \approx 32 \times 1 \times 4096 \times 4096 \times (34 + 5 \times \frac{32}{4096}) \times 2 \approx 32 \times 4096 \times 4096 \times 34 \times 2 \approx \textbf{36 GB}
+$$
+
+激活显存可以**很大**——比模型参数本身还大。这就是 Gradient Checkpointing（Activation Recomputation）的意义：用额外 33% 的计算换取激活值从 36 GB 降到约 $2 \times \sqrt{B}$ 比例。
+
+### 3.9.5 总显存速算公式
+
+$$
+\text{Total Memory} = \underbrace{N \times (p_{\text{param}} + p_{\text{grad}})}_{参数+梯度} + \underbrace{N \times p_{\text{opt}} \times s_{\text{opt}}}_{优化器状态} + \underbrace{M_{\text{act}}}_{激活值} + \underbrace{M_{\text{comm}}}_{通信缓冲}
+$$
+
+**工程速算**：BF16 训练下，总显存 ≈ 参数量的 **16-20 倍**（假设未启用 Gradient Checkpointing）。例如 7B 模型约需 112-140 GB。
+
+**启用 Activation Recomputation 后**：总显存 ≈ 参数量的 **6-8 倍**。7B 约 42-56 GB——这就是为什么 A100-80GB × 2 可以训 7B，而单卡 A100-80GB 只能训 7B（激活值必须用 Recomputation）。
+
+---
+
 ## 参考来源
 
 - [Scaling Laws for Neural Language Models](https://arxiv.org/abs/2001.08361) — Kaplan et al., 2020. [Used for: §3.3.1]
@@ -372,3 +438,6 @@ MoE 的 Scaling Laws 与密集模型不同，因为总参数量和激活参数�
 - [DeepSeek-V3 Technical Report](https://arxiv.org/abs/2412.19437) — DeepSeek-AI, 2024. [Used for: §3.7.3, §3.7.4]
 - [Neural Machine Translation of Rare Words with Subword Units](https://arxiv.org/abs/1508.07909) — Sennrich et al., ACL 2016. [Used for: §3.4]
 - [Qwen2.5 Technical Report](https://arxiv.org/abs/2412.15115) — Bai et al., 2024. [Used for: §3.8.2]
+- [Reducing Activation Recomputation in Large Transformer Models](https://arxiv.org/abs/2205.05198) — Korthikanti et al., MLSys 2023. [Used for: §3.9.4]
+- [Efficient Large-Scale Language Model Training on GPU Clusters](https://arxiv.org/abs/2104.04473) — Narayanan et al., SC 2021. [Used for: §3.9.5]
+- [ZeRO: Memory Optimizations Toward Training Trillion Parameter Models](https://arxiv.org/abs/1910.02054) — Rajbhandari et al., SC 2020. [Used for: §3.9.5]
