@@ -1,3 +1,337 @@
-# 强化学习（RL）— RLHF、DPO、GRPO、PPO 等
+# 07 强化学习（RL）
 
-> 🚧 内容待填充
+> 大模型对齐的强化学习方法：从 RLHF 到 OPD+ 的完整演进。
+
+---
+
+## 7.1 为什么 LLM 需要强化学习？
+
+预训练（Pretrain）和指令微调（SFT）之后，模型学会了语言能力和指令跟随，但仍然存在三个关键问题：
+
+1. **与人类偏好不对齐**：模型可能生成语法正确但有害、有偏见或不符合用户意图的内容
+2. **缺乏长期目标优化**：SFT 只优化下一个 token 的交叉熵损失，无法优化"整个回答是否让用户满意"这类长期目标
+3. **输出同质化**：SFT 倾向于将模型坍缩到训练数据中的"平均"回答，缺乏多样性和创造性
+
+强化学习（Reinforcement Learning, RL）通过将人类偏好或可验证规则建模为奖励信号，使模型能够在生成空间中探索，并优化那些产生高奖励的生成策略。
+
+### RL 对齐的核心公式
+
+$$\max_{\pi_\theta} \mathbb{E}_{y \sim \pi_\theta(\cdot|x)} [r(x, y)] - \beta \cdot D_{\text{KL}}(\pi_\theta || \pi_{\text{ref}})$$
+
+其中：
+- $\pi_\theta$：当前策略（正在训练的模型）
+- $\pi_{\text{ref}}$：参考策略（通常是 SFT 后的模型，冻结）
+- $r(x, y)$：对输入 $x$ 的生成 $y$ 的奖励
+- $D_{\text{KL}}$：KL 散度惩罚，防止模型偏离参考策略太远（保持语言能力）
+- $\beta$：KL 惩罚系数
+
+这个公式是几乎所有 RL 对齐方法的共同基础，区别在于如何定义和优化 $r(x, y)$。
+
+---
+
+## 7.2 RLHF（Reinforcement Learning from Human Feedback）
+
+RLHF 是最早被广泛验证的对齐范式，由 OpenAI 在 InstructGPT 中系统化（Ouyang et al., 2022），此后被 LLaMA 2、Claude 等模型采用。
+
+### 7.2.1 RLHF 的三阶段流程
+
+```
+Stage 1: SFT → 指令微调基座模型
+Stage 2: 训练 Reward Model (RM)
+  - 收集人类对比标注 (y_w > y_l)
+  - 训练 RM 预测人类偏好
+Stage 3: PPO 优化
+  - 用 RM 作为奖励信号
+  - 优化策略 π_θ 以最大化奖励
+  - KL 惩罚约束防止模式崩塌
+```
+
+**阶段一：SFT（略，详见第 06 章）**
+
+**阶段二：训练 Reward Model**
+
+Reward Model（RM）是一个与基座模型架构相同但去掉 LM Head 的分类器，输入一个回答，输出一个标量奖励值。
+
+训练数据形式为 $(x, y_w, y_l)$，其中 $y_w$ 是人类偏好的回答（winner），$y_l$ 是较差的回答（loser）。使用 Bradley-Terry 偏好模型：
+
+$$p(y_w \succ y_l | x) = \frac{\exp(r(x, y_w))}{\exp(r(x, y_w)) + \exp(r(x, y_l))} = \sigma(r(x, y_w) - r(x, y_l))$$
+
+损失函数为负对数似然：
+
+$$\mathcal{L}_{\text{RM}} = -\mathbb{E}_{(x, y_w, y_l)} [\log \sigma(r(x, y_w) - r(x, y_l))]$$
+
+RM 的参数量通常与基座模型相同或略小（如 6B RM 用于 175B 基座模型），因为偏好判断本身也需要深层理解。
+
+**阶段三：PPO 优化**
+
+将 RM 作为奖励信号，使用 PPO 算法优化策略模型。详见下一节。
+
+### 7.2.2 RLHF 的挑战
+
+- **训练成本极高**：需要训练和维护一个与基座模型规模相当的 RM
+- **Reward Hacking**：策略学会利用 RM 的漏洞获得高分而非真正改进（例如生成更长更啰嗦的回答）
+- **偏好标注困难**：人类标注者之间一致性低，且难以标注复杂推理任务
+- **RM 分布外泛化**：策略生成的样本可能超出 RM 训练数据的分布，导致奖励信号不可靠
+
+（参考：Ouyang et al., 2022, "Training language models to follow instructions with human feedback" [2203.02155]）
+
+---
+
+## 7.3 PPO（Proximal Policy Optimization）
+
+PPO（Schulman et al., 2017）是 RLHF Stage 3 的标准算法，源自经典强化学习领域，被引入 LLM 对齐后成为事实标准。
+
+### 7.3.1 PPO 核心公式
+
+在 LLM 场景下，PPO 的优化目标为：
+
+$$\mathcal{L}_{\text{PPO}}(\theta) = \mathbb{E}_{(x, y) \sim \pi_{\theta_{\text{old}}}} \left[ \min\left( \frac{\pi_\theta(y|x)}{\pi_{\theta_{\text{old}}}(y|x)} \hat{A}, \text{clip}\left(\frac{\pi_\theta(y|x)}{\pi_{\theta_{\text{old}}}(y|x)}, 1-\epsilon, 1+\epsilon\right) \hat{A} \right) \right]$$
+
+其中：
+- $\frac{\pi_\theta}{\pi_{\theta_{\text{old}}}}$：重要性采样比率，衡量新旧策略对同一 token 的概率比
+- $\hat{A}$：优势函数（Advantage），由 GAE（Generalized Advantage Estimation）从 RM 奖励 + Value Model 估计
+- $\epsilon$：裁剪阈值（通常 0.2），防止单步更新过大导致训练崩溃
+
+### 7.3.2 关键的辅助组件
+
+**Value Model（Critic）**：与策略模型并行的价值网络，用于估计状态的价值 $V(s)$，帮助计算 Advantage。这也是 PPO 在 LLM 场景的高开销来源之一。
+
+**KL 惩罚**：PPO 的目标函数中加入 KL 散度惩罚项，防止策略偏离参考模型太远：
+
+$$\mathcal{L}_{\text{full}} = \mathcal{L}_{\text{PPO}} - \beta \cdot D_{\text{KL}}(\pi_\theta || \pi_{\text{ref}})$$
+
+**PPO 的完整损失函数**（OpenAI 的 InstructGPT 配方）：
+
+$$\mathcal{L}(\theta) = \mathcal{L}_{\text{PPO}} - \beta \cdot D_{\text{KL}} + \mathcal{L}_{\text{pretrain}}$$
+
+其中 $\mathcal{L}_{\text{pretrain}}$ 是保留的预训练损失，用于防止灾难性遗忘。
+
+### 7.3.3 PPO 的优缺点
+
+| 优势 | 劣势 |
+|------|------|
+| 理论基础扎实，广泛验证 | 需要同时维护 4 个模型（策略、参考、RM、Value） |
+| Advantage 估计更精确 | 训练不稳定，超参数敏感 |
+| 支持连续型 reward | 计算开销大 |
+| 可通过 KL 约束控制更新幅度 | Value Model 训练本身就有挑战 |
+
+（参考：Schulman et al., 2017, "Proximal Policy Optimization Algorithms" [1707.06347]）
+
+---
+
+## 7.4 DPO（Direct Preference Optimization）
+
+DPO（Rafailov et al., 2023）通过数学推导，将 RLHF 的偏好优化问题**从"先学 RM 再 PPO"两个阶段简化为一个闭环**。
+
+### 7.4.1 核心洞察
+
+DPO 的关键洞察是：在 Bradley-Terry 偏好模型 + KL 约束的框架下，最优策略 $\pi^*$ 与奖励函数 $r(x, y)$ 之间存在闭式解：
+
+$$r(x, y) = \beta \cdot \log \frac{\pi^*(y|x)}{\pi_{\text{ref}}(y|x)} + \beta \cdot Z(x)$$
+
+代入 Bradley-Terry 模型后，$Z(x)$ 抵消，直接得到偏好概率关于策略的表达式：
+
+$$p(y_w \succ y_l | x) = \sigma \left( \beta \cdot \log \frac{\pi^*(y_w|x)}{\pi_{\text{ref}}(y_w|x)} - \beta \cdot \log \frac{\pi^*(y_l|x)}{\pi_{\text{ref}}(y_l|x)} \right)$$
+
+### 7.4.2 DPO 损失函数
+
+$$\mathcal{L}_{\text{DPO}}(\theta) = -\mathbb{E}_{(x, y_w, y_l)} \left[ \log \sigma \left( \beta \cdot \log \frac{\pi_\theta(y_w|x)}{\pi_{\text{ref}}(y_w|x)} - \beta \cdot \log \frac{\pi_\theta(y_l|x)}{\pi_{\text{ref}}(y_l|x)} \right) \right]$$
+
+### 7.4.3 DPO vs PPO
+
+| 维度 | PPO | DPO |
+|------|-----|-----|
+| 所需模型 | 策略 + 参考 + RM + Value（4 个） | 策略 + 参考（2 个） |
+| 训练稳定性 | 低，超参数敏感 | 高，更简单 |
+| 数据需求 | 可在线采样，reward 是连续的 | 需要静态偏好数据对 |
+| **Off-policy** | 否（需要 on-policy 采样） | **是（可直接用静态数据集）** |
+| 计算开销 | 高 | 低 |
+
+**DPO 的局限**：
+- **Off-policy 偏差**：依赖静态偏好数据集，无法通过当前策略的探索来改进
+- **不适用于 verifiable reward**：DPO 的输出是偏好概率，无法直接优化"答案是否正确"这种二元可验证信号
+- **对数据质量敏感**：偏好数据中的噪声会直接传递到策略更新中
+
+（参考：Rafailov et al., 2023, "Direct Preference Optimization: Your Language Model is Secretly a Reward Model" [2305.18290]）
+
+---
+
+## 7.5 GRPO（Group Relative Policy Optimization）
+
+GRPO 由 DeepSeek 团队提出，是 DeepSeek-R1（DeepSeek-AI, 2025）训练的核心算法。GRPO 在 PPO 的基础上做了关键简化：**去掉 Value Model（Critic）**，改用组内（group）采样的相对奖励来估计 Advantage。
+
+### 7.5.1 GRPO 核心思想
+
+对于每个 prompt $x$，GRPO 从旧策略 $\pi_{\theta_{\text{old}}}$ 采样一组输出 $\{y_1, y_2, ..., y_G\}$，然后计算组内 Advantage：
+
+$$\hat{A}_i = \frac{r(x, y_i) - \mu_{\text{group}}}{\sigma_{\text{group}}}$$
+
+其中：
+- $\mu_{\text{group}} = \frac{1}{G} \sum_{j=1}^G r(x, y_j)$
+- $\sigma_{\text{group}} = \sqrt{\frac{1}{G} \sum_{j=1}^G (r(x, y_j) - \mu_{\text{group}})^2}$
+
+然后使用标准策略梯度（类似 PPO 但去掉 Value Model）：
+
+$$\mathcal{L}_{\text{GRPO}}(\theta) = -\frac{1}{G} \sum_{i=1}^G \left[ \min\left( \frac{\pi_\theta(y_i|x)}{\pi_{\theta_{\text{old}}}(y_i|x)} \hat{A}_i, \text{clip}(...) \hat{A}_i \right) - \beta \cdot D_{\text{KL}}(\pi_\theta || \pi_{\text{ref}}) \right]$$
+
+### 7.5.2 GRPO 的优势
+
+- **无 Value Model**：显著降低计算和内存开销，训练管线更简洁
+- **无需 RM**：当使用可验证奖励（verifiable reward，如数学答案正确性）时，RL 训练完全不需要训练 reward model
+- **DeepSeek-R1 的成功验证**：证明了纯 RL（无需 SFT 冷启动）也能激发推理能力
+
+### 7.5.3 GRPO 的局限性 ⚠️
+
+GRPO 虽然简洁高效，但近期研究揭示了一系列重要局限：
+
+**① Advantage Collapse（优势坍缩）**
+
+当组内输出的奖励高度同质化（例如所有回答质量相似或都正确/都错误）时，组内归一化会导致所有 Advantage 趋近于零，梯度随之消失。这在推理任务中尤其常见：
+
+> "We have identified advantage collapse, a failure mode in GRPO where homogeneous within-group rewards cause vanishing gradients."
+> — "Advantage Collapse in Group Relative Policy Optimization", [2605.21125]
+
+**② Reward Hacking 倾向**
+
+GRPO 的 Advantage 估计对高方差奖励函数存在偏置，比 PPO + Value Model 的 Advantage 更容易被 reward hacking 利用：
+
+> "The advantage function of GRPO is biased toward reward functions with high variance. This makes the algorithm susceptible to reward-hacking."
+> — MO-GRPO, [2509.22047]
+
+**③ 组大小敏感**
+
+GRPO 的效果高度依赖组大小 $G$：
+- $G$ 太小：Advantage 估计方差大，训练不稳定
+- $G$ 太大：计算开销线性增长，且难以区分细粒度差异
+
+实践中 $G$ 通常需要精细调参，不同任务最优 $G$ 可能差异很大。
+
+**④ KL 约束方式差异**
+
+| 与 PPO 不同，GRPO 将 KL 散度直接作为惩罚项从损失中减去，而非通过 Advantage 间接约束。这可能导致 KL 和 RL 目标之间的交互更复杂，需要更精细的 $\beta$ 调度策略。
+
+**⑤ 长轨迹任务中的 credit assignment 困难**
+
+GRPO 的核心假设是"组内比较能消除奖励噪声"——这在短输出（如数学题的最终答案）中成立，但在**长轨迹任务**（long-trajectory tasks）中面临根本性挑战：
+
+- **Code Agent 场景**：一个 agent 可能经历"读取问题 → 搜索文档 → 写代码 → 运行测试 → 调试 → 最终提交"等数十步中间步骤。不同的 rollout 可能最终都通过测试（结果一致），但中间路径差异极大
+- **奖励信号的稀疏性与同质性并存**：最终奖励是二元或标量的（pass/fail、分数），无法区分"路径 A 更优雅、bug 更少"与"路径 B 侥幸通过但中间步骤混乱"
+- **组内比较失效**：当组内多数 rollout 都正确（或都错误）时，组内归一化抹平了路径质量的差异，Advantage 趋近于零
+
+**与 Advantage Collapse 的关系**：长轨迹场景下的问题比简单的 Advantage Collapse 更深刻。Advantage Collapse 是"奖励值相同"，而长轨迹的问题是"**路径不同但总奖励相同**"——即便奖励值有差异，也难以将 credit 准确分配到具体的中间步骤上。
+
+**最近的研究发现**：
+
+> "While GRPO was designed for outcome-level rewards, new research reveals that it is mathematically equivalent to a PRM-aware objective under certain assumptions. This discovery implies that GRPO implicitly performs process-level credit assignment in reasoning tasks."
+> — "GRPO is Secretly a Process Reward Model", [2509.21154]
+
+这意味着 GRPO 在合适的假设下**隐含地等价于过程奖励模型**。但对于需要多步工具调用的 agent 任务，这种隐含的 credit assignment 是否足够可靠，目前尚无定论。行业正在探索显式的 Process Reward Model（PRM）来解决这个缺口。
+
+（相关参考："GRPO is Secretly a Process Reward Model" [2509.21154]；"From Reasoning to Agentic: Credit Assignment in Reinforcement Learning" [2604.09459]）
+
+**⑥ 可验证奖励的依赖**
+
+GRPO 最佳效果依赖于可验证奖励（verifiable reward，如数学答案匹配）。对于需要主观判断的开放式任务（写作、创意生成），GRPO 的优势不显著，仍然需要 RM 或人工评判。
+
+### 7.5.4 改进方向
+
+针对这些局限，社区提出了若干改进：
+
+| 方法 | 针对问题 | 思路 |
+|------|---------|------|
+| **MO-GRPO** | Reward Hacking | 多目标优化，降低高方差 reward 的权重 |
+| **GVPO** (Group Variance Policy Optimization) | Advantage 偏差 | 保证唯一最优解，修正 KL 约束 |
+| **DR-GRPO** | Advantage Collapse | 多样化组内采样策略 |
+| **PRM (Process Reward Model)** | 长轨迹 credit assignment | 为中间步骤提供显式奖励信号，CodePRM 使用执行反馈 |
+| 增大 $G$ + reward 归一化 | 高方差 + 坍缩 | 工程实践层面的缓解策略 |
+
+（参考：DeepSeek-AI, 2025, "DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning" [2501.12948]；"Advantage Collapse in Group Relative Policy Optimization" [2605.21125]；MO-GRPO [2509.22047]）
+
+---
+
+## 7.6 OPD 与 OPD+（On-Policy Distillation）
+
+OPD（On-Policy Distillation）是 2025-2026 年兴起的新对齐范式，定位在 DPO（off-policy）和 PPO（需 RM 和 Value Model）之间。
+
+### 7.6.1 核心思想
+
+OPD 使用**学生模型自身生成的 rollout**（on-policy）进行训练，但奖励信号来自**教师模型**的评分，而非单独的 RM：
+
+```
+学生模型 π_θ 对 prompt x 生成回答 y
+     ↓
+教师模型 π_teacher 评估 y 的质量（如对数似然、奖励分数）
+     ↓
+基于 f-divergence 的优化目标更新学生模型
+```
+
+### 7.6.2 OPD 的定位
+
+| 维度 | DPO | OPD | PPO |
+|------|-----|-----|-----|
+| 采样策略 | Off-policy | **On-policy** | On-policy |
+| RM 需求 | 不需要 | **不需要**（教师替代） | 需要 |
+| Value Model | 不需要 | **不需要** | 需要 |
+| 数据需求 | 静态偏好对 | 只需教师模型 | RM + 偏好数据 |
+| 计算开销 | 低 | 中 | 高 |
+
+OPD 在以下场景尤其有吸引力：
+- 你有一个更强的教师模型（如 GPT-4、Claude），想将其能力蒸馏给学生模型
+- 你不希望训练和维护一个单独的 RM
+
+### 7.6.3 OPD+：修正的 Advantage 估计
+
+OPD+（2026）发现 OPD 存在一个根本性设计缺陷：**stop-gradient 操作导致 Advantage 估计偏置**。
+
+**问题**：OPD 的目标函数包含 $\log \pi_\theta(y|x)$ 和 $\log \pi_{\text{teacher}}(y|x)$ 的差异项。为了稳定训练，原 OPD 对 $\pi_\theta$ 的部分梯度做了 stop-gradient。OPD+ 证明这会导致 reward 目标的估计有偏，产生错误梯度方向。
+
+**修正**：
+- 移除 stop-gradient，允许梯度通过完整路径传播
+- 重新设计 f-divergence 框架，保证梯度的无偏估计
+
+**效果**：
+- 在标准 benchmarks 上超过原始 OPD
+- 与 KL baseline 方法相比表现更好
+
+（参考："A Survey of On-Policy Distillation for Large Language Models" [2604.00626]；OPD+ [2606.01039]）
+
+---
+
+## 7.7 对齐方法全景对比
+
+| 维度 | PPO | DPO | GRPO | OPD+ |
+|------|-----|-----|------|------|
+| 提出年份 | 2017/2022(RotHF) | 2023 | 2024/2025 | 2025/2026 |
+| 是否需要 RM | ✅ 是 | ❌ 否 | ❌ 否（可用可验证奖励） | ❌ 否（用教师模型替代） |
+| 是否需要 Value Model | ✅ 是 | ❌ 否 | ❌ 否（用组内归一化替代） | ❌ 否 |
+| On/Off-policy | On-policy | Off-policy | On-policy | On-policy |
+| 训练稳定性 | ⭐⭐ | ⭐⭐⭐⭐ | ⭐⭐⭐ | ⭐⭐⭐ |
+| 推理任务适用 | ⭐⭐⭐ | ⭐⭐ | ⭐⭐⭐⭐ | ⭐⭐⭐ |
+| 创意任务适用 | ⭐⭐⭐⭐ | ⭐⭐⭐⭐ | ⭐⭐ | ⭐⭐⭐ |
+| 计算开销 | 高 | 低 | 中 | 中 |
+| 主要使用者 | InstructGPT, LLaMA 2 | Zephyr, Intel NeuralChat | **DeepSeek-R1** | 前沿实验室(2026) |
+
+### 如何选择
+
+1. **有算力 + 需要最高质量（创意/写作类）** → PPO（RLHF 完整管线）
+2. **只有静态偏好数据，想快速迭代** → DPO
+3. **目标是推理/数学/代码（可验证奖励）+ 想简化管线** → GRPO
+4. **有一个强教师模型想蒸馏** → OPD+
+5. **预算有限但追求稳定** → DPO + 高质量数据
+
+---
+
+## 参考来源
+
+- [Training language models to follow instructions with human feedback](https://arxiv.org/abs/2203.02155) — Ouyang et al., NeurIPS 2022 (InstructGPT). [Used for: §7.1, §7.2]
+- [Proximal Policy Optimization Algorithms](https://arxiv.org/abs/1707.06347) — Schulman et al., 2017. [Used for: §7.3]
+- [Direct Preference Optimization: Your Language Model is Secretly a Reward Model](https://arxiv.org/abs/2305.18290) — Rafailov et al., NeurIPS 2023. [Used for: §7.4]
+- [DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning](https://arxiv.org/abs/2501.12948) — DeepSeek-AI, 2025. [Used for: §7.5]
+- [Advantage Collapse in Group Relative Policy Optimization](https://arxiv.org/abs/2605.21125) — 2025. [Used for: §7.5.3]
+- [MO-GRPO: Mitigating Reward Hacking of Group Relative Policy Optimization](https://arxiv.org/abs/2509.22047) — 2025. [Used for: §7.5.3]
+- [GRPO is Secretly a Process Reward Model](https://arxiv.org/abs/2509.21154) — 2025. [Used for: §7.5.3 §⑤]
+- [From Reasoning to Agentic: Credit Assignment in Reinforcement Learning](https://arxiv.org/abs/2604.09459) — 2025. [Used for: §7.5.3 §⑤]
+- [A Survey of On-Policy Distillation for Large Language Models](https://arxiv.org/abs/2604.00626) — 2025. [Used for: §7.6]
+- [OPD+: Rethinking the Advantage Design for On-Policy Distillation](https://arxiv.org/abs/2606.01039) — 2026. [Used for: §7.6.3]
+- [Llama 2: Open Foundation and Fine-Tuned Chat Models](https://arxiv.org/abs/2307.09288) — Touvron et al., 2023. [Used for: §7.2 (RLHF practical case)]
+- [GVPO: Group Variance Policy Optimization](https://openreview.net/forum?id=cCYUFaR6En) — 2025. [Used for: §7.5.4]
