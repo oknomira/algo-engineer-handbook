@@ -237,7 +237,7 @@ GRPO 最佳效果依赖于可验证奖励（verifiable reward，如数学答案�
 
 针对这些局限，社区提出了若干改进：
 
-|| 方法 | 针对问题 | 思路 |
+| 方法 | 针对问题 | 思路 |
 |------|---------|------|
 | **MO-GRPO** | Reward Hacking | 多目标优化，降低高方差 reward 的权重 |
 | **GVPO** (Group Variance Policy Optimization) | Advantage 偏差 | 保证唯一最优解，修正 KL 约束 |
