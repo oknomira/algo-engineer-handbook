@@ -1,0 +1,1142 @@
+
+<!DOCTYPE HTML>
+<html lang="zh" >
+    <head>
+        <meta charset="UTF-8">
+        <title>12 常用框架指南 · 算法工程师知识技能手册</title>
+        <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+        <meta name="description" content="">
+        <meta name="generator" content="HonKit 6.2.2">
+        
+        
+        
+    
+    <link rel="stylesheet" href="../../gitbook/style.css">
+
+    
+            
+                
+                <link rel="stylesheet" href="../../gitbook/honkit-plugin-katex/katex.min.css">
+                
+            
+                
+                <link rel="stylesheet" href="../../gitbook/@honkit/honkit-plugin-highlight/website.css">
+                
+            
+                
+                <link rel="stylesheet" href="../../gitbook/@honkit/honkit-plugin-fontsettings/website.css">
+                
+            
+        
+
+    
+
+    
+        
+    
+        
+    
+        
+    
+        
+    
+        
+    
+        
+    
+
+        
+    
+    
+    <meta name="HandheldFriendly" content="true"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <link rel="apple-touch-icon-precomposed" sizes="152x152" href="../../gitbook/images/apple-touch-icon-precomposed-152.png">
+    <link rel="shortcut icon" href="../../gitbook/images/favicon.ico" type="image/x-icon">
+
+    
+    <link rel="next" href="../13-参考文献/" />
+    
+    
+    <link rel="prev" href="../11-常用算法细讲/" />
+    
+
+    </head>
+    <body>
+        
+<div class="book honkit-cloak">
+    <div class="book-summary">
+        
+            
+            
+                <nav role="navigation">
+                
+
+
+<ul class="summary">
+    
+    
+
+    
+
+    
+        
+        
+    
+        <li class="chapter " data-level="1.1" data-path="../../">
+            
+                <a href="../../">
+            
+                    
+                    📖 关于本书
+            
+                </a>
+            
+
+            
+        </li>
+    
+
+    
+        
+        <li class="header">基础篇</li>
+        
+        
+    
+        <li class="chapter " data-level="2.1" data-path="../01-数学基础/">
+            
+                <a href="../01-数学基础/">
+            
+                    
+                    01 数学基础
+            
+                </a>
+            
+
+            
+        </li>
+    
+        <li class="chapter " data-level="2.2" data-path="../02-大模型基础结构/">
+            
+                <a href="../02-大模型基础结构/">
+            
+                    
+                    02 大模型基础结构
+            
+                </a>
+            
+
+            
+        </li>
+    
+
+    
+        
+        <li class="header">训练篇</li>
+        
+        
+    
+        <li class="chapter " data-level="3.1" data-path="../03-Pretrain/">
+            
+                <a href="../03-Pretrain/">
+            
+                    
+                    03 预训练 (Pretrain)
+            
+                </a>
+            
+
+            
+        </li>
+    
+        <li class="chapter " data-level="3.2" data-path="../04-Continue-Pretrain/">
+            
+                <a href="../04-Continue-Pretrain/">
+            
+                    
+                    04 持续预训练 (Continue Pretrain)
+            
+                </a>
+            
+
+            
+        </li>
+    
+        <li class="chapter " data-level="3.3" data-path="../05-PEFT/">
+            
+                <a href="../05-PEFT/">
+            
+                    
+                    05 参数高效微调 (PEFT)
+            
+                </a>
+            
+
+            
+        </li>
+    
+        <li class="chapter " data-level="3.4" data-path="../06-SFT/">
+            
+                <a href="../06-SFT/">
+            
+                    
+                    06 监督微调 (SFT)
+            
+                </a>
+            
+
+            
+        </li>
+    
+        <li class="chapter " data-level="3.5" data-path="../07-RL/">
+            
+                <a href="../07-RL/">
+            
+                    
+                    07 强化学习 (RL)
+            
+                </a>
+            
+
+            
+        </li>
+    
+
+    
+        
+        <li class="header">工程篇</li>
+        
+        
+    
+        <li class="chapter " data-level="4.1" data-path="../08-分布式训练/">
+            
+                <a href="../08-分布式训练/">
+            
+                    
+                    08 大规模分布式训练
+            
+                </a>
+            
+
+            
+        </li>
+    
+        <li class="chapter " data-level="4.2" data-path="../09-推理/">
+            
+                <a href="../09-推理/">
+            
+                    
+                    09 推理优化
+            
+                </a>
+            
+
+            
+        </li>
+    
+
+    
+        
+        <li class="header">进阶篇</li>
+        
+        
+    
+        <li class="chapter " data-level="5.1" data-path="../10-Agent/">
+            
+                <a href="../10-Agent/">
+            
+                    
+                    10 Agent 与大模型应用
+            
+                </a>
+            
+
+            
+        </li>
+    
+        <li class="chapter " data-level="5.2" data-path="../11-常用算法细讲/">
+            
+                <a href="../11-常用算法细讲/">
+            
+                    
+                    11 常用算法细讲
+            
+                </a>
+            
+
+            
+        </li>
+    
+        <li class="chapter active" data-level="5.3" data-path="./">
+            
+                <a href="./">
+            
+                    
+                    12 常用框架指南
+            
+                </a>
+            
+
+            
+        </li>
+    
+
+    
+        
+        <li class="header">附录</li>
+        
+        
+    
+        <li class="chapter " data-level="6.1" data-path="../13-参考文献/">
+            
+                <a href="../13-参考文献/">
+            
+                    
+                    13 参考文献
+            
+                </a>
+            
+
+            
+        </li>
+    
+
+    
+
+    <li class="divider"></li>
+
+    <li>
+        <a href="https://github.com/honkit/honkit" target="blank" class="gitbook-link">
+            本書使用 HonKit 釋出
+        </a>
+    </li>
+</ul>
+
+
+                </nav>
+            
+        
+    </div>
+
+    <div class="book-body">
+        
+            <div class="body-inner">
+                
+                    
+
+<div class="book-header" role="navigation">
+    
+
+    <!-- Title -->
+    <h1>
+        <i class="fa fa-circle-o-notch fa-spin"></i>
+        <a href="../.." >12 常用框架指南</a>
+    </h1>
+</div>
+
+
+
+
+                    <div class="page-wrapper" tabindex="-1" role="main">
+                        <div class="page-inner">
+                            
+                                <section class="normal markdown-section">
+                                
+                                <h1 id="12-常用框架指南">12 常用框架指南</h1>
+<blockquote>
+<p>大模型训练、微调、推理、对齐的主流框架选型与核心原理。</p>
+</blockquote>
+<hr></hr>
+<h2 id="121-框架全景总览">12.1 框架全景总览</h2>
+<table>
+<thead>
+<tr>
+<th>框架</th>
+<th>定位</th>
+<th>核心场景</th>
+<th>维护方</th>
+<th>活跃度</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>HuggingFace Transformers</strong></td>
+<td>全栈实验框架</td>
+<td>模型加载、训练、推理、评测</td>
+<td>Hugging Face</td>
+<td>⭐⭐⭐⭐⭐</td>
+</tr>
+<tr>
+<td><strong>Megatron-LM</strong></td>
+<td>大规模分布式训练</td>
+<td>千亿级参数预训练</td>
+<td>NVIDIA</td>
+<td>⭐⭐⭐⭐</td>
+</tr>
+<tr>
+<td><strong>DeepSpeed</strong></td>
+<td>分布式训练优化引擎</td>
+<td>ZeRO、混合精度、MoE 支持</td>
+<td>Microsoft</td>
+<td>⭐⭐⭐⭐⭐</td>
+</tr>
+<tr>
+<td><strong>OpenRLHF</strong></td>
+<td>RLHF/GRPO 对齐训练</td>
+<td>PPO、DPO、GRPO 全流程</td>
+<td>OpenRLHF 社区</td>
+<td>⭐⭐⭐⭐</td>
+</tr>
+<tr>
+<td><strong>vLLM</strong></td>
+<td>高性能推理引擎</td>
+<td>LLM Serving、PagedAttention</td>
+<td>UC Berkeley</td>
+<td>⭐⭐⭐⭐⭐</td>
+</tr>
+<tr>
+<td><strong>LLaMA-Factory</strong></td>
+<td>高效微调框架</td>
+<td>LoRA/QLoRA/全参微调</td>
+<td>北京航空航天大学</td>
+<td>⭐⭐⭐⭐</td>
+</tr>
+<tr>
+<td><strong>MS-Swift</strong></td>
+<td>ModelScope 微调框架</td>
+<td>全链路微调 + Agent 训练</td>
+<td>Alibaba (ModelScope)</td>
+<td>⭐⭐⭐</td>
+</tr>
+</tbody>
+</table>
+<hr></hr>
+<h2 id="122-huggingface-transformers-⭐">12.2 HuggingFace Transformers ⭐</h2>
+<h3 id="1221-定位">12.2.1 定位</h3>
+<p>HuggingFace Transformers 是目前最广泛使用的 LLM 实验框架，提供统一的 API 接口来加载、训练和推理数百种预训练模型。它是通往所有其他框架的"入口"——大多数框架都提供 Transformers 兼容接口。</p>
+<h3 id="1222-核心组件">12.2.2 核心组件</h3>
+<pre><code>Transformers
+  ├── Model（AutoModel / AutoModelForCausalLM 等）
+  ├── Tokenizer（AutoTokenizer）
+  ├── Trainer（训练循环封装）
+  ├── Pipeline（推理流水线）
+  └── Configuration（AutoConfig）
+
+Accelerate（底层加速引擎）
+  ├── 自动混合精度 (AMP)
+  ├── 多 GPU/TPU 数据并行
+  ├── FSDP 集成
+  └── DeepSpeed 集成
+
+Datasets（数据加载）
+  ├── 流式加载（大模型友好）
+  ├── 预置数据集 5000+
+  └── 数据映射/过滤/shuffle
+
+Evaluate（评估）
+  ├── 标准指标（perplexity, BLEU, ROUGE）
+  └── 自定义评估回调
+</code></pre><h3 id="1223-trainer-vs-accelerate">12.2.3 Trainer vs Accelerate</h3>
+<p><strong>Trainer</strong> 是高级 API，封装了训练循环、日志、评估、断点续训等：</p>
+<pre><code class="lang-python"><span class="hljs-keyword">from</span> transformers <span class="hljs-keyword">import</span> AutoModelForCausalLM, Trainer, TrainingArguments
+
+model = AutoModelForCausalLM.from_pretrained(<span class="hljs-string">"meta-llama/Llama-3.1-8B"</span>)
+args = TrainingArguments(
+    output_dir=<span class="hljs-string">"./output"</span>,
+    per_device_train_batch_size=<span class="hljs-number">4</span>,
+    gradient_accumulation_steps=<span class="hljs-number">8</span>,
+    fp16=<span class="hljs-literal">True</span>,
+    logging_steps=<span class="hljs-number">10</span>,
+    save_steps=<span class="hljs-number">500</span>,
+)
+trainer = Trainer(model=model, args=args, train_dataset=dataset)
+trainer.train()
+</code></pre>
+<p><strong>Accelerate</strong> 是底层引擎，Trainer 底层也依赖它。当需要自定义训练逻辑时，直接使用 Accelerate：</p>
+<pre><code class="lang-python"><span class="hljs-keyword">from</span> accelerate <span class="hljs-keyword">import</span> Accelerator
+accelerator = Accelerator()
+model, optimizer, dataloader = accelerator.prepare(model, optimizer, dataloader)
+<span class="hljs-keyword">for</span> batch <span class="hljs-keyword">in</span> dataloader:
+    outputs = model(**batch)
+    loss = outputs.loss
+    accelerator.backward(loss)
+    optimizer.step()
+</code></pre>
+<h3 id="1224-集成-deepspeed-和-fsdp">12.2.4 集成 DeepSpeed 和 FSDP</h3>
+<p>Transformers Trainer 可以直接加载 DeepSpeed 配置：</p>
+<pre><code class="lang-bash">deepspeed --num_gpus=8 train.py --deepspeed ds_config.json
+</code></pre>
+<p>FSDP（Fully Sharded Data Parallel）是 PyTorch 原生的分布式方案，通过 Accelerate 集成：</p>
+<pre><code class="lang-python"><span class="hljs-comment"># 通过 accelerate config 或直接参数指定</span>
+TrainingArguments(
+    fsdp=<span class="hljs-string">"full_shard"</span>,
+    fsdp_config={<span class="hljs-string">"fsdp_offload_params"</span>: <span class="hljs-literal">True</span>}
+)
+</code></pre>
+<h3 id="1225-适用场景">12.2.5 适用场景</h3>
+<ul>
+<li>✅ 快速原型验证和实验</li>
+<li>✅ 中小规模微调和训练</li>
+<li>✅ 模型加载、评测和部署前的验证</li>
+<li><p>✅ 作为其他框架的"前置层"</p>
+</li>
+<li><p>❌ 大规模预训练（推荐 Megatron + DeepSpeed）</p>
+</li>
+<li>❌ RLHF 全流程（推荐 OpenRLHF）</li>
+<li>❌ 高性能推理服务（推荐 vLLM）</li>
+</ul>
+<hr></hr>
+<h2 id="123-megatron-lm-⭐">12.3 Megatron-LM ⭐</h2>
+<h3 id="1231-定位">12.3.1 定位</h3>
+<p>Megatron-LM 是 NVIDIA 推出的分布式训练框架，专注于<strong>超大规模预训练</strong>场景。它提供了标准 Transformers 不具备的多种模型并行策略。</p>
+<h3 id="1232-三种并行策略">12.3.2 三种并行策略</h3>
+<p><strong>① Tensor Parallelism（张量并行）</strong></p>
+<p>将一个 Transformer 层内的计算拆分到多个 GPU 上执行：</p>
+<pre><code>标准：一个 GPU 完成整层计算
+TP： Q/K/V 投影矩阵按列切分，每块 GPU 只计算一部分
+    然后通过 all-reduce 合并结果
+</code></pre><ul>
+<li>适合单节点内（NVLink 高带宽）</li>
+<li>可减少每 GPU 显存占用，但增加通信开销</li>
+<li>典型的 TP size 为 2 或 4（8 GPU 节点内）</li>
+</ul>
+<p><strong>② Pipeline Parallelism（流水线并行）</strong></p>
+<p>将模型的层分配到不同 GPU 上，每个 GPU 负责连续的一段层：</p>
+<pre><code>GPU 0: Layers 0-7
+GPU 1: Layers 8-15
+GPU 2: Layers 16-23
+GPU 3: Layers 24-31
+</code></pre><p>Megatron 使用 <strong>1F1B（One-Forward-One-Backward）调度</strong> 来减少流水线气泡（pipeline bubble），将闲置时间从约 50% 降到约 15%。</p>
+<p><strong>③ Data Parallelism（数据并行）</strong></p>
+<p>每个 GPU 持有完整模型副本，数据切分到各 GPU 上并行处理。这是最简单的并行方式，但显存天花板限制模型大小。</p>
+<h3 id="1233-组合策略">12.3.3 组合策略</h3>
+<p>实际大规模训练中，三种策略叠加使用：</p>
+<pre><code class="lang-python"><span class="hljs-comment"># Megatron 配置示例</span>
+model = GPTModel(
+    tensor_model_parallel_size=<span class="hljs-number">4</span>,   <span class="hljs-comment"># 张量并行度 4</span>
+    pipeline_model_parallel_size=<span class="hljs-number">8</span>, <span class="hljs-comment"># 流水线并行度 8</span>
+    <span class="hljs-comment"># 数据并行度由 world_size / (4*8) 自动确定</span>
+)
+</code></pre>
+<p>这种组合的典型使用方式（以 8 节点 × 8 GPU = 64 GPU 为例）：</p>
+<ul>
+<li>TP=4：每个节点内 4 张卡做张量并行</li>
+<li>PP=4：按节点分组做流水线并行（2 节点一组）</li>
+<li>DP=4：4 组数据并行</li>
+</ul>
+<h3 id="1234-megatron-与-transformers-的对比">12.3.4 Megatron 与 Transformers 的对比</h3>
+<table>
+<thead>
+<tr>
+<th>维度</th>
+<th>Transformers</th>
+<th>Megatron</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>目标</td>
+<td>通用实验框架</td>
+<td>超大规模预训练</td>
+</tr>
+<tr>
+<td>模型并行</td>
+<td>仅 FSDP</td>
+<td>TP + PP + DP 三合一</td>
+</tr>
+<tr>
+<td>代码侵入</td>
+<td>低，AutoModel 开箱即用</td>
+<td>高，需使用 Megatron 自建 Model</td>
+</tr>
+<tr>
+<td>灵活度</td>
+<td>高</td>
+<td>低（针对特定架构优化）</td>
+</tr>
+<tr>
+<td>适用规模</td>
+<td>≤ 13B 参数</td>
+<td>≥ 13B 参数</td>
+</tr>
+</tbody>
+</table>
+<h3 id="1235-适用场景">12.3.5 适用场景</h3>
+<ul>
+<li>✅ 百亿/千亿参数模型的预训练</li>
+<li>✅ 需要 TP + PP 多种并行策略组合的训练</li>
+<li><p>✅ NVIDIA GPU 集群上的大规模训练</p>
+</li>
+<li><p>❌ 快速实验和原型验证</p>
+</li>
+<li>❌ 单卡或小规模训练</li>
+<li>❌ 微调任务</li>
+</ul>
+<p>（参考：Shoeybi et al., 2019, "Megatron-LM: Training Multi-Billion Parameter Language Models Using Model Parallelism" [1909.08053]）</p>
+<hr></hr>
+<h2 id="124-deepspeed-⭐">12.4 DeepSpeed ⭐</h2>
+<h3 id="1241-定位">12.4.1 定位</h3>
+<p>DeepSpeed 是 Microsoft 推出的分布式训练优化引擎，其核心价值在于<strong>用更少的硬件训练更大的模型</strong>。它与 Transformers 和 Megatron 互补，是 LLM 训练的基础设施层。</p>
+<h3 id="1242-zero-系列（核心创新）">12.4.2 ZeRO 系列（核心创新）</h3>
+<p>ZeRO（Zero Redundancy Optimizer）系列是 DeepSpeed 的最重要贡献，通过消除优化器状态、梯度和参数的内存冗余来支持超大规模训练。</p>
+<table>
+<thead>
+<tr>
+<th>阶段</th>
+<th>分工</th>
+<th>内存节省</th>
+<th>通信开销</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>ZeRO-1</strong></td>
+<td>切分优化器状态（Adam momentum + variance）</td>
+<td>~4×</td>
+<td>低</td>
+</tr>
+<tr>
+<td><strong>ZeRO-2</strong></td>
+<td>切分优化器 + 梯度</td>
+<td>~8×</td>
+<td>中</td>
+</tr>
+<tr>
+<td><strong>ZeRO-3</strong></td>
+<td>切分优化器 + 梯度 + 模型参数</td>
+<td>~DP 的 N 倍（N=GPU 数）</td>
+<td>高</td>
+</tr>
+</tbody>
+</table>
+<p><strong>工作原理</strong>：</p>
+<pre><code>ZeRO-3 示例（16 GPU 训练 13B 模型）:
+  每个 GPU 持有：1/16 的优化器状态 + 1/16 的梯度 + 1/16 的模型参数
+  计算时：通过 all-gather 收集需要的参数
+  更新时：reduce-scatter 分发梯度
+</code></pre><h3 id="1243-zero-offload">12.4.3 ZeRO Offload</h3>
+<p>ZeRO-3 支持将优化器状态和参数卸载到 CPU/NVMe 内存：</p>
+<ul>
+<li><strong>ZeRO-Offload</strong>：优化器状态 → CPU RAM（+ 梯度计算在 CPU 上执行）</li>
+<li><strong>ZeRO-Infinity</strong>：所有状态可按需卸载到 CPU 或 NVMe</li>
+</ul>
+<p>这让<strong>单 GPU 也能训练大模型</strong>——例如单张 RTX 3090（24GB）通过 ZeRO-Offload 可训练 13B 模型（虽慢但可行）。</p>
+<h3 id="1244-deepspeed-moe">12.4.4 DeepSpeed MoE</h3>
+<p>DeepSpeed 提供了内置的 MoE 支持，与 Megatron 配合使用：</p>
+<ul>
+<li><strong>DeepSpeed-MoE</strong>：支持细粒度专家 + 共享专家隔离</li>
+<li>Token 路由的负载均衡（auxiliary loss）</li>
+<li>与 ZeRO 配合：MoE 参数可以利用 ZeRO-3 进一步分散</li>
+</ul>
+<h3 id="1245-deepspeed-配置示例">12.4.5 DeepSpeed 配置示例</h3>
+<pre><code class="lang-json">{
+  <span class="hljs-string">"train_batch_size"</span>: <span class="hljs-number">64</span>,
+  <span class="hljs-string">"gradient_accumulation_steps"</span>: <span class="hljs-number">8</span>,
+  <span class="hljs-string">"fp16"</span>: {<span class="hljs-string">"enabled"</span>: <span class="hljs-literal">true</span>},
+  <span class="hljs-string">"zero_optimization"</span>: {
+    <span class="hljs-string">"stage"</span>: <span class="hljs-number">3</span>,
+    <span class="hljs-string">"offload_optimizer"</span>: {
+      <span class="hljs-string">"device"</span>: <span class="hljs-string">"cpu"</span>,
+      <span class="hljs-string">"pin_memory"</span>: <span class="hljs-literal">true</span>
+    },
+    <span class="hljs-string">"offload_param"</span>: {
+      <span class="hljs-string">"device"</span>: <span class="hljs-string">"cpu"</span>
+    }
+  }
+}
+</code></pre>
+<h3 id="1246-适用场景">12.4.6 适用场景</h3>
+<ul>
+<li>✅ Transformers + DeepSpeed 是中小团队大规模训练的标准组合</li>
+<li>✅ 显存受限的硬件上训练大模型（ZeRO-Offload）</li>
+<li>✅ 与 Megatron 组合进行超大规模训练</li>
+<li><p>✅ MoE 模型的训练支持</p>
+</li>
+<li><p>❌ 推理场景（推荐使用专门的推理框架）</p>
+</li>
+</ul>
+<p>（参考：Rajbhandari et al., 2020, "ZeRO: Memory Optimizations Toward Training Trillion Parameter Models" [1910.02054]）</p>
+<hr></hr>
+<h2 id="125-openrlhf-⭐">12.5 OpenRLHF ⭐</h2>
+<h3 id="1251-定位">12.5.1 定位</h3>
+<p>OpenRLHF 是一个专注于 RLHF/RL 对齐训练的开源框架。它整合了 PPO、DPO、GRPO 等多种对齐算法，并提供完整的训练管线。</p>
+<h3 id="1252-核心组件">12.5.2 核心组件</h3>
+<pre><code>OpenRLHF
+  ├── Models（Actor/Reference/Reward/Critic 模型管理）
+  ├── Trainers（PPOTrainer, DPOTrainer, GRPOTrainer）
+  ├── Datasets（偏好数据集、提示数据集）
+  ├── Rewards（Reward Model 训练与集成）
+  └── Ray（分布式调度，支持大规模扩展）
+</code></pre><h3 id="1253-支持的算法">12.5.3 支持的算法</h3>
+<table>
+<thead>
+<tr>
+<th>算法</th>
+<th>是否需要 RM</th>
+<th>是否需要 Value Model</th>
+<th>典型场景</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>PPO</strong></td>
+<td>✅ 是</td>
+<td>✅ 是</td>
+<td>完整 RLHF 管线</td>
+</tr>
+<tr>
+<td><strong>DPO</strong></td>
+<td>❌ 否（隐式偏好）</td>
+<td>❌ 否</td>
+<td>静态偏好数据微调</td>
+</tr>
+<tr>
+<td><strong>GRPO</strong></td>
+<td>❌ 否（可验证奖励）</td>
+<td>❌ 否（组内归一化）</td>
+<td>推理类任务（DeepSeek-R1 风格）</td>
+</tr>
+</tbody>
+</table>
+<h3 id="1254-与-deepspeed-的集成">12.5.4 与 DeepSpeed 的集成</h3>
+<p>OpenRLHF 通常与 DeepSpeed 配合使用来处理大模型的显存压力：</p>
+<ul>
+<li>Actor 和 Reference 模型使用 ZeRO-2/3 并行</li>
+<li>Reward 和 Critic 模型共享同一个模型实例以减少显存</li>
+<li>使用混合精度训练（bf16/fp16）</li>
+</ul>
+<h3 id="1255-适用场景">12.5.5 适用场景</h3>
+<ul>
+<li>✅ RLHF 全流程训练（PPO 管线）</li>
+<li>✅ 基于 GRPO 的推理能力训练</li>
+<li>✅ 偏好对齐实验（DPO 快速验证）</li>
+<li><p>✅ 需要分布式扩展的对齐训练</p>
+</li>
+<li><p>❌ 基础 SFT 训练（推荐 LLaMA-Factory 或 Transformers）</p>
+</li>
+<li>❌ 推理部署</li>
+</ul>
+<p>（参考：OpenRLHF GitHub [github.com/OpenRLHF/OpenRLHF]）</p>
+<hr></hr>
+<h2 id="126-vllm-⭐">12.6 vLLM ⭐</h2>
+<h3 id="1261-定位">12.6.1 定位</h3>
+<p>vLLM 是当前最广泛使用的 LLM 推理引擎，核心创新是 <strong>PagedAttention</strong>——一种高效管理 KV Cache 的内存管理机制。</p>
+<h3 id="1262-pagedattention">12.6.2 PagedAttention</h3>
+<p>标准 Attention 的 KV Cache 采用<strong>连续内存分配</strong>，导致：</p>
+<ul>
+<li>内存碎片（内部和外部）</li>
+<li>预留最大序列长度导致浪费</li>
+<li>无法高效共享相同前缀的请求</li>
+</ul>
+<p><strong>PagedAttention</strong> 借鉴操作系统的虚拟内存分页思想：</p>
+<pre><code>标准 KV Cache: [连续的 KV 块 | 预留大量空闲空间]
+PagedAttention:  [KV 块 0] [KV 块 1] ... [KV 块 N]
+                 （非连续存储，通过页表映射）
+</code></pre><table>
+<thead>
+<tr>
+<th>特性</th>
+<th>标准实现</th>
+<th>PagedAttention</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>内存分配</td>
+<td>连续，预分配</td>
+<td>按需分页，非连续</td>
+</tr>
+<tr>
+<td>内存浪费</td>
+<td>高（预分配 + 碎片）</td>
+<td>低（接近 0 浪费）</td>
+</tr>
+<tr>
+<td>前缀共享</td>
+<td>不支持</td>
+<td>✅ Copy-on-Write 共享</td>
+</tr>
+<tr>
+<td>典型吞吐提升</td>
+<td>—</td>
+<td><strong>2-4×</strong></td>
+</tr>
+</tbody>
+</table>
+<h3 id="1263-关键功能">12.6.3 关键功能</h3>
+<table>
+<thead>
+<tr>
+<th>功能</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Continuous Batching</strong></td>
+<td>动态批处理：不同请求可以随时加入/离开当前批次</td>
+</tr>
+<tr>
+<td><strong>Prefix Caching</strong></td>
+<td>自动缓存和共享相同 prompt 前缀的 KV Cache</td>
+</tr>
+<tr>
+<td><strong>Speculative Decoding</strong></td>
+<td>投机解码支持（使用小模型草稿加速）</td>
+</tr>
+<tr>
+<td><strong>Chunked Prefill</strong></td>
+<td>将长 prompt 的 prefill 阶段分割，避免阻塞 decode</td>
+</tr>
+<tr>
+<td><strong>Automatic Prefix Caching (APC)</strong></td>
+<td>自动检测并复用 KV Cache 前缀</td>
+</tr>
+<tr>
+<td><strong>FP8 / INT4 / INT8 量化</strong></td>
+<td>支持多种量化格式的推理</td>
+</tr>
+<tr>
+<td><strong>Multi-LoRA</strong></td>
+<td>同时加载多个 LoRA 适配器，按请求动态切换</td>
+</tr>
+</tbody>
+</table>
+<h3 id="1264-使用方式">12.6.4 使用方式</h3>
+<pre><code class="lang-python"><span class="hljs-comment"># 离线批处理</span>
+<span class="hljs-keyword">from</span> vllm <span class="hljs-keyword">import</span> LLM, SamplingParams
+llm = LLM(model=<span class="hljs-string">"meta-llama/Llama-3.1-8B-Instruct"</span>)
+outputs = llm.generate([<span class="hljs-string">"Hello!"</span>, <span class="hljs-string">"What is AI?"</span>])
+
+<span class="hljs-comment"># OpenAI 兼容 API 服务</span>
+<span class="hljs-comment"># vllm serve meta-llama/Llama-3.1-8B-Instruct --port 8000</span>
+<span class="hljs-comment"># curl http://localhost:8000/v1/chat/completions ...</span>
+</code></pre>
+<h3 id="1265-适用场景">12.6.5 适用场景</h3>
+<ul>
+<li>✅ 生产环境的高吞吐 LLM 推理服务</li>
+<li>✅ 需要长上下文支持的场景（PagedAttention 天然优势）</li>
+<li>✅ 同时服务多个模型或多 LoRA 适配器</li>
+<li><p>✅ 需要 OpenAI 兼容 API 的部署</p>
+</li>
+<li><p>❌ 模型训练</p>
+</li>
+<li>❌ 非推理类任务</li>
+</ul>
+<p>（参考：Kwon et al., 2023, "Efficient Memory Management for Large Language Model Serving with PagedAttention" [2309.06180]）</p>
+<hr></hr>
+<h2 id="127-llama-factory">12.7 LLaMA-Factory</h2>
+<h3 id="1271-定位">12.7.1 定位</h3>
+<p>LLaMA-Factory（后更名为 LLaMA-Factory）是一个统一的高效微调框架，支持 100+ 种模型和多种微调方法。它以 <strong>"一套代码微调所有模型"</strong> 为设计目标。</p>
+<h3 id="1272-支持的微调方法">12.7.2 支持的微调方法</h3>
+<table>
+<thead>
+<tr>
+<th>方法</th>
+<th>参数量更新</th>
+<th>显存节省</th>
+<th>推荐场景</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Full</strong></td>
+<td>全部参数</td>
+<td>基准</td>
+<td>有足够算力时</td>
+</tr>
+<tr>
+<td><strong>LoRA</strong></td>
+<td>0.1-1%</td>
+<td>3-5×</td>
+<td>通用微调，最常用</td>
+</tr>
+<tr>
+<td><strong>QLoRA</strong></td>
+<td>0.1-1%（4-bit base）</td>
+<td>8-10×</td>
+<td>单卡微调大模型</td>
+</tr>
+<tr>
+<td><strong>DoRA</strong></td>
+<td>同 LoRA</td>
+<td>同 LoRA</td>
+<td>需要权重解耦时</td>
+</tr>
+<tr>
+<td><strong>GaLORe</strong></td>
+<td>少量（梯度低秩）</td>
+<td>4-6×</td>
+<td>新方法，效果待验证</td>
+</tr>
+<tr>
+<td><strong>Adapter</strong></td>
+<td>少量</td>
+<td>3-4×</td>
+<td>早期方法，已较少使用</td>
+</tr>
+<tr>
+<td><strong>Prefix Tuning</strong></td>
+<td>少量</td>
+<td>2-3×</td>
+<td>输入侧适配</td>
+</tr>
+</tbody>
+</table>
+<h3 id="1273-训练覆盖范围">12.7.3 训练覆盖范围</h3>
+<p>LLaMA-Factory 的覆盖范围很广：</p>
+<ul>
+<li><strong>SFT</strong>（监督微调）— 指令数据微调</li>
+<li><strong>DPO / CPO / ORPO / SimPO</strong> — 偏好对齐（多种方法）</li>
+<li><strong>PT</strong>（Pre-Training）— 继续预训练</li>
+<li><strong>Reward Modeling</strong> — 奖励模型训练</li>
+<li><strong>PPO</strong> — RLHF 第三阶段</li>
+</ul>
+<h3 id="1274-适用场景">12.7.4 适用场景</h3>
+<ul>
+<li>✅ 中小团队的日常微调需求（覆盖最全）</li>
+<li>✅ 资源受限时的 QLoRA 微调</li>
+<li>✅ 快速对比不同微调方法的效果</li>
+<li><p>✅ 从 SFT 到 DPO 的完整微调管线</p>
+</li>
+<li><p>❌ 超大规模预训练（推荐 Megatron + DeepSpeed）</p>
+</li>
+<li>❌ RLHF 大规模训练（推荐 OpenRLHF）</li>
+</ul>
+<p>（参考：LLaMA-Factory GitHub [github.com/hiyouga/LLaMA-Factory]）</p>
+<hr></hr>
+<h2 id="128-ms-swift">12.8 MS-Swift</h2>
+<h3 id="1281-定位">12.8.1 定位</h3>
+<p>MS-Swift（Scalable lightWeight Infrastructure for Fine-Tuning）是阿里云 ModelScope 社区推出的微调框架，与 LLaMA-Factory 定位相似但更强调<strong>与 ModelScope 生态的集成</strong>和<strong>多模态支持</strong>。</p>
+<h3 id="1282-核心特性">12.8.2 核心特性</h3>
+<table>
+<thead>
+<tr>
+<th>特性</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>模型广度</strong></td>
+<td>支持 400+ 模型（含 LLaMA、Qwen、DeepSeek、ChatGLM 等）</td>
+</tr>
+<tr>
+<td><strong>多模态</strong></td>
+<td>原生支持 LLaVA、Qwen-VL、InternVL 等多模态模型微调</td>
+</tr>
+<tr>
+<td><strong>Agent 训练</strong></td>
+<td>支持 Agent 类型的训练数据格式和评估</td>
+</tr>
+<tr>
+<td><strong>训练方法</strong></td>
+<td>LoRA、QLoRA、Full、Adapter 等多种方法</td>
+</tr>
+<tr>
+<td><strong>ModelScope 集成</strong></td>
+<td>与魔搭社区的模型库、数据集、评测流水线深度集成</td>
+</tr>
+<tr>
+<td><strong>Deploy</strong></td>
+<td>内置 vLLM 和 TGIs 的部署适配</td>
+</tr>
+</tbody>
+</table>
+<h3 id="823-与-llama-factory-对比">8.2.3 与 LLaMA-Factory 对比</h3>
+<table>
+<thead>
+<tr>
+<th>维度</th>
+<th>LLaMA-Factory</th>
+<th>MS-Swift</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>模型支持</td>
+<td>100+（主流模型）</td>
+<td>400+（含更多国产模型）</td>
+</tr>
+<tr>
+<td>多模态</td>
+<td>有限支持</td>
+<td><strong>优先支持</strong></td>
+</tr>
+<tr>
+<td>社区生态</td>
+<td>HuggingFace</td>
+<td><strong>ModelScope</strong></td>
+</tr>
+<tr>
+<td>Agent 训练</td>
+<td>有限（需自定义）</td>
+<td><strong>原生支持</strong></td>
+</tr>
+<tr>
+<td>更新频率</td>
+<td>⭐⭐⭐⭐⭐</td>
+<td>⭐⭐⭐</td>
+</tr>
+<tr>
+<td>中文支持</td>
+<td>好（社区活跃）</td>
+<td><strong>最佳</strong>（阿里云维护）</td>
+</tr>
+</tbody>
+</table>
+<h3 id="1284-适用场景">12.8.4 适用场景</h3>
+<ul>
+<li>✅ 需要微调国产模型（Qwen、ChatGLM、Yi 等）</li>
+<li>✅ 多模态模型微调</li>
+<li>✅ Agent 类型训练数据的处理和微调</li>
+<li><p>✅ 使用 ModelScope 生态的用户</p>
+</li>
+<li><p>❌ 纯 HuggingFace 生态用户（推荐 LLaMA-Factory）</p>
+</li>
+<li>❌ 大规模 RLHF 训练</li>
+</ul>
+<p>（参考：MS-Swift GitHub [github.com/modelscope/ms-swift]）</p>
+<hr></hr>
+<h2 id="129-框架选型决策指南">12.9 框架选型决策指南</h2>
+<h3 id="场景-→-框架映射">场景 → 框架映射</h3>
+<pre><code>你有 8 张 A100，想微调 7B 模型
+  → LLaMA-Factory（LoRA/QLoRA）或 Transformers（全参）
+  → 数据用 Datasets 加载
+
+你要从头预训练 70B 模型
+  → Megatron-LM + DeepSpeed（ZeRO-3 + TP + PP）
+  → 配置复杂但必须
+
+你要做 RLHF 对齐
+  → OpenRLHF（PPO/DPO/GRPO）
+  → 与 DeepSpeed 组合处理显存
+
+你要部署推理服务
+  → vLLM（PagedAttention + Continuous Batching）
+  → 配合 LoRA 适配器管理
+
+你要对齐 + 部署全包
+  → LLaMA-Factory（微调）→ vLLM（部署）
+
+你需要多模态微调
+  → MS-Swift（原生多模态支持）
+
+你需要 ModelScope 生态
+  → MS-Swift
+</code></pre><h3 id="框架组合模式">框架组合模式</h3>
+<pre><code>实验阶段：Transformers + Datasets + Accelerate
+微调阶段：LLaMA-Factory 或 MS-Swift
+对齐训练：OpenRLHF + DeepSpeed
+大规模预训练：Megatron + DeepSpeed
+推理部署：vLLM + 量化工具
+</code></pre><hr></hr>
+<h2 id="参考来源">参考来源</h2>
+<ul>
+<li><a href="https://huggingface.co/docs/transformers/" target="_blank">HuggingFace Transformers Documentation</a> — Hugging Face. [Used for: §12.2]</li>
+<li><a href="https://arxiv.org/abs/1909.08053" target="_blank">Megatron-LM: Training Multi-Billion Parameter Language Models Using Model Parallelism</a> — Shoeybi et al., NeurIPS 2019. [Used for: §12.3]</li>
+<li><a href="https://arxiv.org/abs/1910.02054" target="_blank">ZeRO: Memory Optimizations Toward Training Trillion Parameter Models</a> — Rajbhandari et al., SC 2020. [Used for: §12.4]</li>
+<li><a href="https://www.deepspeed.ai/" target="_blank">DeepSpeed Documentation</a> — Microsoft. [Used for: §12.4]</li>
+<li><a href="https://github.com/OpenRLHF/OpenRLHF" target="_blank">OpenRLHF GitHub</a> — OpenRLHF Community. [Used for: §12.5]</li>
+<li><a href="https://arxiv.org/abs/2309.06180" target="_blank">Efficient Memory Management for Large Language Model Serving with PagedAttention</a> — Kwon et al., SOSP 2023. [Used for: §12.6]</li>
+<li><a href="https://docs.vllm.ai/" target="_blank">vLLM Documentation</a> — vLLM Team. [Used for: §12.6]</li>
+<li><a href="https://github.com/hiyouga/LLaMA-Factory" target="_blank">LLaMA-Factory GitHub</a> — hiyouga et al. [Used for: §12.7]</li>
+<li><a href="https://github.com/modelscope/ms-swift" target="_blank">MS-Swift GitHub</a> — ModelScope Community. [Used for: §12.8]</li>
+</ul>
+
+                                
+                                </section>
+                            
+                        </div>
+                    </div>
+                
+            </div>
+
+            
+                
+                <a href="../11-常用算法细讲/" class="navigation navigation-prev " aria-label="Previous page: 11 常用算法细讲">
+                    <i class="fa fa-angle-left"></i>
+                </a>
+                
+                
+                <a href="../13-参考文献/" class="navigation navigation-next " aria-label="Next page: 13 参考文献">
+                    <i class="fa fa-angle-right"></i>
+                </a>
+                
+            
+        
+    </div>
+
+    <script>
+        var gitbook = gitbook || [];
+        gitbook.push(function() {
+            gitbook.page.hasChanged({"page":{"title":"12 常用框架指南","level":"5.3","depth":1,"next":{"title":"13 参考文献","level":"6.1","depth":1,"path":"docs/13-参考文献/README.md","ref":"docs/13-参考文献/README.md","articles":[]},"previous":{"title":"11 常用算法细讲","level":"5.2","depth":1,"path":"docs/11-常用算法细讲/README.md","ref":"docs/11-常用算法细讲/README.md","articles":[]},"dir":"ltr"},"config":{"plugins":["katex","-search"],"styles":{"website":"styles/website.css","pdf":"styles/pdf.css","epub":"styles/epub.css","mobi":"styles/mobi.css","ebook":"styles/ebook.css","print":"styles/print.css"},"pluginsConfig":{"katex":{},"highlight":{},"lunr":{"maxIndexSize":1000000,"ignoreSpecialCharacters":false},"fontsettings":{"theme":"white","family":"sans","size":2},"theme-default":{"styles":{"website":"styles/website.css","pdf":"styles/pdf.css","epub":"styles/epub.css","mobi":"styles/mobi.css","ebook":"styles/ebook.css","print":"styles/print.css"},"showLevel":false}},"theme":"default","pdf":{"pageNumbers":true,"fontSize":12,"fontFamily":"Arial","paperSize":"a4","chapterMark":"pagebreak","pageBreaksBefore":"/","margin":{"right":62,"left":62,"top":56,"bottom":56},"embedFonts":false},"structure":{"langs":"LANGS.md","readme":"README.md","glossary":"GLOSSARY.md","summary":"SUMMARY.md"},"variables":{},"title":"算法工程师知识技能手册","language":"zh","gitbook":"*","description":"从数学基础到Agent的全栈知识体系"},"file":{"path":"docs/12-框架指南/README.md","mtime":"2026-07-02T07:48:34.562Z","type":"markdown"},"gitbook":{"version":"6.2.2","time":"2026-07-02T08:50:42.427Z"},"basePath":"../..","book":{"language":""}});
+        });
+    </script>
+</div>
+
+        
+    <noscript>
+        <style>
+            .honkit-cloak {
+                display: block !important;
+            }
+        </style>
+    </noscript>
+    <script>
+        // Restore sidebar state as critical path for prevent layout shift
+        function __init__getSidebarState(defaultValue){
+            var baseKey = "";
+            var key = baseKey + ":sidebar";
+            try {
+                var value = localStorage[key];
+                if (value === undefined) {
+                    return defaultValue;
+                }
+                var parsed = JSON.parse(value);
+                return parsed == null ? defaultValue : parsed;
+            } catch (e) {
+                return defaultValue;
+            }
+        }
+        function __init__restoreLastSidebarState() {
+            var isMobile = window.matchMedia("(max-width: 600px)").matches;
+            if (isMobile) {
+                // Init last state if not mobile
+                return;
+            }
+            var sidebarState = __init__getSidebarState(true);
+            var book = document.querySelector(".book");
+            // Show sidebar if it enabled
+            if (sidebarState && book) {
+                book.classList.add("without-animation", "with-summary");
+            }
+        }
+
+        try {
+            __init__restoreLastSidebarState();
+        } finally {
+            var book = document.querySelector(".book");
+            book.classList.remove("honkit-cloak");
+        }
+    </script>
+    <script src="../../gitbook/gitbook.js"></script>
+    <script src="../../gitbook/theme.js"></script>
+    
+        
+        <script src="../../gitbook/gitbook-plugin-lunr/lunr.min.js"></script>
+        
+    
+        
+        <script src="../../gitbook/gitbook-plugin-lunr/search-lunr.js"></script>
+        
+    
+        
+        <script src="../../gitbook/@honkit/honkit-plugin-fontsettings/fontsettings.js"></script>
+        
+    
+
+    </body>
+</html>
+
