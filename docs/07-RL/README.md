@@ -318,6 +318,58 @@ OPD+（2026）发现 OPD 存在一个根本性设计缺陷：**stop-gradient 操
 3. **目标是推理/数学/代码（可验证奖励）+ 想简化管线** → GRPO
 4. **有一个强教师模型想蒸馏** → OPD+
 5. **预算有限但追求稳定** → DPO + 高质量数据
+6. **MoE 模型的对齐** → 见 §7.8 MoE 与 RL 的特殊考量
+
+---
+
+## 7.8 MoE 与 RL 的特殊考量
+
+MoE（Mixture-of-Experts）模型的 RL 对齐引入了一个独特的挑战维度——**路由稳定性和训练-推理一致性**。这些问题在密集模型中不存在，但对 MoE + RL 的效果有决定性影响。
+
+### 7.8.1 MoE + RL 的三大挑战
+
+**① 训练-推理路由不一致**
+
+在 MoE 中，训练阶段和推理阶段的路由选择可能存在系统性偏差。论文 "Stabilizing MoE Reinforcement Learning by Aligning Training and Inference Routers" [2510.11370] 发现：
+
+> "RL training can lead to routing collapse in MoE models. The routing mechanism often introduces instability, even leading to catastrophic RL training collapse."
+
+原因：
+- RL 训练中策略 $\pi_\theta$ 不断变化，导致路由分布大幅漂移
+- 训练时使用的专家选择模式可能无法复现到推理阶段
+- 同一输入在多次前向传播中可能产生不同的路由结果
+
+**② RL 对路由分布的破坏**
+
+经验观察：
+- PPO/GRPO 训练后，MoE 模型的 **expert specialization**（专家特化程度）往往下降
+- 路由倾向于坍缩到少数"万能"专家，失去 MoE 的技术优势（稀疏激活、知识分区）
+- 与 SFT 类似，RL 的偏好优化目标与"专家各司其职"的原始目标存在张力
+
+**③ 组内比较与路由噪声的耦合**
+
+GRPO 的组内比较机制在 MoE 模型上存在特殊问题：
+- 不同的路由选择 $\rightarrow$ 不同的专家激活组合 $\rightarrow$ 输出差异可能来自路由噪声而非内容质量
+- 组内同质化问题（§7.5.3 ⑤）在 MoE 上被放大：同样正确的答案可能因路由不同而产生微小但无意义的输出差异
+
+### 7.8.2 缓解策略
+
+| 策略 | 方法 | 适用算法 |
+|------|------|---------|
+| **Router LR 衰减** | 在 RL 阶段将路由器的学习率设为极低或冻结 | PPO / GRPO |
+| **路由蒸馏** | 从预训练模型蒸馏路由权重到 RL 模型的路由器 | 任何 RL 算法 |
+| **路由一致性正则化** | 在损失函数中加入路由一致性的正则化项 | PPO / GRPO |
+| **对齐训练和推理路由** | 修改路由算法确保训练/推理的专家选择一致 | 主要针对 GRPO |
+| **固定路由 + 仅更新专家** | RL 阶段冻结 router，只更新 expert 参数 | 低资源场景 |
+
+### 7.8.3 实践中如何取舍
+
+- **小规模 MoE + 轻量 RL**（如 8×7B + DPO）：路由破坏风险低，无需特殊处理
+- **大规模 MoE + PPO/GRPO**（如 DeepSeek-V3/R1 规模）：**必须**关注路由稳定
+- **首选方案**：Router LR 设为主模型的 1/10 ~ 1/100 + 训练-推理路由一致性检查
+- **终极方案**：路由蒸馏（在大量领域数据上先稳定路由，再做 RL）
+
+（参考："Stabilizing MoE Reinforcement Learning by Aligning Training and Inference Routers" [2510.11370]）
 
 ---
 
@@ -335,3 +387,4 @@ OPD+（2026）发现 OPD 存在一个根本性设计缺陷：**stop-gradient 操
 - [OPD+: Rethinking the Advantage Design for On-Policy Distillation](https://arxiv.org/abs/2606.01039) — 2026. [Used for: §7.6.3]
 - [Llama 2: Open Foundation and Fine-Tuned Chat Models](https://arxiv.org/abs/2307.09288) — Touvron et al., 2023. [Used for: §7.2 (RLHF practical case)]
 - [GVPO: Group Variance Policy Optimization](https://openreview.net/forum?id=cCYUFaR6En) — 2025. [Used for: §7.5.4]
+- [Stabilizing MoE Reinforcement Learning by Aligning Training and Inference Routers](https://arxiv.org/abs/2510.11370) — 2025. [Used for: §7.8]
