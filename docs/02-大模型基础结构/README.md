@@ -90,7 +90,7 @@ $$\text{head}_i = \text{Attention}(QW_i^Q, KW_i^K, VW_i^V)$$
 - QKV 投影：$3 \times d \times (h \cdot d_k) = 3 \times 4096 \times 4096 \approx 50M$ 参数
 - Output 投影：$(h \cdot d_k) \times d = 4096 \times 4096 \approx 16.8M$ 参数
 
-**KV Cache 开销**：每个生成的 token 需缓存所有 $h$ 个头的 $K, V$，对于 $L$ 层模型、序列长度 $n$，总缓存量为 $2 \times L \times h \times d_k \times n \times \text{bytes\_per\_elem}$。这是长上下文推理的主要显存压力来源。
+**KV Cache 开销**：每个生成的 token 需缓存所有 $h$ 个头的 $K, V$，对于 $L$ 层模型、序列长度 $n$，总缓存量为 $2 \times L \times h \times d_k \times n \times \text{bytes per elem}$。这是长上下文推理的主要显存压力来源。
 
 ### 2.2.3 注意力变体：MQA / GQA
 
