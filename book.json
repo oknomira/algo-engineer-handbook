@@ -1,0 +1,14 @@
+{
+  "title": "算法工程师知识技能手册",
+  "description": "从数学基础到Agent的全栈知识体系",
+  "language": "zh",
+  "structure": {
+    "readme": "README.md",
+    "summary": "SUMMARY.md"
+  },
+  "plugins": [
+    "mathjax",
+    "code",
+    "search-plus"
+  ]
+}
