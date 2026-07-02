@@ -140,7 +140,7 @@ $$O = \text{Concat}(O_1, O_2, ..., O_n) \cdot W_O$$
 反向：    与正向对称，每层 2 次 all-reduce
 ```
 
-每个 Transformer 层的 TP 通信量：$4 \times (\text{hidden\_size} \times \text{seq\_len}) \times 2 \text{ bytes}$
+每个 Transformer 层的 TP 通信量：$4 \times (\text{hidden size} \times \text{seq len}) \times 2 \text{ bytes}$
 
 ### 8.4.3 TP 的适用条件
 
