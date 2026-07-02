@@ -208,9 +208,28 @@ GRPO 的效果高度依赖组大小 $G$：
 
 **④ KL 约束方式差异**
 
-与 PPO 不同，GRPO 将 KL 散度直接作为惩罚项从损失中减去，而非通过 Advantage 间接约束。这可能导致 KL 和 RL 目标之间的交互更复杂，需要更精细的 $\beta$ 调度策略。
+| 与 PPO 不同，GRPO 将 KL 散度直接作为惩罚项从损失中减去，而非通过 Advantage 间接约束。这可能导致 KL 和 RL 目标之间的交互更复杂，需要更精细的 $\beta$ 调度策略。
 
-**⑤ 可验证奖励的依赖**
+**⑤ 长轨迹任务中的 credit assignment 困难**
+
+GRPO 的核心假设是"组内比较能消除奖励噪声"——这在短输出（如数学题的最终答案）中成立，但在**长轨迹任务**（long-trajectory tasks）中面临根本性挑战：
+
+- **Code Agent 场景**：一个 agent 可能经历"读取问题 → 搜索文档 → 写代码 → 运行测试 → 调试 → 最终提交"等数十步中间步骤。不同的 rollout 可能最终都通过测试（结果一致），但中间路径差异极大
+- **奖励信号的稀疏性与同质性并存**：最终奖励是二元或标量的（pass/fail、分数），无法区分"路径 A 更优雅、bug 更少"与"路径 B 侥幸通过但中间步骤混乱"
+- **组内比较失效**：当组内多数 rollout 都正确（或都错误）时，组内归一化抹平了路径质量的差异，Advantage 趋近于零
+
+**与 Advantage Collapse 的关系**：长轨迹场景下的问题比简单的 Advantage Collapse 更深刻。Advantage Collapse 是"奖励值相同"，而长轨迹的问题是"**路径不同但总奖励相同**"——即便奖励值有差异，也难以将 credit 准确分配到具体的中间步骤上。
+
+**最近的研究发现**：
+
+> "While GRPO was designed for outcome-level rewards, new research reveals that it is mathematically equivalent to a PRM-aware objective under certain assumptions. This discovery implies that GRPO implicitly performs process-level credit assignment in reasoning tasks."
+> — "GRPO is Secretly a Process Reward Model", [2509.21154]
+
+这意味着 GRPO 在合适的假设下**隐含地等价于过程奖励模型**。但对于需要多步工具调用的 agent 任务，这种隐含的 credit assignment 是否足够可靠，目前尚无定论。行业正在探索显式的 Process Reward Model（PRM）来解决这个缺口。
+
+（相关参考："GRPO is Secretly a Process Reward Model" [2509.21154]；"From Reasoning to Agentic: Credit Assignment in Reinforcement Learning" [2604.09459]）
+
+**⑥ 可验证奖励的依赖**
 
 GRPO 最佳效果依赖于可验证奖励（verifiable reward，如数学答案匹配）。对于需要主观判断的开放式任务（写作、创意生成），GRPO 的优势不显著，仍然需要 RM 或人工评判。
 
@@ -218,11 +237,12 @@ GRPO 最佳效果依赖于可验证奖励（verifiable reward，如数学答案�
 
 针对这些局限，社区提出了若干改进：
 
-| 方法 | 针对问题 | 思路 |
+|| 方法 | 针对问题 | 思路 |
 |------|---------|------|
 | **MO-GRPO** | Reward Hacking | 多目标优化，降低高方差 reward 的权重 |
 | **GVPO** (Group Variance Policy Optimization) | Advantage 偏差 | 保证唯一最优解，修正 KL 约束 |
 | **DR-GRPO** | Advantage Collapse | 多样化组内采样策略 |
+| **PRM (Process Reward Model)** | 长轨迹 credit assignment | 为中间步骤提供显式奖励信号，CodePRM 使用执行反馈 |
 | 增大 $G$ + reward 归一化 | 高方差 + 坍缩 | 工程实践层面的缓解策略 |
 
 （参考：DeepSeek-AI, 2025, "DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning" [2501.12948]；"Advantage Collapse in Group Relative Policy Optimization" [2605.21125]；MO-GRPO [2509.22047]）
@@ -309,6 +329,8 @@ OPD+（2026）发现 OPD 存在一个根本性设计缺陷：**stop-gradient 操
 - [DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning](https://arxiv.org/abs/2501.12948) — DeepSeek-AI, 2025. [Used for: §7.5]
 - [Advantage Collapse in Group Relative Policy Optimization](https://arxiv.org/abs/2605.21125) — 2025. [Used for: §7.5.3]
 - [MO-GRPO: Mitigating Reward Hacking of Group Relative Policy Optimization](https://arxiv.org/abs/2509.22047) — 2025. [Used for: §7.5.3]
+- [GRPO is Secretly a Process Reward Model](https://arxiv.org/abs/2509.21154) — 2025. [Used for: §7.5.3 §⑤]
+- [From Reasoning to Agentic: Credit Assignment in Reinforcement Learning](https://arxiv.org/abs/2604.09459) — 2025. [Used for: §7.5.3 §⑤]
 - [A Survey of On-Policy Distillation for Large Language Models](https://arxiv.org/abs/2604.00626) — 2025. [Used for: §7.6]
 - [OPD+: Rethinking the Advantage Design for On-Policy Distillation](https://arxiv.org/abs/2606.01039) — 2026. [Used for: §7.6.3]
 - [Llama 2: Open Foundation and Fine-Tuned Chat Models](https://arxiv.org/abs/2307.09288) — Touvron et al., 2023. [Used for: §7.2 (RLHF practical case)]
