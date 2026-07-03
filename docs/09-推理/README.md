@@ -31,7 +31,7 @@ $$
 动态选择累积概率超过阈值 $p$ 的最小 token 集合：
 
 $$
-\text{TopP}(p) = \min\left\{V' \subseteq V \middle| \sum_{x \in V'} P(x) \ge p\right\}
+\text{TopP}(p) = \min\{V' \subseteq V \mid \sum_{x \in V'} P(x) \ge p\}
 $$
 
 - $p=0.9$：保留占总概率 90% 的最小 token 集合
