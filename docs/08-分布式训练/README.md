@@ -295,18 +295,13 @@ FSDP 是 PyTorch 原生的分布式训练方案，设计理念与 ZeRO-3 类似�
 
 ### 8.8.2 EP 的基本流程
 
-```
-Token → Router 决定分配给专家 E_a, E_b, ...
-       ↓
-Token Dispatch（Scatter）：将 token 发送到专家所在的 GPU
-  └── all-to-all 通信
-       ↓
-Expert Compute：每张 GPU 在自己的专家上处理收到的 token
-       ↓
-Token Combine（Gather）：将处理后的 token 送回原始 GPU
-  └── all-to-all 通信
-       ↓
-后续层处理
+```mermaid
+flowchart TD
+    A["Token → Router 决定分配给专家 E_a, E_b, ..."]
+    A --> B["Token Dispatch (Scatter)<br/>将 token 发送到专家所在的 GPU"]
+    B -->|all-to-all 通信| C["Expert Compute<br/>每张 GPU 在自己的专家上处理收到的 token"]
+    C --> D["Token Combine (Gather)<br/>将处理后的 token 送回原始 GPU"]
+    D -->|all-to-all 通信| E["后续层处理"]
 ```
 
 **通信模式**：每层 MoE 需要 2 次 all-to-all（dispatch + combine），这是 EP 的主要性能瓶颈。

@@ -521,26 +521,23 @@ M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
 </table>
 <h3 id="213-decoder-only">2.1.3 现代 Decoder-Only 架构总览</h3>
 <p>现代 LLM 的 Decoder-Only 架构可抽象为以下组件链：</p>
-<div class="codehilite"><pre><span></span><code><span class="nx">Input</span><span class="w"> </span><span class="nx">Tokens</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="nx">Embedding</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="p">[</span><span class="nx">Decoder</span><span class="w"> </span><span class="nx">Layer</span><span class="w"> </span><span class="err">×</span><span class="w"> </span><span class="nx">N</span><span class="p">]</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="nx">LM</span><span class="w"> </span><span class="nx">Head</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="nx">Output</span><span class="w"> </span><span class="nx">Logits</span>
-<span class="w">                              </span><span class="err">│</span>
-<span class="w">                    </span><span class="err">┌─────────┴──────────┐</span>
-<span class="w">                    </span><span class="err">│</span><span class="w">  </span><span class="nx">Attention</span><span class="w"> </span><span class="nx">Block</span><span class="w">     </span><span class="err">│</span>
-<span class="w">                    </span><span class="err">│</span><span class="w">  </span><span class="p">(</span><span class="k">Self</span><span class="o">-</span><span class="nx">Attention</span><span class="w"> </span><span class="o">+</span><span class="w">   </span><span class="err">│</span>
-<span class="w">                    </span><span class="err">│</span><span class="w">    </span><span class="nx">Position</span><span class="w"> </span><span class="nx">Enc</span><span class="p">)</span><span class="w">     </span><span class="err">│</span>
-<span class="w">                    </span><span class="err">│</span><span class="w">         </span><span class="err">↓</span><span class="w">            </span><span class="err">│</span>
-<span class="w">                    </span><span class="err">│</span><span class="w">  </span><span class="nx">Normalization</span><span class="w">       </span><span class="err">│</span>
-<span class="w">                    </span><span class="err">│</span><span class="w">         </span><span class="err">↓</span><span class="w">            </span><span class="err">│</span>
-<span class="w">                    </span><span class="err">│</span><span class="w">  </span><span class="nx">Residual</span><span class="w"> </span><span class="nx">Add</span><span class="w">        </span><span class="err">│</span>
-<span class="w">                    </span><span class="err">│</span><span class="w">         </span><span class="err">↓</span><span class="w">            </span><span class="err">│</span>
-<span class="w">                    </span><span class="err">│</span><span class="w">  </span><span class="nx">FFN</span><span class="w"> </span><span class="nx">Block</span><span class="w">           </span><span class="err">│</span>
-<span class="w">                    </span><span class="err">│</span><span class="w">  </span><span class="p">(</span><span class="nx">SwiGLU</span><span class="o">/</span><span class="w"> </span><span class="nx">Gated</span><span class="w"> </span><span class="nx">FFN</span><span class="p">)</span><span class="w"> </span><span class="err">│</span>
-<span class="w">                    </span><span class="err">│</span><span class="w">         </span><span class="err">↓</span><span class="w">            </span><span class="err">│</span>
-<span class="w">                    </span><span class="err">│</span><span class="w">  </span><span class="nx">Normalization</span><span class="w">       </span><span class="err">│</span>
-<span class="w">                    </span><span class="err">│</span><span class="w">         </span><span class="err">↓</span><span class="w">            </span><span class="err">│</span>
-<span class="w">                    </span><span class="err">│</span><span class="w">  </span><span class="nx">Residual</span><span class="w"> </span><span class="nx">Add</span><span class="w">        </span><span class="err">│</span>
-<span class="w">                    </span><span class="err">└─────────────────────┘</span>
-</code></pre></div>
+<p><pre class="mermaid">flowchart LR
+    Input["Input Tokens"] --> Emb["Embedding"]
+    Emb --> Dec["Decoder Layer × N"]
+    Dec --> Head["LM Head"]
+    Head --> Out["Output Logits"]
 
+    subgraph DL["Decoder Layer 内部结构"]
+        direction TB
+        Attn["Attention Block<br/>(Self-Attention + Position Enc)"]
+        Norm1["Normalization"]
+        Add1["Residual Add"]
+        FFN["FFN Block<br/>(SwiGLU / Gated FFN)"]
+        Norm2["Normalization"]
+        Add2["Residual Add"]
+        Attn --> Norm1 --> Add1 --> FFN --> Norm2 --> Add2
+    end
+</pre></p>
 <p><strong>关键设计要素</strong>（本章逐节展开）：
 1. Attention 机制的类型与变体
 2. 位置编码方案
@@ -4846,19 +4843,13 @@ Token 16384-24575 → GPU 2
 <p>在 MoE 模型中，标准的数据并行使每个 GPU 拥有完整的 MoE 层——所有专家都在每张卡上存一份。这对于参数量巨大的 MoE 模型不可行（DeepSeek-V3 有 256 个专家 × 细粒度参数 = 数千亿参数）。</p>
 <p><strong>专家并行</strong>将不同专家放置在不同 GPU 上，通过 <strong>all-to-all</strong> 通信将 token 路由到对应的专家。</p>
 <h3 id="882-ep">8.8.2 EP 的基本流程</h3>
-<div class="codehilite"><pre><span></span><code>Token → Router 决定分配给专家 E_a, E_b, ...
-       ↓
-Token Dispatch（Scatter）：将 token 发送到专家所在的 GPU
-  └── all-to-all 通信
-       ↓
-Expert Compute：每张 GPU 在自己的专家上处理收到的 token
-       ↓
-Token Combine（Gather）：将处理后的 token 送回原始 GPU
-  └── all-to-all 通信
-       ↓
-后续层处理
-</code></pre></div>
-
+<p><pre class="mermaid">flowchart TD
+    A["Token → Router 决定分配给专家 E_a, E_b, ..."]
+    A --> B["Token Dispatch (Scatter)<br/>将 token 发送到专家所在的 GPU"]
+    B -->|all-to-all 通信| C["Expert Compute<br/>每张 GPU 在自己的专家上处理收到的 token"]
+    C --> D["Token Combine (Gather)<br/>将处理后的 token 送回原始 GPU"]
+    D -->|all-to-all 通信| E["后续层处理"]
+</pre></p>
 <p><strong>通信模式</strong>：每层 MoE 需要 2 次 all-to-all（dispatch + combine），这是 EP 的主要性能瓶颈。</p>
 <h3 id="883-ep-vs-tp-vs-dp">8.8.3 EP vs TP vs DP</h3>
 <p>对于 MoE 模型，三种并行策略的职责不同：</p>
