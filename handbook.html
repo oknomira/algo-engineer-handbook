@@ -6426,6 +6426,446 @@ c100.7 8.3 195.3 44 280 108 55.3 42 101.7 93 139 153l9 14c2.7-4 5.7-8.7 9-14
 <li><strong>评测需要进化</strong>：terminal-bench 2.0 和 process-level 评估代表了评测从"能否完成"向"如何完成"的进化方向。</li>
 </ol>
 <hr />
+<h2 id="107-agent">10.7 Agent 训练方法 🔥</h2>
+<p>Agent 能力的获取已从"靠更大的基座模型 + 更精巧的 prompt"转向<strong>专门的 Agent RL 训练</strong>。2025-2026 年，学术界和工业界在这条路径上取得了实质性突破。</p>
+<h3 id="1071-agent">10.7.1 为什么 Agent 需要专门训练？</h3>
+<p>SFT 教模型"按格式回答"，但 Agent 需要的能力远超格式跟随：</p>
+<table>
+<thead>
+<tr>
+<th>能力</th>
+<th style="text-align: center;">SFT 能教吗？</th>
+<th>为什么需要 RL？</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>多步规划</strong></td>
+<td style="text-align: center;">部分（给例子）</td>
+<td>RL 可以通过探索学习到比示例更优的规划策略</td>
+</tr>
+<tr>
+<td><strong>错误恢复</strong></td>
+<td style="text-align: center;">难以教</td>
+<td>SFT 数据通常是"成功路径"，RL 可以从失败中学习</td>
+</tr>
+<tr>
+<td><strong>工具选择</strong></td>
+<td style="text-align: center;">可以教基础</td>
+<td>RL 优化端到端成功率，自动发现更优的工具使用模式</td>
+</tr>
+<tr>
+<td><strong>长时域执行</strong></td>
+<td style="text-align: center;">不能</td>
+<td>50 步以上的任务，中间奖励信号必不可少</td>
+</tr>
+<tr>
+<td><strong>自我纠错</strong></td>
+<td style="text-align: center;">可以教</td>
+<td>RL 的试错机制天然适合纠错学习</td>
+</tr>
+</tbody>
+</table>
+<h3 id="1072-terminal-bench-rl-agent-grpo">10.7.2 terminal-bench-rl：终端 Agent 的 GRPO 训练</h3>
+<p><a href="https://github.com/Danau5tin/terminal-bench-rl">terminal-bench-rl</a> 是首个将 GRPO 大规模应用于终端 Agent 训练的完整 pipeline。</p>
+<p><strong>核心设计</strong>（Stanford Terminal-Bench #1）：</p>
+<ol>
+<li><strong>环境</strong>：89 个真实终端任务（系统管理、文件操作、脚本编写等）</li>
+<li><strong>奖励</strong>：65% 答案验证（exact match / pass@k）+ 35% LLM-as-Judge（评估过程质量）</li>
+<li><strong>训练</strong>：GRPO 扩展到 32×H100 跨 4 节点，基于 Qwen3 基座</li>
+<li><strong>结果</strong>：<strong>Terminal-Agent-Qwen3-32b</strong> 在 TerminalBench 上取得 Qwen3 类模型最高分</li>
+</ol>
+<p><strong>关键洞察</strong>：纯 SFT 的训练数据无法覆盖终端任务的多样性（command 组合爆炸），RL 的探索机制天然适合这个场景。GRPO 的无 critic 设计降低了训练复杂度。</p>
+<p>（参考：terminal-bench-rl GitHub, ⭐392）</p>
+<h3 id="1073-verl-agent-agent-rl">10.7.3 verl-agent：字节跳动的 Agent RL 框架</h3>
+<p><a href="https://github.com/langfengQ/verl-agent">verl-agent</a> 是 veRL 的 Agent 扩展（⭐1,991, NeurIPS 2025），国内团队的最佳起点。</p>
+<p><strong>核心算法</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>算法</th>
+<th>发表</th>
+<th>核心贡献</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>GiGPO</strong></td>
+<td>NeurIPS 2025</td>
+<td>Group-in-Group PPO：组内+组间双层 Advantage 估计</td>
+</tr>
+<tr>
+<td><strong>GraphGPO</strong></td>
+<td>ICML 2026</td>
+<td>图结构 PPO：对 agent 轨迹构建 DAG，结构化 credit assignment</td>
+</tr>
+<tr>
+<td><strong>HGPO</strong></td>
+<td>ICLR 2026</td>
+<td>分层 PPO：高层规划 + 低层执行的层次化 RL</td>
+</tr>
+</tbody>
+</table>
+<p><strong>关键特性</strong>：
+- 支持<strong>多步 rollout</strong>（step-independent），可扩展到 50+ 步 agent 任务
+- 支持<strong>视觉 + 文本</strong> agent 环境
+- 配套模型和训练数据在 HF 上开源
+- 已有大厂采用：阿里 ROLL、OpenManus-RL</p>
+<blockquote>
+<p>对于国内团队，verl-agent 是目前最成熟的 Agent RL 训练方案——不需要从零搭建 pipeline。</p>
+</blockquote>
+<h3 id="1074-ahe-harness">10.7.4 AHE：不训练模型，训练 Harness</h3>
+<p>Agentic Harness Engineering（AHE, ⭐542）提出了一条<strong>完全不同的路径</strong>：固定基座模型，自动进化包围模型的 harness 组件。</p>
+<p><strong>三层可观测性</strong>：
+1. <strong>Component Observability</strong>：将 harness 分解为 7 个正交组件（系统提示词、工具描述、中间件、skills 等），每个组件 git 版本管理
+2. <strong>Experience Observability</strong>：10M token 的原始轨迹 → 分层报告，优化器可钻取到任何 rollout
+3. <strong>Decision Observability</strong>：提出有证据支持的编辑，预测影响，下一轮自动证伪错误决策</p>
+<p><strong>效果</strong>：10 轮迭代后，Terminal-Bench 2 pass@1 从 <strong>69.7% → 77.0%</strong>（GPT-5.4）。超出了手写 Codex（71.9%）和 ACE/TF-GRPO 基线。</p>
+<blockquote>
+<p>AHE 的洞见：<strong>RL 优化的是模型，AHE 优化的是包围模型的壳。</strong> 两者可以叠加——先用 AHE 找到最优 harness 配置，再对配置下的模型做 RL。</p>
+</blockquote>
+<h3 id="1075">10.7.5 训练路径选择</h3>
+<table>
+<thead>
+<tr>
+<th>场景</th>
+<th>推荐方案</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>终端/Shell Agent</td>
+<td>terminal-bench-rl (GRPO)</td>
+<td>Stanford 验证，代码全开源</td>
+</tr>
+<tr>
+<td>通用 Agent RL</td>
+<td>verl-agent (GiGPO)</td>
+<td>字节跳动，国内无障碍，学术验证充分</td>
+</tr>
+<tr>
+<td>资源有限</td>
+<td>AHE（不训练模型）</td>
+<td>只需 API 调用，无需 GPU 集群</td>
+</tr>
+<tr>
+<td>SWE-bench 代码 Agent</td>
+<td>mini-swe-agent + SWE-smith</td>
+<td>Princeton/Stanford，专门为 FT/RL 研究设计</td>
+</tr>
+</tbody>
+</table>
+<h3 id="1076-swe-rl-agent-rl">10.7.6 SWE-RL：软件演化数据驱动的 Agent RL</h3>
+<p><a href="https://arxiv.org/abs/2502.18449">SWE-RL</a>（Meta/ByteDance, 2025.02）提出了一个核心洞察：<strong>开源软件的演化历史本身就是天然的 Agent RL 训练数据</strong>。</p>
+<p>方法：从真实 GitHub 仓库中挖掘 bug-fix pairs——buggy code 作为 state，correct fix 作为 target action——模型学习「从问题状态推理到正确修复」的完整过程，而非简单的 pattern matching。</p>
+<table>
+<thead>
+<tr>
+<th>发现</th>
+<th>细节</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>数据规模化</td>
+<td>从 GitHub 自动挖掘，无需人工标注，可构建百万级训练样本</td>
+</tr>
+<tr>
+<td>上下文关键性</td>
+<td>仅给 diff 不足以学会修复，必须提供完整 repo structure 作为上下文</td>
+</tr>
+<tr>
+<td>效果</td>
+<td>RL 训练的模型比纯 SFT 模型在 SWE-bench Verified 上修复率提升 10-15%</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>SWE-RL 的启示：Agent 训练数据不一定需要人工构造——真实世界的软件演化就是最好的「专家演示」。</p>
+</blockquote>
+<h3 id="1077-agent-rl">10.7.7 其他重要 Agent RL 方法</h3>
+<p>除了 terminal-bench-rl 和 verl-agent 两条主线，2025 年还涌现了多项关键技术：</p>
+<p><strong>DeepSWE：Online RL on SWE-bench（2025.04）</strong>
+让模型<strong>实时</strong>与代码仓库交互并接收反馈——不同于 offline RL 从固定数据集学习。online RL 的探索机制使模型可以主动尝试不同的修复路径并从失败中恢复，在 SWE-bench Verified 上达到 ~45%（中等规模模型）。核心发现：online RL 显著优于 offline——因为模型可以在训练中主动探索 fail→recover 的完整路径。</p>
+<p><strong>DAPO：Dynamic sAmpling Policy Optimization（清华/字节, 2025.03）</strong>
+针对 agent 场景中 reward sparsity 问题设计：(a) 当 agent 在某个 task 上持续失败时，自动提高采样温度增加探索性；(b) 引入 hindsight experience replay——将失败的 trajectory 重新标注为正确路径的一部分。在多个 agent benchmark 上（coding、web navigation）取得一致提升。</p>
+<p><strong>AgentRx：Execution Feedback 嵌入 RL Loop（2025.06）</strong>
+核心创新是将 execution sandbox 直接嵌入 RL training loop——模型生成代码 → 沙箱执行 → 获取 stdout/stderr + exit code 作为 reward 信号。这是客观且 scalable 的 reward：结合 test-passing reward + code-quality reward（linting、formatting）的多目标 RL，防止模型产生「通过测试但代码质量差」的 reward hacking。仅需 ~1000 条训练任务即可产生显著改进。</p>
+<h3 id="1078-agentless">10.7.8 Agentless 的启示：训练模型还是训练框架？</h3>
+<p><a href="https://arxiv.org/abs/2407.01489">Agentless</a>（UIUC/CMU, 2024.07）用一个反直觉实验影响了整个 Agent RL 方向：</p>
+<blockquote>
+<p><strong>仅使用简单的两阶段流程（localization + patching），不依赖任何 agent scaffold，在 SWE-bench Lite 上达到 27.33%。</strong> 这个成绩超越了当时许多复杂的 agent 系统。</p>
+</blockquote>
+<p>核心启示：
+1. <strong>强模型 + 简单 pipeline &gt; 复杂 agent + 弱模型</strong>——模型原生能力是上限
+2. 这直接催生了「RL 训练模型本身而非优化 agent harness」的思路
+3. 2025 年下半年共识：<strong>RL 训练 + harness 优化不是二选一，而是叠加——RL 提升模型上限，harness 确保下限</strong></p>
+<hr />
+<h2 id="108">10.8 前沿应用与趋势</h2>
+<h3 id="1081-agent">10.8.1 自主编程 Agent 的军备竞赛</h3>
+<p>SWE-bench Verified 已成为 Agent 编程能力的"奥运会"。它的演进史本身就是 Agent 技术发展的缩影：</p>
+<table>
+<thead>
+<tr>
+<th>时间</th>
+<th>系统/模型</th>
+<th style="text-align: center;">SWE-bench Verified</th>
+<th>关键方法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2024.03</td>
+<td>Devin 1.0</td>
+<td style="text-align: center;">~13.86%</td>
+<td>首个端到端 coding agent</td>
+</tr>
+<tr>
+<td>2024.05</td>
+<td>SWE-agent + GPT-4o</td>
+<td style="text-align: center;">~20%</td>
+<td>ACI (Agent-Computer Interface) 设计</td>
+</tr>
+<tr>
+<td>2024.11</td>
+<td>Claude 3.5 + 改进 scaffold</td>
+<td style="text-align: center;">~33%</td>
+<td>强模型 + 自定义 harness</td>
+</tr>
+<tr>
+<td>2024.12</td>
+<td>Agentless</td>
+<td style="text-align: center;">~27%</td>
+<td>简单两阶段 pipeline，去 agent 化</td>
+</tr>
+<tr>
+<td>2025.02</td>
+<td>Claude 3.7 Sonnet 原生</td>
+<td style="text-align: center;">~50%</td>
+<td>模型原生能力跃升</td>
+</tr>
+<tr>
+<td>2025.04</td>
+<td>Devin 2.0</td>
+<td style="text-align: center;">~50%+</td>
+<td>Hierarchical planning + visual understanding</td>
+</tr>
+<tr>
+<td>2025.06</td>
+<td>Factory AI / CodeGen</td>
+<td style="text-align: center;">~60%</td>
+<td>专用 coding agent 创业公司，自研模型</td>
+</tr>
+<tr>
+<td>2026 Q1</td>
+<td>multi-agent + voting</td>
+<td style="text-align: center;"><strong>&gt;80%</strong></td>
+<td>多 agent 投票 + 验证循环 + o4 推理</td>
+</tr>
+</tbody>
+</table>
+<p><strong>关键参与者的技术路线</strong>：</p>
+<ul>
+<li>
+<p><strong>SWE-agent + ACI（Princeton）</strong>：证明了「好的 interface 设计」本身就能大幅提升 agent 表现——即使模型不是最强。ACI 的核心原则：简洁命令格式、只展示相关文件上下文、linter/compiler 反馈直接嵌入 agent 视图。</p>
+</li>
+<li>
+<p><strong>Factory AI</strong>（创业公司，2025.06 公布成绩）：自研 coding-specialized 模型而非通用 LLM；引入「code understanding graph」对代码库建图来理解跨文件依赖；test generation + self-repair loop（自动生成测试 → 运行 → 根据结果自我修复）。</p>
+</li>
+<li>
+<p><strong>OpenAI Codex CLI + o3</strong>（2025.03-06）：开源终端 coding agent（Apache 2.0），结合 o3 推理模型的 chain-of-thought + test-time compute scaling，在复杂 bug 修复上显著超越传统模型，支持 sandbox execution。</p>
+</li>
+</ul>
+<blockquote>
+<p>⚠️ SWE-MERA 报告指出 SWE-bench Verified 已有约 33% 的数据污染率，SOTA 得分含水分。详见 §10.8.8。</p>
+</blockquote>
+<h3 id="1082-agent">10.8.2 多 Agent 协作系统</h3>
+<p>2025-2026 年，从"一个 super-agent 做所有事"转向<strong>专业化多 agent 协作</strong>。核心框架包括：</p>
+<table>
+<thead>
+<tr>
+<th>框架</th>
+<th>开发者</th>
+<th>2025 年进展</th>
+<th>核心特点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>MetaGPT v2</strong></td>
+<td>学术界</td>
+<td>加入 SOP 规范化 + RAG code gen</td>
+<td>模拟软件公司：PM→Architect→Engineer→QA</td>
+</tr>
+<tr>
+<td><strong>AutoGen v0.5</strong></td>
+<td>Microsoft</td>
+<td>Magentic-One 通用系统</td>
+<td>5 个 agent（Orchestrator + WebSurfer + FileSurfer + Coder + Terminal）</td>
+</tr>
+<tr>
+<td><strong>ChatDev</strong></td>
+<td>学术界</td>
+<td>支持瀑布/敏捷多流程</td>
+<td>自然语言对话驱动的多 agent 协作</td>
+</tr>
+<tr>
+<td><strong>CrewAI v1.0</strong></td>
+<td>社区</td>
+<td>conditional routing + inter-agent memory</td>
+<td>基于角色的 Agent→Task→Crew 层次</td>
+</tr>
+<tr>
+<td><strong>LangGraph</strong></td>
+<td>LangChain</td>
+<td>2025 最流行选择之一</td>
+<td>有向图定义 agent 工作流，支持循环/检查点/human interrupt</td>
+</tr>
+</tbody>
+</table>
+<p>多 agent 系统的核心挑战：
+1. <strong>通信开销</strong>：agent 间对话随数量平方增长，需设计高效的通信协议
+2. <strong>共识机制</strong>：多个 agent 对同一问题产生分歧时——投票、辩论、还是仲裁？
+3. <strong>任务分解</strong>：如何自动将复杂任务拆分为适合独立 agent 的子任务
+4. <strong>故障隔离</strong>：一个 agent 的失败不应级联影响整个系统</p>
+<h3 id="1083-agentcomputer-use">10.8.3 计算机使用 Agent（Computer Use）</h3>
+<p>2025 年是"Computer Use Agent"元年，两大主要玩家：</p>
+<p><strong>Claude Computer Use（Anthropic, 2024.10→2025.05 正式版）</strong>：
+首个商用 CUA API——发送截图给模型，模型返回鼠标/键盘操作指令。使用专门的视觉训练数据（大量截图 + 对应操作 pairs），在 OSWorld 上保持领先（正式版 ~30%+）。2025.05 更新支持更精细的鼠标控制（拖动、右键菜单）。促使 OpenAI 加速推出 Operator。</p>
+<p><strong>OpenAI Operator（2025.01）</strong>：
+基于 GPT-4o 视觉能力 + 专门 CUA 训练，能自主操作浏览器完成任务（订餐、购物、填表、订票等）。采用「observe → plan → act」循环，使用 accessibility tree + screenshot 双模态感知网页状态。安全设计：敏感操作（支付、登录）需要用户接管（takeover mode）。</p>
+<p><strong>基准 OSWorld（NeurIPS 2024）</strong>：
+369 个真实 OS 操作任务（安装软件、配置系统、编辑文档、处理邮件等），在 Ubuntu/Windows/macOS 虚拟机中运行。2025 年初最好模型成功率也仅 ~20-30%——说明真实计算机操作仍是 Agent 的巨大挑战。</p>
+<p>技术栈：<code>视觉理解 (截图/VNC) → 动作生成 (点击/输入/滚动) → 状态验证 → 循环</code></p>
+<p>最大挑战是<strong>跨应用泛化</strong>——在一个 UI 上学到的操作模式难以迁移到另一个 UI。</p>
+<h3 id="1084">10.8.4 长期自主执行</h3>
+<p>Agent 正在从"几分钟"向"数小时甚至数天"自主执行演进：</p>
+<ul>
+<li>
+<p><strong>OpenAI Deep Research</strong>（2025.02）：搜索数十到数百个网页、阅读 PDF、分析数据、生成带引用的研究报告，单次 5-30 分钟。使用专门 o3 推理模型作为后端。</p>
+</li>
+<li>
+<p><strong>MemGPT / Letta</strong>（UC Berkeley, 2023-2025）：引入虚拟内存管理——agent 自主决定哪些信息保留在主上下文、哪些存档到外部存储。2025 年发布 Letta Cloud 商业产品。核心创新：让 agent 像操作系统一样管理自己的上下文内存。</p>
+</li>
+<li>
+<p><strong>AutoGuide</strong>：从历史成功经验中自动提取「agent 指南」。对失败的任务 case 进行反思，提炼总结成未来类似任务的指导原则。</p>
+</li>
+</ul>
+<p>长期执行的核心技术：
+1. <strong>上下文压缩</strong>：自动摘要历史，保持关键记忆（MemGPT 的虚拟内存管理是代表方案）
+2. <strong>检查点机制</strong>：保存中间状态，支持断点续跑和错误恢复
+3. <strong>资源管理</strong>：限制 token 预算、工具调用次数和 wall-clock 时间
+4. <strong>错误累积防御</strong>：长时间运行中 agent 容易逐渐偏离正轨，需定期重新锚定原始目标</p>
+<h3 id="1085-2025">10.8.5 产品化浪潮：2025 年的关键产品</h3>
+<p>2025 年是 Agent 从 research demo 变成 real product 的转折年。本节聚焦几个里程碑产品。</p>
+<p><strong>Manus（Monica.im, 2025.01-03）</strong>：
+中国首个引起全球关注的通用型 AI Agent 产品。与传统 chatbot 不同，Manus 能自主完成复杂多步任务——从「订机票酒店 + 做旅行攻略」到「分析股票 + 生成投资报告」到「爬取数据 + 写研究论文」。技术架构：(a) 多模型调度（Claude + GPT + 自研），根据任务类型选择最合适的后端；(b) 内置 browser + code executor + file system 三大工具；(c) todo list + plan-execute-review 任务管理范式；(d) 云端异步执行——用户提交任务后可关闭浏览器，完成后通知。Manus 引发的「harness vs model capability」争论是 2025 年最重要的技术辩论之一（详见 §10.8.6）。</p>
+<p><strong>Devin（Cognition AI, 2024.03→2025.04）</strong>：
+2025 年最大的更新是 Devin 2.0——全面重构 agent architecture：(a) 引入 hierarchical planning（高层 plan + 低层 action executor）；(b) 新增 visual understanding（能看 UI 截图）；(c) 支持 multi-repo 跨仓库任务；(d) IDE 集成（VS Code 插件）+ Slack integration。SWE-bench Verified 达到 ~50%+。从 $500/月/席位 的定价引发的「agent 是否值得这个价格」讨论，到 2025 年企业用户增长验证了需求。</p>
+<p><strong>Claude Code（Anthropic, 2025.02→2025.04 GA）</strong>：
+具体架构已在 §10.2 详述。产品层面的里程碑意义：第一家模型厂商亲自下场做 agent 产品，对 Cursor、Copilot 等第三方工具形成直接竞争。其 MCP 协议深度集成推动了 MCP 在行业中的广泛采用。</p>
+<p><strong>Google ADK（2025.04 Google Cloud Next）</strong>：
+Google 的 Agent 开发框架，与 Gemini 模型生态深度集成：(a) 基于 A2A 协议——允许多个 agent 间通信和协作（详见 §10.8.9）；(b) 内置 Google Search/Maps/Calendar/Gmail 等生态工具；(c) Vertex AI Agent Builder 可视化构建；(d) 开源（Apache 2.0）。</p>
+<h3 id="1086-harness-vs-model-capability2025">10.8.6 Harness vs Model Capability：2025 年的核心辩论</h3>
+<p>这是 2025 年 AI Agent 领域最重要的一场辩论——Agent 的能力到底来自哪里？</p>
+<p><strong>Harness 派（架构驱动）</strong>：
+代表：Manus、LangChain 社区、多 agent 框架（CrewAI、AutoGen）支持者。</p>
+<p>核心论点：精巧的 agent 编排（planning、task decomposition、tool orchestration、memory management）是 agent 成功的关键，甚至可以使用较弱的模型 + 好的 harness 取得不错效果。</p>
+<p>证据：(a) Manus 使用第三方模型 API 实现了令人印象深刻的任务自主性；(b) SWE-agent 的 ACI 设计使 GPT-4o 超越原生能力；(c) AHE 在不改动模型的情况下仅通过 harness 优化将 Terminal-Bench 2 从 69.7% 提升到 77.0%。</p>
+<p><strong>Model 派（模型驱动）</strong>：
+代表：Anthropic（Claude Code 强调模型原生能力）、OpenAI（o3 推理突破）、Agentless 作者。</p>
+<p>核心论点：模型能力是上限，好的 harness 只是锦上添花——强模型 + 简单 harness &gt; 复杂 harness + 弱模型。</p>
+<p>证据：(a) Agentless 证明简单 pipeline 就能接近复杂 agent 系统；(b) Claude 3.7 Sonnet 的原生 SWE-bench 能力远超需要精细调优 harness 的旧系统；(c) o3 推理模型配合简单 Codex CLI 就能达到 SOTA。</p>
+<p><strong>趋同的共识（2025 年中）</strong>：
+1. <strong>模型能力是上限，harness 是实现路径</strong>——最强模型 + 好的 harness 是最终方案
+2. <strong>RL 训练结合了二者</strong>——通过 agent-environment interaction 来提升模型原生能力，同时隐式学习了 harness 的逻辑
+3. <strong>不同任务需要不同平衡</strong>——简单定义清晰的任务（如 bug fix），模型能力主导；复杂模糊的开放任务（如「帮我做一个电商网站」），harness 更重要
+4. <strong>端到端 RL 是融合之路</strong>——2025 下半年的趋势是使用 RL 训练模型本身来承担更多 harness 的角色</p>
+<h3 id="1087-mcp">10.8.7 MCP 协议的行业采用</h3>
+<p>MCP（Model Context Protocol）由 Anthropic 在 2024.11 开源，定位为 Agent-to-Tool 通信标准：Client-Server 架构，支持三种 transport（stdio/HTTP+SSE/WebSocket），标准化工具描述（JSON Schema），内置用户授权机制。</p>
+<p>2025 年 MCP 经历了爆发式增长：
+- <strong>模型厂商</strong>：Anthropic 原生支持 → OpenAI（2025.04 ChatGPT 支持 MCP）→ Google（ADK 兼容 MCP）
+- <strong>工具/平台</strong>：Cursor、Windsurf、Sourcegraph Cody、Continue.dev 等 AI coding 工具集体支持
+- <strong>MCP Server 生态</strong>：2025 年中已有 <strong>2000+</strong> 社区维护的 MCP Server，覆盖数据库、GitHub API、文件系统、浏览器等
+- <strong>企业采用</strong>：2025 Q2 起金融、医疗、法律企业开始将 MCP 部署为内部 agent 架构标准</p>
+<p>竞争对手：OpenAI 的 Function Calling / GPT Actions 仍是 MCP 的主要竞争对手，但 MCP 的开源和跨模型特性使其在开发者社区中更受欢迎。</p>
+<h3 id="1088">10.8.8 评估污染与基准危机</h3>
+<p>2025 年初爆发了一场影响深远的信任危机：<strong>SWE-bench 等主流 agent benchmark 存在严重的数据污染问题</strong>。</p>
+<p><strong>问题的根源</strong>：
+SWE-bench 的测试用例来自开源 GitHub 仓库的 issue+PR pairs，这些数据在 Internet 上公开可用。大型模型的预训练数据（Common Crawl）几乎肯定包含了这些 GitHub 数据。引发核心质疑：「模型是否真正学会了 coding agent 能力，还是仅仅记忆了 correct fix？」</p>
+<p><strong>缓解措施</strong>：
+| 措施 | 说明 |
+|------|------|
+| SWE-bench Verified | 移除可能在预训练数据中出现的实例，保留 500 个高质量子集 |
+| SWE-bench Multimodal | 加入需要视觉理解的新任务，降低纯文本记忆可能性 |
+| Hidden test sets | 定期发布不公开的新测试集 |
+| 动态任务生成 | 每次测试时自动生成新的任务变体 |</p>
+<p><strong>行业影响</strong>：
+- 「benchmark SOTA」的含金量下降，社区越来越重视「生产环境实际表现」而非 benchmark 得分
+- <strong>Evaluation-as-a-Service</strong> 兴起：Scale AI、Braintrust、LangSmith 提供 private evaluation dataset；Meta 的 GAIA 2.0 计划发布完全非公开的 benchmark
+- SWE-MERA 报告指出 SWE-bench Verified 已有约 33% 的数据污染率——这意味着目前所有声称的 SOTA 分数都需要打折看待</p>
+<h3 id="1089-a2a-agent">10.8.9 A2A 协议与 Agent 通信标准</h3>
+<p>Google 在 2025.04（Cloud Next '25）发布了 <strong>A2A（Agent-to-Agent）协议</strong>——与 Anthropic MCP 形成互补而非竞争的关系：</p>
+<div class="codehilite"><pre><span></span><code>MCP：Agent ↔ Tool 通信    （agent 如何调用外部工具/数据源）
+A2A：Agent ↔ Agent 通信   （多个 agent 之间如何协作）
+</code></pre></div>
+
+<p>A2A 的核心设计：
+- 基于 HTTP/gRPC + JSON，使用 Agent Card（agent 能力声明文件，类似 OpenAPI spec）
+- 支持任务发现——一个 agent 可以查询另一个 agent 的能力并委派任务
+- 支持流式传输任务进度和多模态内容（文本、图片、音频）</p>
+<p>2025 年的协议格局是三足鼎立：
+| 协议 | 发布方 | 定位 | 状态 |
+|------|--------|------|------|
+| <strong>MCP</strong> | Anthropic | Agent-Tool | 生态最大（2000+ Server），跨模型支持 |
+| <strong>A2A</strong> | Google | Agent-Agent | 刚起步，Google 生态绑定 |
+| <strong>OpenAI Actions</strong> | OpenAI | Agent-Tool | GPT 生态内使用，闭源 |
+| <strong>ACP</strong> | 开源社区 | 通用协议 | 试图统一上述标准的倡议，尚早期 |</p>
+<p>预计还需要 1-2 年才能收敛到 1-2 个主流标准。胜利策略：谁能提供最好的开发者体验 + 最广泛的模型支持，谁就赢。</p>
+<h3 id="10810">10.8.10 关键趋势总结</h3>
+<table>
+<thead>
+<tr>
+<th>趋势</th>
+<th>现状</th>
+<th>影响</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>RL 训练 Agent</strong></td>
+<td>2025 年爆发，2026 年成为标配</td>
+<td>从「prompt 工程」到「训练工程」的范式转换</td>
+</tr>
+<tr>
+<td><strong>Harness vs Model</strong></td>
+<td>共识趋同：RL 训练是融合之路</td>
+<td>小团队优先优化 harness + AHE，大厂模型+harness 双修</td>
+</tr>
+<tr>
+<td><strong>MCP/A2A 协议</strong></td>
+<td>MCP 领先，A2A 补充</td>
+<td>工具互操作标准化，降低 agent 开发门槛</td>
+</tr>
+<tr>
+<td><strong>评测危机</strong></td>
+<td>SWE-bench Verified ~33% 污染</td>
+<td>需关注 SWE-MERA/Terminal-Bench 2.0/动态基准</td>
+</tr>
+<tr>
+<td><strong>产品化加速</strong></td>
+<td>Claude Code / Devin / Manus / Operator</td>
+<td>Agent 从 research demo 变成 real product</td>
+</tr>
+<tr>
+<td><strong>端到端 Agent 模型</strong></td>
+<td>RL 训练的 agent-native 模型兴起</td>
+<td>未来可能不需要外部 harness，模型即 agent</td>
+</tr>
+</tbody>
+</table>
+<hr />
 <h2 id="_1">参考来源</h2>
 <ul>
 <li><a href="https://arxiv.org/abs/2604.14228">Dive into Claude Code: The Design Space of Today's and Future AI Agent Systems</a> — VILA-Lab, 2026. [Used for: §10.2]</li>
@@ -6439,6 +6879,10 @@ c100.7 8.3 195.3 44 280 108 55.3 42 101.7 93 139 153l9 14c2.7-4 5.7-8.7 9-14
 <li><a href="https://moogician.github.io/blog/2026/trustworthy-benchmarks-cont/">How We Broke Top AI Agent Benchmarks: And What Comes Next</a> — 2026. [Used for: §10.5.2]</li>
 <li><a href="https://kenhuangus.substack.com/p/the-claude-code-leak-10-agentic-ai">The Claude Code Leak: 10 Agentic AI Harness Patterns</a> — Ken Huang, 2026. [Used for: §10.2]</li>
 <li><a href="https://www.swebench.com/">SWE-bench Leaderboard</a> — SWE-bench Team. [Used for: §10.5.2]</li>
+<li><a href="https://arxiv.org/abs/2502.18449">SWE-RL: Advancing LLM Reasoning via Reinforcement Learning on Software Evolution</a> — Meta/ByteDance, 2025.02. [Used for: §10.7.6]</li>
+<li><a href="https://arxiv.org/abs/2407.01489">Agentless: Demystifying LLM-based Software Engineering Agents</a> — UIUC/CMU, 2024.07. [Used for: §10.7.8]</li>
+<li><a href="https://arxiv.org/abs/2405.15793">SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering</a> — Princeton, 2024.05. [Used for: §10.8.1]</li>
+<li><a href="https://developers.googleblog.com/en/a2a-a-new-era-of-agent-interoperability/">A2A Protocol Specification</a> — Google, 2025.04. [Used for: §10.8.9]</li>
 </ul></div>
         </section>
         <section id="11-常用算法细讲" class="chapter">

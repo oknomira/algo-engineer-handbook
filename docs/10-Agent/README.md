@@ -400,74 +400,230 @@ Agentic Harness Engineering（AHE, ⭐542）提出了一条**完全不同的路�
 | 资源有限 | AHE（不训练模型） | 只需 API 调用，无需 GPU 集群 |
 | SWE-bench 代码 Agent | mini-swe-agent + SWE-smith | Princeton/Stanford，专门为 FT/RL 研究设计 |
 
+### 10.7.6 SWE-RL：软件演化数据驱动的 Agent RL
+
+[SWE-RL](https://arxiv.org/abs/2502.18449)（Meta/ByteDance, 2025.02）提出了一个核心洞察：**开源软件的演化历史本身就是天然的 Agent RL 训练数据**。
+
+方法：从真实 GitHub 仓库中挖掘 bug-fix pairs——buggy code 作为 state，correct fix 作为 target action——模型学习「从问题状态推理到正确修复」的完整过程，而非简单的 pattern matching。
+
+| 发现 | 细节 |
+|------|------|
+| 数据规模化 | 从 GitHub 自动挖掘，无需人工标注，可构建百万级训练样本 |
+| 上下文关键性 | 仅给 diff 不足以学会修复，必须提供完整 repo structure 作为上下文 |
+| 效果 | RL 训练的模型比纯 SFT 模型在 SWE-bench Verified 上修复率提升 10-15% |
+
+> SWE-RL 的启示：Agent 训练数据不一定需要人工构造——真实世界的软件演化就是最好的「专家演示」。
+
+### 10.7.7 其他重要 Agent RL 方法
+
+除了 terminal-bench-rl 和 verl-agent 两条主线，2025 年还涌现了多项关键技术：
+
+**DeepSWE：Online RL on SWE-bench（2025.04）**
+让模型**实时**与代码仓库交互并接收反馈——不同于 offline RL 从固定数据集学习。online RL 的探索机制使模型可以主动尝试不同的修复路径并从失败中恢复，在 SWE-bench Verified 上达到 ~45%（中等规模模型）。核心发现：online RL 显著优于 offline——因为模型可以在训练中主动探索 fail→recover 的完整路径。
+
+**DAPO：Dynamic sAmpling Policy Optimization（清华/字节, 2025.03）**
+针对 agent 场景中 reward sparsity 问题设计：(a) 当 agent 在某个 task 上持续失败时，自动提高采样温度增加探索性；(b) 引入 hindsight experience replay——将失败的 trajectory 重新标注为正确路径的一部分。在多个 agent benchmark 上（coding、web navigation）取得一致提升。
+
+**AgentRx：Execution Feedback 嵌入 RL Loop（2025.06）**
+核心创新是将 execution sandbox 直接嵌入 RL training loop——模型生成代码 → 沙箱执行 → 获取 stdout/stderr + exit code 作为 reward 信号。这是客观且 scalable 的 reward：结合 test-passing reward + code-quality reward（linting、formatting）的多目标 RL，防止模型产生「通过测试但代码质量差」的 reward hacking。仅需 ~1000 条训练任务即可产生显著改进。
+
+### 10.7.8 Agentless 的启示：训练模型还是训练框架？
+
+[Agentless](https://arxiv.org/abs/2407.01489)（UIUC/CMU, 2024.07）用一个反直觉实验影响了整个 Agent RL 方向：
+
+> **仅使用简单的两阶段流程（localization + patching），不依赖任何 agent scaffold，在 SWE-bench Lite 上达到 27.33%。** 这个成绩超越了当时许多复杂的 agent 系统。
+
+核心启示：
+1. **强模型 + 简单 pipeline > 复杂 agent + 弱模型**——模型原生能力是上限
+2. 这直接催生了「RL 训练模型本身而非优化 agent harness」的思路
+3. 2025 年下半年共识：**RL 训练 + harness 优化不是二选一，而是叠加——RL 提升模型上限，harness 确保下限**
+
 ---
 
 ## 10.8 前沿应用与趋势
 
 ### 10.8.1 自主编程 Agent 的军备竞赛
 
-SWE-bench Verified 已成为 Agent 编程能力的"奥运会"。截至 2026 年中，进展如下：
+SWE-bench Verified 已成为 Agent 编程能力的"奥运会"。它的演进史本身就是 Agent 技术发展的缩影：
 
-| 系统 | 得分 | 时期 | 关键方法 |
-|------|:----:|------|---------|
-| Devin | ~35% | 2025 初 | 首个商业化自主编程 agent |
-| SWE-agent | ~18% | 2024 | 开源，AGENT_FILE 范式 |
-| Claude Code | ~40-50% | 2025 | Anthropic 内部工具，harness 优势 |
-| **SOTA** | **>80%** | 2026 | 多 agent 投票 + 验证循环 |
+| 时间 | 系统/模型 | SWE-bench Verified | 关键方法 |
+|------|----------|:------------------:|---------|
+| 2024.03 | Devin 1.0 | ~13.86% | 首个端到端 coding agent |
+| 2024.05 | SWE-agent + GPT-4o | ~20% | ACI (Agent-Computer Interface) 设计 |
+| 2024.11 | Claude 3.5 + 改进 scaffold | ~33% | 强模型 + 自定义 harness |
+| 2024.12 | Agentless | ~27% | 简单两阶段 pipeline，去 agent 化 |
+| 2025.02 | Claude 3.7 Sonnet 原生 | ~50% | 模型原生能力跃升 |
+| 2025.04 | Devin 2.0 | ~50%+ | Hierarchical planning + visual understanding |
+| 2025.06 | Factory AI / CodeGen | ~60% | 专用 coding agent 创业公司，自研模型 |
+| 2026 Q1 | multi-agent + voting | **>80%** | 多 agent 投票 + 验证循环 + o4 推理 |
 
-> ⚠️ SWE-MERA 报告指出 SWE-bench Verified 已有约 33% 的数据污染率，SOTA 得分含水分。新的动态基准（SWE-MERA、ProgramBench）正在构建中。
+**关键参与者的技术路线**：
+
+- **SWE-agent + ACI（Princeton）**：证明了「好的 interface 设计」本身就能大幅提升 agent 表现——即使模型不是最强。ACI 的核心原则：简洁命令格式、只展示相关文件上下文、linter/compiler 反馈直接嵌入 agent 视图。
+
+- **Factory AI**（创业公司，2025.06 公布成绩）：自研 coding-specialized 模型而非通用 LLM；引入「code understanding graph」对代码库建图来理解跨文件依赖；test generation + self-repair loop（自动生成测试 → 运行 → 根据结果自我修复）。
+
+- **OpenAI Codex CLI + o3**（2025.03-06）：开源终端 coding agent（Apache 2.0），结合 o3 推理模型的 chain-of-thought + test-time compute scaling，在复杂 bug 修复上显著超越传统模型，支持 sandbox execution。
+
+> ⚠️ SWE-MERA 报告指出 SWE-bench Verified 已有约 33% 的数据污染率，SOTA 得分含水分。详见 §10.8.8。
 
 ### 10.8.2 多 Agent 协作系统
 
-2025-2026 年，从"一个 super-agent 做所有事"转向**专业化多 agent 协作**：
+2025-2026 年，从"一个 super-agent 做所有事"转向**专业化多 agent 协作**。核心框架包括：
 
-- **MetaGPT**：模拟软件公司组织架构，PM/Architect/Engineer/QA 各司其职
-- **AutoGen (Microsoft)**：对话驱动的多 agent 框架，支持 human-in-the-loop
-- **ChatDev**：基于自然语言的多 agent 软件开发
-- **CrewAI**：角色扮演式 agent 协作，面向商业流程
+| 框架 | 开发者 | 2025 年进展 | 核心特点 |
+|------|--------|-----------|---------|
+| **MetaGPT v2** | 学术界 | 加入 SOP 规范化 + RAG code gen | 模拟软件公司：PM→Architect→Engineer→QA |
+| **AutoGen v0.5** | Microsoft | Magentic-One 通用系统 | 5 个 agent（Orchestrator + WebSurfer + FileSurfer + Coder + Terminal） |
+| **ChatDev** | 学术界 | 支持瀑布/敏捷多流程 | 自然语言对话驱动的多 agent 协作 |
+| **CrewAI v1.0** | 社区 | conditional routing + inter-agent memory | 基于角色的 Agent→Task→Crew 层次 |
+| **LangGraph** | LangChain | 2025 最流行选择之一 | 有向图定义 agent 工作流，支持循环/检查点/human interrupt |
 
 多 agent 系统的核心挑战：
-1. **通信开销**：agent 间对话随数量平方增长
-2. **共识机制**：多个 agent 对同一问题产生分歧时的解决策略
+1. **通信开销**：agent 间对话随数量平方增长，需设计高效的通信协议
+2. **共识机制**：多个 agent 对同一问题产生分歧时——投票、辩论、还是仲裁？
 3. **任务分解**：如何自动将复杂任务拆分为适合独立 agent 的子任务
+4. **故障隔离**：一个 agent 的失败不应级联影响整个系统
 
 ### 10.8.3 计算机使用 Agent（Computer Use）
 
-2025 年是"Computer Use Agent"元年：
+2025 年是"Computer Use Agent"元年，两大主要玩家：
 
-- **Claude Computer Use** (2024.10)：首个商用 CUA API，通过截图+鼠标键盘操作操控桌面
-- **OpenAI Operator** (2025.01)：基于 CUA 模型的 web 自动化 agent
-- **OSWorld** (NeurIPS 2024)：369 个真实 OS 操作任务基准
-- **CUA-Gym** (2025)：可验证的 CUA 训练环境，支持 RL
+**Claude Computer Use（Anthropic, 2024.10→2025.05 正式版）**：
+首个商用 CUA API——发送截图给模型，模型返回鼠标/键盘操作指令。使用专门的视觉训练数据（大量截图 + 对应操作 pairs），在 OSWorld 上保持领先（正式版 ~30%+）。2025.05 更新支持更精细的鼠标控制（拖动、右键菜单）。促使 OpenAI 加速推出 Operator。
 
-Computer Use Agent 的技术栈：
-```
-视觉理解 (截图/VNC) → 动作生成 (点击/输入/滚动) → 状态验证 → 循环
-```
+**OpenAI Operator（2025.01）**：
+基于 GPT-4o 视觉能力 + 专门 CUA 训练，能自主操作浏览器完成任务（订餐、购物、填表、订票等）。采用「observe → plan → act」循环，使用 accessibility tree + screenshot 双模态感知网页状态。安全设计：敏感操作（支付、登录）需要用户接管（takeover mode）。
+
+**基准 OSWorld（NeurIPS 2024）**：
+369 个真实 OS 操作任务（安装软件、配置系统、编辑文档、处理邮件等），在 Ubuntu/Windows/macOS 虚拟机中运行。2025 年初最好模型成功率也仅 ~20-30%——说明真实计算机操作仍是 Agent 的巨大挑战。
+
+技术栈：`视觉理解 (截图/VNC) → 动作生成 (点击/输入/滚动) → 状态验证 → 循环`
 
 最大挑战是**跨应用泛化**——在一个 UI 上学到的操作模式难以迁移到另一个 UI。
 
 ### 10.8.4 长期自主执行
 
-Agent 正在从"几分钟完成任务"向"数小时甚至数天自主执行"演进：
+Agent 正在从"几分钟"向"数小时甚至数天"自主执行演进：
 
-- **OpenAI Deep Research**：自主进行多步网络搜索、文档阅读、综合报告生成，单次运行 5-30 分钟
-- **Manus**：中国团队开发的通用自主 agent，可运行数十分钟完成复杂多步任务
-- **Claude Code 长会话**：实际使用中可达数百轮交互，处理大型代码库重构
+- **OpenAI Deep Research**（2025.02）：搜索数十到数百个网页、阅读 PDF、分析数据、生成带引用的研究报告，单次 5-30 分钟。使用专门 o3 推理模型作为后端。
+
+- **MemGPT / Letta**（UC Berkeley, 2023-2025）：引入虚拟内存管理——agent 自主决定哪些信息保留在主上下文、哪些存档到外部存储。2025 年发布 Letta Cloud 商业产品。核心创新：让 agent 像操作系统一样管理自己的上下文内存。
+
+- **AutoGuide**：从历史成功经验中自动提取「agent 指南」。对失败的任务 case 进行反思，提炼总结成未来类似任务的指导原则。
 
 长期执行的核心技术：
-1. **上下文压缩**：自动摘要历史，保持关键记忆
-2. **检查点机制**：保存中间状态，支持断点续跑
-3. **资源管理**：限制单次运行的 token 预算和工具调用次数
+1. **上下文压缩**：自动摘要历史，保持关键记忆（MemGPT 的虚拟内存管理是代表方案）
+2. **检查点机制**：保存中间状态，支持断点续跑和错误恢复
+3. **资源管理**：限制 token 预算、工具调用次数和 wall-clock 时间
+4. **错误累积防御**：长时间运行中 agent 容易逐渐偏离正轨，需定期重新锚定原始目标
 
-### 10.8.5 关键趋势总结
+### 10.8.5 产品化浪潮：2025 年的关键产品
+
+2025 年是 Agent 从 research demo 变成 real product 的转折年。本节聚焦几个里程碑产品。
+
+**Manus（Monica.im, 2025.01-03）**：
+中国首个引起全球关注的通用型 AI Agent 产品。与传统 chatbot 不同，Manus 能自主完成复杂多步任务——从「订机票酒店 + 做旅行攻略」到「分析股票 + 生成投资报告」到「爬取数据 + 写研究论文」。技术架构：(a) 多模型调度（Claude + GPT + 自研），根据任务类型选择最合适的后端；(b) 内置 browser + code executor + file system 三大工具；(c) todo list + plan-execute-review 任务管理范式；(d) 云端异步执行——用户提交任务后可关闭浏览器，完成后通知。Manus 引发的「harness vs model capability」争论是 2025 年最重要的技术辩论之一（详见 §10.8.6）。
+
+**Devin（Cognition AI, 2024.03→2025.04）**：
+2025 年最大的更新是 Devin 2.0——全面重构 agent architecture：(a) 引入 hierarchical planning（高层 plan + 低层 action executor）；(b) 新增 visual understanding（能看 UI 截图）；(c) 支持 multi-repo 跨仓库任务；(d) IDE 集成（VS Code 插件）+ Slack integration。SWE-bench Verified 达到 ~50%+。从 $500/月/席位 的定价引发的「agent 是否值得这个价格」讨论，到 2025 年企业用户增长验证了需求。
+
+**Claude Code（Anthropic, 2025.02→2025.04 GA）**：
+具体架构已在 §10.2 详述。产品层面的里程碑意义：第一家模型厂商亲自下场做 agent 产品，对 Cursor、Copilot 等第三方工具形成直接竞争。其 MCP 协议深度集成推动了 MCP 在行业中的广泛采用。
+
+**Google ADK（2025.04 Google Cloud Next）**：
+Google 的 Agent 开发框架，与 Gemini 模型生态深度集成：(a) 基于 A2A 协议——允许多个 agent 间通信和协作（详见 §10.8.9）；(b) 内置 Google Search/Maps/Calendar/Gmail 等生态工具；(c) Vertex AI Agent Builder 可视化构建；(d) 开源（Apache 2.0）。
+
+### 10.8.6 Harness vs Model Capability：2025 年的核心辩论
+
+这是 2025 年 AI Agent 领域最重要的一场辩论——Agent 的能力到底来自哪里？
+
+**Harness 派（架构驱动）**：
+代表：Manus、LangChain 社区、多 agent 框架（CrewAI、AutoGen）支持者。
+
+核心论点：精巧的 agent 编排（planning、task decomposition、tool orchestration、memory management）是 agent 成功的关键，甚至可以使用较弱的模型 + 好的 harness 取得不错效果。
+
+证据：(a) Manus 使用第三方模型 API 实现了令人印象深刻的任务自主性；(b) SWE-agent 的 ACI 设计使 GPT-4o 超越原生能力；(c) AHE 在不改动模型的情况下仅通过 harness 优化将 Terminal-Bench 2 从 69.7% 提升到 77.0%。
+
+**Model 派（模型驱动）**：
+代表：Anthropic（Claude Code 强调模型原生能力）、OpenAI（o3 推理突破）、Agentless 作者。
+
+核心论点：模型能力是上限，好的 harness 只是锦上添花——强模型 + 简单 harness > 复杂 harness + 弱模型。
+
+证据：(a) Agentless 证明简单 pipeline 就能接近复杂 agent 系统；(b) Claude 3.7 Sonnet 的原生 SWE-bench 能力远超需要精细调优 harness 的旧系统；(c) o3 推理模型配合简单 Codex CLI 就能达到 SOTA。
+
+**趋同的共识（2025 年中）**：
+1. **模型能力是上限，harness 是实现路径**——最强模型 + 好的 harness 是最终方案
+2. **RL 训练结合了二者**——通过 agent-environment interaction 来提升模型原生能力，同时隐式学习了 harness 的逻辑
+3. **不同任务需要不同平衡**——简单定义清晰的任务（如 bug fix），模型能力主导；复杂模糊的开放任务（如「帮我做一个电商网站」），harness 更重要
+4. **端到端 RL 是融合之路**——2025 下半年的趋势是使用 RL 训练模型本身来承担更多 harness 的角色
+
+### 10.8.7 MCP 协议的行业采用
+
+MCP（Model Context Protocol）由 Anthropic 在 2024.11 开源，定位为 Agent-to-Tool 通信标准：Client-Server 架构，支持三种 transport（stdio/HTTP+SSE/WebSocket），标准化工具描述（JSON Schema），内置用户授权机制。
+
+2025 年 MCP 经历了爆发式增长：
+- **模型厂商**：Anthropic 原生支持 → OpenAI（2025.04 ChatGPT 支持 MCP）→ Google（ADK 兼容 MCP）
+- **工具/平台**：Cursor、Windsurf、Sourcegraph Cody、Continue.dev 等 AI coding 工具集体支持
+- **MCP Server 生态**：2025 年中已有 **2000+** 社区维护的 MCP Server，覆盖数据库、GitHub API、文件系统、浏览器等
+- **企业采用**：2025 Q2 起金融、医疗、法律企业开始将 MCP 部署为内部 agent 架构标准
+
+竞争对手：OpenAI 的 Function Calling / GPT Actions 仍是 MCP 的主要竞争对手，但 MCP 的开源和跨模型特性使其在开发者社区中更受欢迎。
+
+### 10.8.8 评估污染与基准危机
+
+2025 年初爆发了一场影响深远的信任危机：**SWE-bench 等主流 agent benchmark 存在严重的数据污染问题**。
+
+**问题的根源**：
+SWE-bench 的测试用例来自开源 GitHub 仓库的 issue+PR pairs，这些数据在 Internet 上公开可用。大型模型的预训练数据（Common Crawl）几乎肯定包含了这些 GitHub 数据。引发核心质疑：「模型是否真正学会了 coding agent 能力，还是仅仅记忆了 correct fix？」
+
+**缓解措施**：
+| 措施 | 说明 |
+|------|------|
+| SWE-bench Verified | 移除可能在预训练数据中出现的实例，保留 500 个高质量子集 |
+| SWE-bench Multimodal | 加入需要视觉理解的新任务，降低纯文本记忆可能性 |
+| Hidden test sets | 定期发布不公开的新测试集 |
+| 动态任务生成 | 每次测试时自动生成新的任务变体 |
+
+**行业影响**：
+- 「benchmark SOTA」的含金量下降，社区越来越重视「生产环境实际表现」而非 benchmark 得分
+- **Evaluation-as-a-Service** 兴起：Scale AI、Braintrust、LangSmith 提供 private evaluation dataset；Meta 的 GAIA 2.0 计划发布完全非公开的 benchmark
+- SWE-MERA 报告指出 SWE-bench Verified 已有约 33% 的数据污染率——这意味着目前所有声称的 SOTA 分数都需要打折看待
+
+### 10.8.9 A2A 协议与 Agent 通信标准
+
+Google 在 2025.04（Cloud Next '25）发布了 **A2A（Agent-to-Agent）协议**——与 Anthropic MCP 形成互补而非竞争的关系：
+
+```
+MCP：Agent ↔ Tool 通信    （agent 如何调用外部工具/数据源）
+A2A：Agent ↔ Agent 通信   （多个 agent 之间如何协作）
+```
+
+A2A 的核心设计：
+- 基于 HTTP/gRPC + JSON，使用 Agent Card（agent 能力声明文件，类似 OpenAPI spec）
+- 支持任务发现——一个 agent 可以查询另一个 agent 的能力并委派任务
+- 支持流式传输任务进度和多模态内容（文本、图片、音频）
+
+2025 年的协议格局是三足鼎立：
+| 协议 | 发布方 | 定位 | 状态 |
+|------|--------|------|------|
+| **MCP** | Anthropic | Agent-Tool | 生态最大（2000+ Server），跨模型支持 |
+| **A2A** | Google | Agent-Agent | 刚起步，Google 生态绑定 |
+| **OpenAI Actions** | OpenAI | Agent-Tool | GPT 生态内使用，闭源 |
+| **ACP** | 开源社区 | 通用协议 | 试图统一上述标准的倡议，尚早期 |
+
+预计还需要 1-2 年才能收敛到 1-2 个主流标准。胜利策略：谁能提供最好的开发者体验 + 最广泛的模型支持，谁就赢。
+
+### 10.8.10 关键趋势总结
 
 | 趋势 | 现状 | 影响 |
 |------|------|------|
-| **RL 训练 Agent** | 2025 年爆发，2026 年成为标配 | 从"prompt 工程"到"训练工程"的范式转换 |
-| **Harness vs Model 之争** | AHE 证明 harness 优先 | 小团队优先优化 harness，大厂模型+harness 双修 |
-| **MCP/ACP 协议** | MCP 被广泛采纳，ACP 在 IDE 侧推进 | 工具互操作标准化，降低 agent 开发门槛 |
-| **评测危机** | SWE-bench Verified 已污染，新基准涌现 | 需要关注 SWE-MERA、Terminal-Bench 2.0 |
+| **RL 训练 Agent** | 2025 年爆发，2026 年成为标配 | 从「prompt 工程」到「训练工程」的范式转换 |
+| **Harness vs Model** | 共识趋同：RL 训练是融合之路 | 小团队优先优化 harness + AHE，大厂模型+harness 双修 |
+| **MCP/A2A 协议** | MCP 领先，A2A 补充 | 工具互操作标准化，降低 agent 开发门槛 |
+| **评测危机** | SWE-bench Verified ~33% 污染 | 需关注 SWE-MERA/Terminal-Bench 2.0/动态基准 |
+| **产品化加速** | Claude Code / Devin / Manus / Operator | Agent 从 research demo 变成 real product |
+| **端到端 Agent 模型** | RL 训练的 agent-native 模型兴起 | 未来可能不需要外部 harness，模型即 agent |
 
 ---
 
@@ -484,3 +640,7 @@ Agent 正在从"几分钟完成任务"向"数小时甚至数天自主执行"演�
 - [How We Broke Top AI Agent Benchmarks: And What Comes Next](https://moogician.github.io/blog/2026/trustworthy-benchmarks-cont/) — 2026. [Used for: §10.5.2]
 - [The Claude Code Leak: 10 Agentic AI Harness Patterns](https://kenhuangus.substack.com/p/the-claude-code-leak-10-agentic-ai) — Ken Huang, 2026. [Used for: §10.2]
 - [SWE-bench Leaderboard](https://www.swebench.com/) — SWE-bench Team. [Used for: §10.5.2]
+- [SWE-RL: Advancing LLM Reasoning via Reinforcement Learning on Software Evolution](https://arxiv.org/abs/2502.18449) — Meta/ByteDance, 2025.02. [Used for: §10.7.6]
+- [Agentless: Demystifying LLM-based Software Engineering Agents](https://arxiv.org/abs/2407.01489) — UIUC/CMU, 2024.07. [Used for: §10.7.8]
+- [SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering](https://arxiv.org/abs/2405.15793) — Princeton, 2024.05. [Used for: §10.8.1]
+- [A2A Protocol Specification](https://developers.googleblog.com/en/a2a-a-new-era-of-agent-interoperability/) — Google, 2025.04. [Used for: §10.8.9]
