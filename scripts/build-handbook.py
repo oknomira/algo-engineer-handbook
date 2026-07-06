@@ -126,6 +126,15 @@ def build_html():
     """Build single-page HTML."""
     date_str = datetime.utcnow().strftime("%Y-%m-%d")
 
+    # Read KaTeX CSS for math rendering (hides katex-mathml raw LaTeX)
+    katex_css_path = os.path.join(os.path.dirname(__file__), '..', 'node_modules', 'katex', 'dist', 'katex.min.css')
+    try:
+        with open(katex_css_path) as f:
+            katex_css = f.read()
+    except FileNotFoundError:
+        katex_css = '/* KaTeX CSS not found */'
+        print('⚠️  KaTeX CSS not found — math rendering may show raw LaTeX alongside rendered formulas')
+
     chapters_html = []
     toc_entries = []
     for ch_dir, ch_title in CHAPTERS:
@@ -248,6 +257,8 @@ pre.mermaid svg {{ max-width: 100%; }}
     .toc {{ page-break-after: always; }}
     :root {{ --bg: white; --bg-card: #f6f8fa; --border: #d0d7de; --text: #24292f; }}
 }}
+/* === KaTeX CSS (embedded from npm katex) === */
+{katex_css}
 </style>
 </head>
 <body>
@@ -266,7 +277,10 @@ pre.mermaid svg {{ max-width: 100%; }}
 </div>
 <script src="assets/mermaid.min.js"></script>
 <script>
-mermaid.initialize({{ startOnLoad: true, theme: 'dark', securityLevel: 'loose' }});
+document.addEventListener('DOMContentLoaded', function() {{
+    mermaid.initialize({{ startOnLoad: false, theme: 'dark', securityLevel: 'loose' }});
+    mermaid.run({{ querySelector: 'pre.mermaid' }});
+}});
 </script>
 </body>
 </html>'''
