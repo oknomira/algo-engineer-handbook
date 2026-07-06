@@ -6224,26 +6224,135 @@ c100.7 8.3 195.3 44 280 108 55.3 42 101.7 93 139 153l9 14c2.7-4 5.7-8.7 9-14
 - <strong>Memory</strong>：ConversationBufferMemory、SummaryMemory 等
 - <strong>Runnable</strong>：可组合的执行链</p>
 <h3 id="1042-openclaw">10.4.2 OpenClaw</h3>
-<p>OpenClaw 是一个独立的开源 agent 框架，设计定位与 Claude Code 类似但完全开源。其架构核心理念：</p>
-<ul>
-<li><strong>模块化的 agent loop</strong>：可替换 planner、executor、memory 组件</li>
-<li><strong>持久化记忆</strong>：自实现的记忆系统，支持跨会话的状态保留</li>
-<li><strong>工具即函数</strong>：与 LangChain 类似的工具注册模式</li>
-<li><strong>CLI 原生</strong>：终端环境的一等公民，强调 shell 集成</li>
-</ul>
-<h3 id="1043-mcp-model-context-protocol">10.4.3 MCP 协议（Model Context Protocol）</h3>
-<p>MCP 是 Anthropic 提出的 agent 工具互操作协议，正逐步成为行业标准。核心设计：</p>
-<div class="codehilite"><pre><span></span><code>Agent ←→ MCP Client ←→ MCP Server ←→ 外部工具/数据源
+<p>OpenClaw 是一个独立的开源 agent 框架，设计定位与 Claude Code 类似但完全开源。其架构深度分析如下。</p>
+<p><strong>Agent Loop 设计</strong>：</p>
+<p>与 Claude Code 的五层 harness 和 Hermes 的单层 while 循环不同，OpenClaw 采用<strong>模块化可替换</strong>的 agent loop 架构：</p>
+<div class="codehilite"><pre><span></span><code>┌─────────────────────────────────────────────────┐
+│  Planner (可替换)                                │
+│  ┌─────────────────────────────────────────────┐ │
+│  │  ReAct / Plan-Execute / Tree-of-Thought     │ │
+│  │  运行时选择策略，不同任务用不同 planner       │ │
+│  └─────────────────────────────────────────────┘ │
+├─────────────────────────────────────────────────┤
+│  Executor (可替换)                               │
+│  ┌─────────────────────────────────────────────┐ │
+│  │  工具调用引擎 → 统一执行接口                  │ │
+│  │  并行/串行调度 → 依赖分析自动决策              │ │
+│  └─────────────────────────────────────────────┘ │
+├─────────────────────────────────────────────────┤
+│  Memory (可替换)                                 │
+│  ┌─────────────────────────────────────────────┐ │
+│  │  短期记忆 → 对话窗口管理                      │ │
+│  │  长期记忆 → 文件持久化，跨会话状态保留          │ │
+│  │  可插拔后端 → 本地文件 / 向量数据库            │ │
+│  └─────────────────────────────────────────────┘ │
+└─────────────────────────────────────────────────┘
 </code></pre></div>
 
+<p>这种模块化设计使得：
+- 不同任务可以选用不同的 planner——简单任务用 ReAct（低延迟），复杂任务用 Plan-Execute（多步规划）
+- 记忆后端可以按需替换——本地开发用文件存储，生产环境用向量数据库
+- 工具系统通过统一接口注册，支持自定义工具的热插拔</p>
+<p><strong>工具系统</strong>：
+工具注册采用函数式模式，任何 Python 函数通过装饰器即可注册为 agent 工具。工具模式使用 JSON Schema 描述参数，与 OpenAI function calling 格式兼容。支持工具分组——不同任务加载不同工具子集，避免"工具爆炸"问题。</p>
+<p><strong>与 Claude Code / Hermes 的差异</strong>：
+- 不像 Claude Code 有精密的安全层和权限确认机制——OpenClaw 偏向「信任模型」而非「安全 harness」
+- 不像 Hermes 有 Learning Loop 和自动技能创建——OpenClaw 的行为模式是静态的，需人工配置
+- 但模块化设计使其成为<strong>研究 agent 架构</strong>的理想平台——可以独立测试不同 planner/executor/memory 组合的效果</p>
+<p>（参考：OpenClaw GitHub 仓库；社区分析）</p>
+<h3 id="1043-mcp">10.4.3 MCP 协议深度解析</h3>
+<p>MCP（Model Context Protocol）由 Anthropic 在 2024.11 开源，正逐步成为 Agent-to-Tool 通信的行业标准。与高层概述不同，本节深入协议实现层面。</p>
+<p><strong>协议栈</strong>：</p>
+<div class="codehilite"><pre><span></span><code><span class="err">┌──────────────────────────────────────┐</span>
+<span class="err">│</span><span class="w">  </span><span class="n">Agent</span><span class="w"> </span><span class="p">(</span><span class="n">MCP</span><span class="w"> </span><span class="n">Client</span><span class="p">)</span><span class="w">                  </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">┌────────────────────────────────┐</span><span class="w">   </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">│</span><span class="w">  </span><span class="n">tools</span><span class="o">/</span><span class="n">list</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="err">发现可用工具</span><span class="w">     </span><span class="err">│</span><span class="w">   </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">│</span><span class="w">  </span><span class="n">tools</span><span class="o">/</span><span class="n">call</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="err">调用工具</span><span class="w">         </span><span class="err">│</span><span class="w">   </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">│</span><span class="w">  </span><span class="n">resources</span><span class="o">/</span><span class="n">read</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="err">读取数据源</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">│</span><span class="w">  </span><span class="n">prompts</span><span class="o">/</span><span class="n">get</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="err">获取提示模板</span><span class="w">    </span><span class="err">│</span><span class="w">   </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">└────────────────────────────────┘</span><span class="w">   </span><span class="err">│</span>
+<span class="err">├──────────────────────────────────────┤</span>
+<span class="err">│</span><span class="w">  </span><span class="n">Transport</span><span class="w"> </span><span class="n">Layer</span><span class="w">                     </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">┌──────────┬──────────┬──────────┐</span><span class="w">  </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">│</span><span class="w">  </span><span class="n">stdio</span><span class="w">   </span><span class="err">│</span><span class="n">HTTP</span><span class="o">+</span><span class="n">SSE</span><span class="w">  </span><span class="err">│</span><span class="n">WebSocket</span><span class="w"> </span><span class="err">│</span><span class="w">  </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">│</span><span class="w"> </span><span class="p">(</span><span class="err">本地</span><span class="p">)</span><span class="w">   </span><span class="err">│</span><span class="w"> </span><span class="p">(</span><span class="err">远程</span><span class="p">)</span><span class="w">   </span><span class="err">│</span><span class="w"> </span><span class="p">(</span><span class="err">双向</span><span class="p">)</span><span class="w">   </span><span class="err">│</span><span class="w">  </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">└──────────┴──────────┴──────────┘</span><span class="w">  </span><span class="err">│</span>
+<span class="err">├──────────────────────────────────────┤</span>
+<span class="err">│</span><span class="w">  </span><span class="n">MCP</span><span class="w"> </span><span class="n">Server</span><span class="w">                          </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">┌────────────────────────────────┐</span><span class="w">   </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">│</span><span class="w">  </span><span class="err">工具实现</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="err">资源提供</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="err">安全管理</span><span class="w"> </span><span class="err">│</span><span class="w">   </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">└────────────────────────────────┘</span><span class="w">   </span><span class="err">│</span>
+<span class="err">└──────────────────────────────────────┘</span>
+</code></pre></div>
+
+<p><strong>三种 Transport 实现细节</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>Transport</th>
+<th>启动方式</th>
+<th>通信机制</th>
+<th>适用场景</th>
+<th>限制</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>stdio</strong></td>
+<td>Agent 启动子进程 (<code>npx</code>/<code>uvx</code>)</td>
+<td>父进程 stdin/stdout 通信</td>
+<td>本地工具（filesystem、git、database）</td>
+<td>仅限同机，需安装运行时依赖</td>
+</tr>
+<tr>
+<td><strong>HTTP+SSE</strong></td>
+<td>Agent 连接远程 URL</td>
+<td>HTTP POST 请求 + SSE 推送</td>
+<td>远程服务（企业 API、共享 MCP server）</td>
+<td>需要网络可达，需配置鉴权</td>
+</tr>
+<tr>
+<td><strong>WebSocket</strong></td>
+<td>Agent 建立 WebSocket 连接</td>
+<td>双向实时消息</td>
+<td>需要服务端推送的场景</td>
+<td>实现复杂度高，较少使用</td>
+</tr>
+</tbody>
+</table>
+<p><strong>工具发现与调用流程</strong>（以 stdio 为例）：</p>
+<div class="codehilite"><pre><span></span><code><span class="mf">1.</span><span class="w"> </span><span class="n">Agent</span><span class="w"> </span><span class="n">启动</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="n">spawn</span><span class="w"> </span><span class="n">MCP</span><span class="w"> </span><span class="n">Server</span><span class="w"> </span><span class="n">子进程</span>
+<span class="mf">2.</span><span class="w"> </span><span class="n">Initialize</span><span class="w"> </span><span class="n">握手</span><span class="err">：</span><span class="n">Client</span><span class="w"> </span><span class="err">↔</span><span class="w"> </span><span class="n">Server</span><span class="w"> </span><span class="n">交换能力声明</span>
+<span class="w">   </span><span class="err">→</span><span class="w"> </span><span class="n">Client</span><span class="p">:</span><span class="w"> </span><span class="err">{</span><span class="w"> </span><span class="s">&quot;capabilities&quot;</span><span class="p">:</span><span class="w"> </span><span class="err">{</span><span class="w"> </span><span class="s">&quot;roots&quot;</span><span class="p">:</span><span class="w"> </span><span class="err">{</span><span class="mf">...</span><span class="err">}</span><span class="w"> </span><span class="err">}</span><span class="w"> </span><span class="err">}</span>
+<span class="w">   </span><span class="err">→</span><span class="w"> </span><span class="n">Server</span><span class="p">:</span><span class="w"> </span><span class="err">{</span><span class="w"> </span><span class="s">&quot;capabilities&quot;</span><span class="p">:</span><span class="w"> </span><span class="err">{</span><span class="w"> </span><span class="s">&quot;tools&quot;</span><span class="p">:</span><span class="w"> </span><span class="err">{</span><span class="mf">...</span><span class="err">}</span><span class="w"> </span><span class="err">}</span><span class="w"> </span><span class="err">}</span>
+<span class="mf">3.</span><span class="w"> </span><span class="kr">to</span><span class="n">ols</span><span class="o">/</span><span class="kr">list</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="n">Server</span><span class="w"> </span><span class="n">返回工具列表</span><span class="err">：</span>
+<span class="w">   </span><span class="err">[{</span><span class="w"> </span><span class="s">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;read_file&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;description&quot;</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;...&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;inputSchema&quot;</span><span class="p">:</span><span class="w"> </span><span class="err">{</span><span class="mf">...</span><span class="err">}</span><span class="w"> </span><span class="err">}]</span>
+<span class="mf">4.</span><span class="w"> </span><span class="n">Agent</span><span class="w"> </span><span class="n">将工具注册到自己的工具注册表</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="n">名称加前缀</span><span class="w"> </span><span class="p">(</span><span class="n">mcp_</span><span class="err">{</span><span class="n">server</span><span class="err">}</span><span class="n">_</span><span class="err">{</span><span class="kr">to</span><span class="n">ol</span><span class="err">}</span><span class="p">)</span>
+<span class="mf">5.</span><span class="w"> </span><span class="n">用户请求</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="n">LLM</span><span class="w"> </span><span class="n">选择工具</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="kr">to</span><span class="n">ols</span><span class="o">/</span><span class="n">call</span><span class="p">:</span>
+<span class="w">   </span><span class="err">{</span><span class="w"> </span><span class="s">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;read_file&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;arguments&quot;</span><span class="p">:</span><span class="w"> </span><span class="err">{</span><span class="w"> </span><span class="s">&quot;path&quot;</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;/tmp/test.txt&quot;</span><span class="w"> </span><span class="err">}</span><span class="w"> </span><span class="err">}</span>
+<span class="mf">6.</span><span class="w"> </span><span class="n">Server</span><span class="w"> </span><span class="n">返回结果</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="n">Agent</span><span class="w"> </span><span class="n">将结果注入上下文</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="n">LLM</span><span class="w"> </span><span class="n">继续推理</span>
+</code></pre></div>
+
+<p><strong>Hermes Agent 的 MCP 实现</strong>（基于官方参考文档）：</p>
+<p>Hermes 内置原生 MCP Client，实现细节如下：</p>
 <ul>
-<li>标准化的工具发现（list_tools）和调用（call_tool）</li>
-<li>通过 stdio 或 HTTP 传输，语言无关</li>
-<li>已有官方 SDK：Python、TypeScript、Java、Kotlin</li>
-<li>支持的 server 生态持续扩大：数据库、文件系统、Web API……</li>
+<li><strong>连接管理</strong>：每个 MCP Server 作为独立 asyncio Task 在后台 daemon 线程中运行，连接在 Agent 进程生命周期内持久保持</li>
+<li><strong>自动发现</strong>：启动时调用 <code>discover_mcp_tools()</code>，逐个连接配置的 server，调用 <code>list_tools()</code> 发现工具，注册到 Hermes 工具注册表</li>
+<li><strong>断线重连</strong>：连接断开后自动重连，指数退避（1s→2s→4s→8s→16s），最多 5 次重试，上限 60s</li>
+<li><strong>工具命名</strong>：<code>mcp_{server_name}_{tool_name}</code>——名称中的连字符/点自动替换为下划线（LLM API 兼容性）</li>
+<li><strong>安全设计</strong>：</li>
+<li>Stdio 服务器<strong>不继承 shell 环境变量</strong>——仅传递安全基线（<code>PATH</code>, <code>HOME</code>, <code>USER</code>, <code>LANG</code> 等），防止 credential 泄露</li>
+<li>工具调用失败的错误消息中的 credential 模式自动脱敏（<code>ghp_...</code>, <code>sk-...</code>, <code>token=</code> 等）</li>
+<li>支持 <code>sampling/createMessage</code>——MCP Server 可请求 LLM 推理（Agent-in-the-loop），配有速率限制（max_rpm）和工具循环上限（max_tool_rounds）</li>
 </ul>
-<p>Hermes Agent 原生支持 MCP 协议，可以接入任何 MCP server 提供的工具。</p>
-<p>（参考：MCP 官方规范 [modelcontextprotocol.io]）</p>
+<p><strong>构建 MCP Server 的核心要点</strong>：</p>
+<ol>
+<li><strong>工具 Schema 就是 Prompt 工程</strong>——<code>description</code> 字段决定了 LLM 能否正确选择该工具。模糊描述导致工具调用错误</li>
+<li><strong>超时设计</strong>：每个工具调用需设置超时（Hermes 默认 120s），connect_timeout 独立（默认 60s）</li>
+<li><strong>错误处理</strong>：返回结构化错误 <code>{"error": "..."}</code> 而非抛异常——Agent 依赖错误信息做错误恢复</li>
+<li><strong>幂等性</strong>：工具调用可能被重试，需保证可重入安全</li>
+</ol>
+<p>（参考：MCP 官方规范 [modelcontextprotocol.io]；Hermes Agent 原生 MCP 参考文档）</p>
 <hr />
 <h2 id="105-agent">10.5 Agent 评测基准</h2>
 <p>评估 agent 能力比评估 LLM 单模型复杂得多——不仅看模型智力，还看工具使用、规划、容错和长程任务执行能力。</p>
@@ -6866,6 +6975,415 @@ A2A：Agent ↔ Agent 通信   （多个 agent 之间如何协作）
 </tbody>
 </table>
 <hr />
+<h2 id="109-agent">10.9 Agent 核心技术内幕</h2>
+<p>前文从架构、训练、应用等维度描述了 Agent 系统的全貌。本节聚焦于 Agent 实现中最核心的"under the hood"技术——这些是决定 Agent 可靠性和效率的关键，也是各大 Agent 系统差异化的真正所在。</p>
+<h3 id="1091-token">10.9.1 上下文管理与 Token 预算策略</h3>
+<p>Agent 面临一个根本矛盾：<strong>上下文窗口有限，但 Agent 对话天然无界</strong>。一次典型的长任务可能产生数百轮 LLM 调用，累积数十万 token 的对话历史。如何管理这个矛盾是 Agent 工程的核心问题。</p>
+<p><strong>五类上下文管理策略</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>策略</th>
+<th>原理</th>
+<th>优点</th>
+<th>缺点</th>
+<th>代表实现</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>滑动窗口</strong></td>
+<td>保留最近 N 轮，丢弃更早的消息</td>
+<td>实现简单，延迟恒定</td>
+<td>丢失关键早期上下文</td>
+<td>最简单的 agent 实现</td>
+</tr>
+<tr>
+<td><strong>摘要压缩</strong></td>
+<td>对旧消息周期性生成摘要，用摘要替代原文</td>
+<td>保留语义，减少 token</td>
+<td>摘要可能丢失细节</td>
+<td>Claude Code、Hermes（阈值触发）</td>
+</tr>
+<tr>
+<td><strong>重要性剪枝</strong></td>
+<td>按信息密度对消息打分，保留高分、丢弃低分</td>
+<td>保留关键决策点</td>
+<td>评分标准难以定义</td>
+<td>MemGPT/Letta</td>
+</tr>
+<tr>
+<td><strong>分层记忆</strong></td>
+<td>Fast cache → Working memory → Long-term storage</td>
+<td>模拟人脑，最灵活</td>
+<td>实现复杂度高</td>
+<td>Claude Code 三層记忆</td>
+</tr>
+<tr>
+<td><strong>虚拟内存</strong></td>
+<td>Agent 自主决策信息"换页"——哪些留在上下文、哪些存入外部</td>
+<td>彻底解除窗口限制</td>
+<td>决策开销大</td>
+<td>MemGPT/Letta</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Claude Code 的三層记忆实现</strong>：</p>
+<ol>
+<li><strong>Inline（内联层）</strong>：当前对话中的短期指令，直接贴在 system prompt 中，存活时间为单次会话</li>
+<li><strong>memory.md（工作记忆）</strong>：指针索引文件，位于项目根目录，记录已持久化的信息位置和待补充的缺口——Agent 通过读写此文件进行记忆调度</li>
+<li><strong>持久化存储（长期记忆）</strong>：文件系统中的结构化知识文件，跨会话保留，通过 memory.md 中的指针被引用</li>
+</ol>
+<p>关键创新是 <strong>self-healing 机制</strong>：当 Claude Code 进入 idle 状态时，自动触发后台子代理——读取项目文件、更新文档、补充缺失的上下文。这让"维护项目知识"从人工行为变成了 Agent 的自动后台任务。</p>
+<p><strong>Hermes 的上下文管理策略</strong>：</p>
+<p>Hermes 采用<strong>多策略混合</strong>的方式管理上下文：</p>
+<ol>
+<li><strong>压缩触发</strong>：当上下文占用率达到 <code>compression.threshold</code>（默认 50%，即窗口用了一半时触发），自动调用辅助 LLM 对旧消息生成摘要，将早期对话压缩为 <code>compression.target_ratio</code>（默认 20%，即摘要仅占原始大小的 20%）</li>
+<li><strong>Session Search</strong>：基于 SQLite + FTS5 全文索引的历史对话检索——不依赖 LLM，完全免费。三种模式：Discovery（FTS5 关键词搜索）、Scroll（分页浏览窗口）、Browse（无参数浏览最近会话）。这使得 Agent 可以"记住"跨会话的上下文而不消耗当前窗口 token</li>
+<li><strong>Memory 注入</strong>：每轮对话开头，已保存的 persistent memory（user profile + 环境 facts + 经验笔记）自动注入 system prompt——与压缩不同，这些是高信号、经过筛选的持久化信息</li>
+<li><strong>60 秒超时清理</strong>：当工具调用超时或对话暂停超时，自动触发上下文清理以释放被闲置消耗的 token</li>
+</ol>
+<p><strong>MemGPT/Letta 的虚拟内存方法</strong>：</p>
+<p>MemGPT（UC Berkeley，后更名为 Letta）引入了类似操作系统的虚拟内存概念：Agent 拥有一个"主上下文窗口"（类比 RAM）和"外部存储"（类比 Disk）。Agent 通过学习到的策略自主决定何时将信息从主上下文"换出"到外部存储（类似 page out），以及何时将需要的信息从外部存储"换入"到主上下文（类似 page in）。这种设计让 Agent 理论上可以处理无限长的对话——代价是每次换页时的决策延迟。</p>
+<p><strong>Token 预算管理实战</strong>：</p>
+<p>一个 Agent 的单轮 LLM 调用需要为以下内容预留 token：</p>
+<div class="codehilite"><pre><span></span><code>总预算 (如 200K tokens)
+├── System Prompt     (~2-10K)  固定开销，工具描述是最大变量
+├── Tools Schema      (~2-5K)   工具越多，schema 越占空间
+├── Conversation      (动态)    对话历史 + 工具调用结果
+├── Injected Memory   (~1-3K)   持久化记忆注入
+└── Output Reserve    (~4-16K)  模型推理输出空间
+</code></pre></div>
+
+<p>关键设计决策：
+- <strong>工具 Schema 瘦身</strong>：Hermes 的 toolsets 机制按需注册工具（而非全局加载），大幅减少 token 开销。例如 cronjob 工具集仅在需要调度任务时才注册
+- <strong>工具结果截断</strong>：工具返回的超大结果（如 <code>read_file</code> 返回 500 行代码）在注入上下文前会被截断——保留头尾，丢弃中间——防止一次工具调用耗尽全部预算
+- <strong>System Prompt 缓存</strong>：Anthropic/OpenAI 提供 prompt caching——固定前缀（system prompt + 前几轮对话）可被缓存，后续轮次仅发送增量，显著降低 token 消耗和延迟</p>
+<h3 id="1092">10.9.2 工具调用编排与权限系统</h3>
+<p>Agent 的本质是 LLM + 工具循环。工具调用的编排质量直接影响 Agent 的可靠性和效率。</p>
+<p><strong>工具 Schema 设计：隐含的 Prompt 工程</strong></p>
+<p>工具对 LLM 的可见形式是一段 JSON Schema 描述——<code>name</code>、<code>description</code>、<code>parameters</code>。这段描述的质量决定了 LLM 选择该工具的准确率。核心原则：</p>
+<ol>
+<li><strong><code>description</code> 比 <code>name</code> 更重要</strong>——LLM 根据语义匹配选择工具，模糊的 <code>description</code> 导致工具误用</li>
+<li><strong>参数描述需要包含约束和示例</strong>——<code>"path": "Absolute file path (e.g., /home/user/file.txt)"</code> 优于 <code>"path": "file path"</code></li>
+<li><strong>错误模式需在 description 中预告</strong>——"Returns error if file does not exist" 让 LLM 提前准备错误处理策略</li>
+</ol>
+<p><strong>工具选择机制</strong>：</p>
+<p>当 Agent 面对 20+ 个工具时，LLM 的选择准确率会下降——这被称为"工具爆炸"问题。三大 Agent 的应对策略：</p>
+<table>
+<thead>
+<tr>
+<th>Agent</th>
+<th style="text-align: center;">工具数量</th>
+<th>策略</th>
+<th>实现方式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Claude Code</strong></td>
+<td style="text-align: center;">~20 预定义</td>
+<td>精确限定 action space</td>
+<td>每个工具接口精确限定能力范围，不暴露底层灵活性</td>
+</tr>
+<tr>
+<td><strong>Hermes</strong></td>
+<td style="text-align: center;">30+（按需）</td>
+<td><strong>Toolsets 分组</strong></td>
+<td>工具按功能分组成 toolsets（file/terminal/web/browser/delegation 等），按平台/场景选择性启用</td>
+</tr>
+<tr>
+<td><strong>OpenClaw</strong></td>
+<td style="text-align: center;">可变</td>
+<td>装饰器注册 + 分组</td>
+<td>工具通过装饰器注册，运行时按任务类型加载不同工具子集</td>
+</tr>
+</tbody>
+</table>
+<p>Hermes 的 toolsets 机制是最精细的：工具在 <code>toolsets.py</code> 中定义为 <code>TOOLSETS</code> 字典，<code>_HERMES_CORE_TOOLS</code> 是大多数平台的默认工具集。用户可以按平台禁用工具集（如 Telegram 上禁用 terminal），并可按任务类型启用专用工具集（如 kanban 工具仅在多 agent 看板场景中加载）。</p>
+<p><strong>并行工具调用</strong></p>
+<p>当 Agent 需要同时获取多个独立信息时（如读取三个文件），并行执行可以大幅降低延迟。实现机制：</p>
+<ol>
+<li>LLM 返回多个 <code>tool_calls</code> → Agent 分析依赖关系：</li>
+<li><strong>无依赖</strong> → 并行执行（同批次 dispatch）</li>
+<li><strong>有依赖</strong>（工具 B 需要工具 A 的输出）→ 串行执行</li>
+<li>依赖分析在 Agent harness 层完成，不需要 LLM 参与——LLM 只需声明需要哪些工具，harness 负责调度</li>
+</ol>
+<p>Hermes 的 <code>delegate_task</code> 工具支持 <code>tasks</code> 数组模式——一次派发最多 3 个并行子任务（<code>delegation.max_concurrent_children</code>），每个子任务在独立上下文中运行。</p>
+<p><strong>权限系统设计</strong></p>
+<p>Agent 可以执行危险操作（删文件、改生产配置、发消息），权限系统是安全的基础：</p>
+<table>
+<thead>
+<tr>
+<th>Agent</th>
+<th>权限模型</th>
+<th>实现方式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Claude Code</strong></td>
+<td>白名单 + 逐次确认</td>
+<td>每次工具调用弹确认框，高风险操作（<code>rm -rf</code>、<code>git push --force</code>）需要二次确认门</td>
+</tr>
+<tr>
+<td><strong>Hermes</strong></td>
+<td>三级：manual/smart/off</td>
+<td><code>approvals.mode: manual</code>（默认，每次都确认）→ <code>smart</code>（辅助 LLM 评估风险，低风险自动批准）→ <code>off</code>（YOLO 模式）</td>
+</tr>
+<tr>
+<td><strong>OpenClaw</strong></td>
+<td>信任模型</td>
+<td>默认信任，依赖用户启动时确认；无运行时逐次确认机制</td>
+</tr>
+</tbody>
+</table>
+<p>Hermes 的安全设计特别值得注意：
+- <strong>环境变量隔离</strong>：MCP Stdio 子进程不继承 shell 环境变量——仅传递安全基线（<code>PATH</code>、<code>HOME</code> 等），防止 token/credential 意外泄露给第三方 MCP server
+- <strong>Secret 脱敏</strong>：工具输出在注入上下文前扫描 credential 模式（<code>ghp_...</code>、<code>sk-...</code>、<code>token=</code> 等），自动替换为 <code>[REDACTED]</code>
+- <strong>PII 脱敏</strong>：<code>privacy.redact_pii</code> 可选开关，Gateway 模式下 hash 用户 ID、去除电话号码</p>
+<p><strong>错误恢复模式</strong></p>
+<p>Agent 的工具调用可能因多种原因失败：超时、权限不足、参数格式错误、环境不可用。恢复策略是 Agent 可靠性的核心：</p>
+<table>
+<thead>
+<tr>
+<th>失败类型</th>
+<th>恢复策略</th>
+<th>实现</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>工具超时</strong></td>
+<td>重试 + 降低复杂度</td>
+<td>第一次超时 → 重试（更简单的参数）；第二次超时 → 换替代工具</td>
+</tr>
+<tr>
+<td><strong>工具返回错误</strong></td>
+<td>LLM 解读错误并调整</td>
+<td>工具返回 <code>{"error": "file not found: /tmp/x"}</code> → LLM 分析错误 → 选择 <code>search_files</code> 找文件 → 重试</td>
+</tr>
+<tr>
+<td><strong>Agent 卡死</strong></td>
+<td>安全阀中断</td>
+<td>连续 N 次相同工具调用失败 → 触发 stuck detection → 重置 Agent loop</td>
+</tr>
+<tr>
+<td><strong>不可恢复</strong></td>
+<td>优雅降级</td>
+<td>跳过该步骤，尝试用剩余能力完成任务</td>
+</tr>
+</tbody>
+</table>
+<p>Claude Code 在错误恢复上的投入最多——有专门的 <code>Error Recovery</code> 层（执行层），自动检测失败模式并回退重试。Hermes 依赖 LLM 自身的错误解读能力 + 工具调用循环中的重试逻辑。</p>
+<h3 id="1093-agent">10.9.3 多 Agent 协作实现内幕</h3>
+<p>从单一 Agent 到多 Agent 协作，核心挑战不是"让更多 Agent 一起工作"，而是以下几个工程问题。</p>
+<p><strong>通信拓扑与消息路由</strong></p>
+<p>多 Agent 系统的通信拓扑决定了系统的可扩展性和容错能力：</p>
+<div class="codehilite"><pre><span></span><code>┌──────────────────────────────────────────────────────┐
+│  A. 层级式 (Orchestrator → Workers)                  │
+│  ┌────────┐                                          │
+│  │Orchstr.│──→ Worker1, Worker2, Worker3             │
+│  └────────┘    单向委派 + 结果收集                    │
+│  代表：Claude Code idle sub-agents、Hermes delegate  │
+├──────────────────────────────────────────────────────┤
+│  B. 对等式 (Peer-to-Peer)                            │
+│  Agent1 ⇄ Agent2 ⇄ Agent3                           │
+│  每个 Agent 独立通信，无中心节点                       │
+│  代表：MetaGPT（角色间直接对话）                        │
+├──────────────────────────────────────────────────────┤
+│  C. 黑板式 (Blackboard)                              │
+│  ┌──────────────────────┐                            │
+│  │    Shared State DB   │                            │
+│  └────┬─────┬─────┬─────┘                            │
+│      A1    A2    A3                                  │
+│  Agent 读写共享状态，不直接通信                         │
+│  代表：Hermes Kanban (SQLite 黑板)                    │
+└──────────────────────────────────────────────────────┘
+</code></pre></div>
+
+<p><strong>Hermes Kanban 系统——持久化多 Agent 协作</strong></p>
+<p>Hermes 内置了一个完整的持久化多 Agent 协作系统（Kanban）：</p>
+<ul>
+<li><strong>持久化黑板</strong>：基于 SQLite 的共享任务看板，非易失存储，进程崩溃后状态不丢失</li>
+<li><strong>Dispatcher（调度器）</strong>：运行在 Gateway 内的调度进程，负责回收过期声明、提升就绪任务、原子分配任务给 worker profile</li>
+<li><strong>Worker 隔离</strong>：每个 worker 是一个独立的 Hermes profile，拥有自己的配置、技能、记忆。Worker 通过 <code>HERMES_KANBAN_TASK</code> 环境变量接收任务上下文，使用受限的 <code>kanban_*</code> 工具集</li>
+<li><strong>故障处理</strong>：任务超时后自动回收（claim 过期），达到 <code>failure_limit</code>（默认 2 次）后自动阻塞任务</li>
+<li><strong>Tenant 隔离</strong>：Board 是硬边界，Tenant 是 Board 内的软命名空间</li>
+</ul>
+<p><strong>Hermes delegate_task——轻量级子代理</strong></p>
+<p>与 Kanban（持久化、跨进程）不同，<code>delegate_task</code> 是进程内的轻量级委托：</p>
+<ul>
+<li><strong>上下文隔离</strong>：子代理运行在独立的对话上下文中，不继承父代理的对话历史——只接收 <code>goal</code> + <code>context</code> 参数</li>
+<li><strong>并行批处理</strong>：<code>tasks</code> 数组模式可同时派发多个子任务（上限 <code>delegation.max_concurrent_children</code>，默认 3）</li>
+<li><strong>角色限制</strong>：<code>leaf</code>（默认，不可再委托）vs <code>orchestrator</code>（可再委托，受 <code>max_spawn_depth</code> 限制）</li>
+<li><strong>非持久化</strong>：子代理结果在父代理进程结束后丢失——适合快速并行子任务，不适合长时间自主任务</li>
+</ul>
+<p><strong>Claude Code 子代理——后台持续优化</strong></p>
+<p>Claude Code 的子代理机制与 Hermes 不同：
+- 子代理在 Agent <strong>空闲时自动触发</strong>——不需要用户显式派发
+- 用途是"维护"而非"执行任务"——自动读取文件、更新文档、补充缺失信息
+- 子代理的工作方式是对 agent loop 的递归调用，共享同一套工具系统</p>
+<p><strong>多 Agent 系统的实际挑战</strong></p>
+<table>
+<thead>
+<tr>
+<th>挑战</th>
+<th>表现</th>
+<th>缓解方案</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>通信成本</strong></td>
+<td>Agent 间对话随数量 O(n²) 增长，token 消耗激增</td>
+<td>结构化消息（JSON）、摘要传递、层级拓扑减少直连</td>
+</tr>
+<tr>
+<td><strong>上下文污染</strong></td>
+<td>一个 Agent 的噪声和错误传递给其他 Agent，级联放大</td>
+<td>消息过滤、置信度标注、独立上下文 + 显式信息传递</td>
+</tr>
+<tr>
+<td><strong>共识分歧</strong></td>
+<td>多个 Agent 对同一问题给出冲突答案</td>
+<td>投票、辩论（Agent 间互审）、仲裁（上层 Agent 裁决）</td>
+</tr>
+<tr>
+<td><strong>资源竞争</strong></td>
+<td>多个 Agent 同时修改同一文件/资源</td>
+<td>文件锁、Git worktree 隔离（<code>hermes -w</code>）、看板任务分配</td>
+</tr>
+<tr>
+<td><strong>观测性</strong></td>
+<td>多 Agent 系统的调试远难於单 Agent——需追踪消息流、状态变更、故障源</td>
+<td>结构化日志、trace ID 贯穿、Kanban 的 runs/log 审计</td>
+</tr>
+</tbody>
+</table>
+<h3 id="1094-agent">10.9.4 三大 Agent 技术实现深度对比</h3>
+<p>下表将 Claude Code、Hermes Agent、OpenClaw 三者的核心技术维度并排比较——聚焦"under the hood"而非产品功能：</p>
+<table>
+<thead>
+<tr>
+<th>技术维度</th>
+<th>Claude Code</th>
+<th>Hermes Agent</th>
+<th>OpenClaw</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Agent Loop</strong></td>
+<td>五层 harness，固定架构</td>
+<td>单层 while，极简设计</td>
+<td>模块化可替换（Planner/Executor/Memory）</td>
+</tr>
+<tr>
+<td><strong>上下文管理</strong></td>
+<td>三層记忆 + 自适应窗口 + idle 自更新</td>
+<td>压缩触发（50% 阈值，20% 目标比）+ FTS5 会话搜索 + Memory 注入</td>
+<td>可插拔 memory 后端（文件/向量库），静态窗口</td>
+</tr>
+<tr>
+<td><strong>Token 预算</strong></td>
+<td>弹确认消耗 token，需人工授权</td>
+<td>toolsets 按需注册（30+ 工具集可选），最小化 schema 开销</td>
+<td>装饰器注册，工具分组</td>
+</tr>
+<tr>
+<td><strong>工具编排</strong></td>
+<td>~20 预定义工具，精确 action space</td>
+<td>toolsets 分组 + 并行执行 + MCP 原生支持</td>
+<td>装饰器注册 + 并行/串行调度</td>
+</tr>
+<tr>
+<td><strong>权限模型</strong></td>
+<td>白名单 + 逐次确认 + 二次确认门</td>
+<td>manual/smart/off 三级 + 环境变量隔离 + secret/PII 脱敏</td>
+<td>信任模型，无运行时确认</td>
+</tr>
+<tr>
+<td><strong>错误恢复</strong></td>
+<td>专用恢复层：检测失败 → 自动回退重试</td>
+<td>LLM 错误解读 + 工具循环重试 + 超时回退</td>
+<td>基本重试逻辑</td>
+</tr>
+<tr>
+<td><strong>子代理</strong></td>
+<td>后台 idle 子代理（自动维护文档）</td>
+<td>delegate_task（leaf/orchestrator）+ Kanban（持久化多 Agent）</td>
+<td>模块化委托</td>
+</tr>
+<tr>
+<td><strong>记忆系统</strong></td>
+<td>Inline → memory.md 指针 → 文件持久化</td>
+<td>Memory 工具（持久化注入）+ FTS5 全文搜索 + 可插拔后端</td>
+<td>文件存储 + 可插拔后端</td>
+</tr>
+<tr>
+<td><strong>跨会话学习</strong></td>
+<td>项目级 context 适应（CLAUDE.md 等）</td>
+<td>⭐ 自动 skill 创建/优化 + curator 生命周期管理</td>
+<td>无自动学习</td>
+</tr>
+<tr>
+<td><strong>MCP 集成</strong></td>
+<td>原生深度集成（所有工具基于 MCP 架构）</td>
+<td>原生 MCP client（stdio/HTTP 双 transport，断线重连，安全隔离）</td>
+<td>兼容 MCP</td>
+</tr>
+<tr>
+<td><strong>安全模型</strong></td>
+<td>五层安全 harness + 每次确认</td>
+<td>环境隔离 + 脱敏 + 提示注入扫描（context files）</td>
+<td>基本</td>
+</tr>
+</tbody>
+</table>
+<p><strong>选型指南</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>场景</th>
+<th>推荐</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>需要最高安全性和可靠性</td>
+<td>Claude Code</td>
+<td>安全 harness 最成熟，错误恢复最完善</td>
+</tr>
+<tr>
+<td>需要跨会话持续进化</td>
+<td>Hermes Agent</td>
+<td>唯一具备 Learning Loop + 自动 skill 创建的系统</td>
+</tr>
+<tr>
+<td>需要多平台部署</td>
+<td>Hermes Agent</td>
+<td>原生支持 20+ 通讯平台，单 agent 核心多表面</td>
+</tr>
+<tr>
+<td>研究/实验 Agent 架构</td>
+<td>OpenClaw</td>
+<td>模块化设计允许独立测试不同组件组合</td>
+</tr>
+<tr>
+<td>企业多 Agent 工作流</td>
+<td>Hermes Agent</td>
+<td>Kanban + delegate_task + cronjob 提供完整协作基础设施</td>
+</tr>
+<tr>
+<td>大厂第一方工具链整合</td>
+<td>Claude Code</td>
+<td>Anthropic 模型原生优化 + MCP 生态最深</td>
+</tr>
+</tbody>
+</table>
+<hr />
 <h2 id="_1">参考来源</h2>
 <ul>
 <li><a href="https://arxiv.org/abs/2604.14228">Dive into Claude Code: The Design Space of Today's and Future AI Agent Systems</a> — VILA-Lab, 2026. [Used for: §10.2]</li>
@@ -6883,6 +7401,8 @@ A2A：Agent ↔ Agent 通信   （多个 agent 之间如何协作）
 <li><a href="https://arxiv.org/abs/2407.01489">Agentless: Demystifying LLM-based Software Engineering Agents</a> — UIUC/CMU, 2024.07. [Used for: §10.7.8]</li>
 <li><a href="https://arxiv.org/abs/2405.15793">SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering</a> — Princeton, 2024.05. [Used for: §10.8.1]</li>
 <li><a href="https://developers.googleblog.com/en/a2a-a-new-era-of-agent-interoperability/">A2A Protocol Specification</a> — Google, 2025.04. [Used for: §10.8.9]</li>
+<li><a href="https://arxiv.org/abs/2310.08560">MemGPT: Towards LLMs as Operating Systems</a> — UC Berkeley, 2023-2025. [Used for: §10.9.1]</li>
+<li><a href="https://hermes-agent.nousresearch.com/docs/">Hermes Agent Native MCP Client Reference</a> — Nous Research. [Used for: §10.4.3, §10.9]</li>
 </ul></div>
         </section>
         <section id="11-常用算法细讲" class="chapter">

@@ -214,29 +214,123 @@ LangChain 是最广泛使用的 agent 开发框架，提供完整的工具链：
 
 ### 10.4.2 OpenClaw
 
-OpenClaw 是一个独立的开源 agent 框架，设计定位与 Claude Code 类似但完全开源。其架构核心理念：
+OpenClaw 是一个独立的开源 agent 框架，设计定位与 Claude Code 类似但完全开源。其架构深度分析如下。
 
-- **模块化的 agent loop**：可替换 planner、executor、memory 组件
-- **持久化记忆**：自实现的记忆系统，支持跨会话的状态保留
-- **工具即函数**：与 LangChain 类似的工具注册模式
-- **CLI 原生**：终端环境的一等公民，强调 shell 集成
+**Agent Loop 设计**：
 
-### 10.4.3 MCP 协议（Model Context Protocol）
-
-MCP 是 Anthropic 提出的 agent 工具互操作协议，正逐步成为行业标准。核心设计：
+与 Claude Code 的五层 harness 和 Hermes 的单层 while 循环不同，OpenClaw 采用**模块化可替换**的 agent loop 架构：
 
 ```
-Agent ←→ MCP Client ←→ MCP Server ←→ 外部工具/数据源
+┌─────────────────────────────────────────────────┐
+│  Planner (可替换)                                │
+│  ┌─────────────────────────────────────────────┐ │
+│  │  ReAct / Plan-Execute / Tree-of-Thought     │ │
+│  │  运行时选择策略，不同任务用不同 planner       │ │
+│  └─────────────────────────────────────────────┘ │
+├─────────────────────────────────────────────────┤
+│  Executor (可替换)                               │
+│  ┌─────────────────────────────────────────────┐ │
+│  │  工具调用引擎 → 统一执行接口                  │ │
+│  │  并行/串行调度 → 依赖分析自动决策              │ │
+│  └─────────────────────────────────────────────┘ │
+├─────────────────────────────────────────────────┤
+│  Memory (可替换)                                 │
+│  ┌─────────────────────────────────────────────┐ │
+│  │  短期记忆 → 对话窗口管理                      │ │
+│  │  长期记忆 → 文件持久化，跨会话状态保留          │ │
+│  │  可插拔后端 → 本地文件 / 向量数据库            │ │
+│  └─────────────────────────────────────────────┘ │
+└─────────────────────────────────────────────────┘
 ```
 
-- 标准化的工具发现（list_tools）和调用（call_tool）
-- 通过 stdio 或 HTTP 传输，语言无关
-- 已有官方 SDK：Python、TypeScript、Java、Kotlin
-- 支持的 server 生态持续扩大：数据库、文件系统、Web API……
+这种模块化设计使得：
+- 不同任务可以选用不同的 planner——简单任务用 ReAct（低延迟），复杂任务用 Plan-Execute（多步规划）
+- 记忆后端可以按需替换——本地开发用文件存储，生产环境用向量数据库
+- 工具系统通过统一接口注册，支持自定义工具的热插拔
 
-Hermes Agent 原生支持 MCP 协议，可以接入任何 MCP server 提供的工具。
+**工具系统**：
+工具注册采用函数式模式，任何 Python 函数通过装饰器即可注册为 agent 工具。工具模式使用 JSON Schema 描述参数，与 OpenAI function calling 格式兼容。支持工具分组——不同任务加载不同工具子集，避免"工具爆炸"问题。
 
-（参考：MCP 官方规范 [modelcontextprotocol.io]）
+**与 Claude Code / Hermes 的差异**：
+- 不像 Claude Code 有精密的安全层和权限确认机制——OpenClaw 偏向「信任模型」而非「安全 harness」
+- 不像 Hermes 有 Learning Loop 和自动技能创建——OpenClaw 的行为模式是静态的，需人工配置
+- 但模块化设计使其成为**研究 agent 架构**的理想平台——可以独立测试不同 planner/executor/memory 组合的效果
+
+（参考：OpenClaw GitHub 仓库；社区分析）
+
+### 10.4.3 MCP 协议深度解析
+
+MCP（Model Context Protocol）由 Anthropic 在 2024.11 开源，正逐步成为 Agent-to-Tool 通信的行业标准。与高层概述不同，本节深入协议实现层面。
+
+**协议栈**：
+
+```
+┌──────────────────────────────────────┐
+│  Agent (MCP Client)                  │
+│  ┌────────────────────────────────┐   │
+│  │  tools/list → 发现可用工具     │   │
+│  │  tools/call → 调用工具         │   │
+│  │  resources/read → 读取数据源   │   │
+│  │  prompts/get → 获取提示模板    │   │
+│  └────────────────────────────────┘   │
+├──────────────────────────────────────┤
+│  Transport Layer                     │
+│  ┌──────────┬──────────┬──────────┐  │
+│  │  stdio   │HTTP+SSE  │WebSocket │  │
+│  │ (本地)   │ (远程)   │ (双向)   │  │
+│  └──────────┴──────────┴──────────┘  │
+├──────────────────────────────────────┤
+│  MCP Server                          │
+│  ┌────────────────────────────────┐   │
+│  │  工具实现 + 资源提供 + 安全管理 │   │
+│  └────────────────────────────────┘   │
+└──────────────────────────────────────┘
+```
+
+**三种 Transport 实现细节**：
+
+| Transport | 启动方式 | 通信机制 | 适用场景 | 限制 |
+|-----------|---------|---------|---------|------|
+| **stdio** | Agent 启动子进程 (`npx`/`uvx`) | 父进程 stdin/stdout 通信 | 本地工具（filesystem、git、database） | 仅限同机，需安装运行时依赖 |
+| **HTTP+SSE** | Agent 连接远程 URL | HTTP POST 请求 + SSE 推送 | 远程服务（企业 API、共享 MCP server） | 需要网络可达，需配置鉴权 |
+| **WebSocket** | Agent 建立 WebSocket 连接 | 双向实时消息 | 需要服务端推送的场景 | 实现复杂度高，较少使用 |
+
+**工具发现与调用流程**（以 stdio 为例）：
+
+```
+1. Agent 启动 → spawn MCP Server 子进程
+2. Initialize 握手：Client ↔ Server 交换能力声明
+   → Client: { "capabilities": { "roots": {...} } }
+   → Server: { "capabilities": { "tools": {...} } }
+3. tools/list → Server 返回工具列表：
+   [{ "name": "read_file", "description": "...", "inputSchema": {...} }]
+4. Agent 将工具注册到自己的工具注册表 → 名称加前缀 (mcp_{server}_{tool})
+5. 用户请求 → LLM 选择工具 → tools/call:
+   { "name": "read_file", "arguments": { "path": "/tmp/test.txt" } }
+6. Server 返回结果 → Agent 将结果注入上下文 → LLM 继续推理
+```
+
+**Hermes Agent 的 MCP 实现**（基于官方参考文档）：
+
+Hermes 内置原生 MCP Client，实现细节如下：
+
+- **连接管理**：每个 MCP Server 作为独立 asyncio Task 在后台 daemon 线程中运行，连接在 Agent 进程生命周期内持久保持
+- **自动发现**：启动时调用 `discover_mcp_tools()`，逐个连接配置的 server，调用 `list_tools()` 发现工具，注册到 Hermes 工具注册表
+- **断线重连**：连接断开后自动重连，指数退避（1s→2s→4s→8s→16s），最多 5 次重试，上限 60s
+- **工具命名**：`mcp_{server_name}_{tool_name}`——名称中的连字符/点自动替换为下划线（LLM API 兼容性）
+- **安全设计**：
+  - Stdio 服务器**不继承 shell 环境变量**——仅传递安全基线（`PATH`, `HOME`, `USER`, `LANG` 等），防止 credential 泄露
+  - 工具调用失败的错误消息中的 credential 模式自动脱敏（`ghp_...`, `sk-...`, `token=` 等）
+  - 支持 `sampling/createMessage`——MCP Server 可请求 LLM 推理（Agent-in-the-loop），配有速率限制（max_rpm）和工具循环上限（max_tool_rounds）
+
+**构建 MCP Server 的核心要点**：
+
+1. **工具 Schema 就是 Prompt 工程**——`description` 字段决定了 LLM 能否正确选择该工具。模糊描述导致工具调用错误
+2. **超时设计**：每个工具调用需设置超时（Hermes 默认 120s），connect_timeout 独立（默认 60s）
+3. **错误处理**：返回结构化错误 `{"error": "..."}` 而非抛异常——Agent 依赖错误信息做错误恢复
+4. **幂等性**：工具调用可能被重试，需保证可重入安全
+
+（参考：MCP 官方规范 [modelcontextprotocol.io]；Hermes Agent 原生 MCP 参考文档）
 
 ---
 
@@ -627,6 +721,224 @@ A2A 的核心设计：
 
 ---
 
+## 10.9 Agent 核心技术内幕
+
+前文从架构、训练、应用等维度描述了 Agent 系统的全貌。本节聚焦于 Agent 实现中最核心的"under the hood"技术——这些是决定 Agent 可靠性和效率的关键，也是各大 Agent 系统差异化的真正所在。
+
+### 10.9.1 上下文管理与 Token 预算策略
+
+Agent 面临一个根本矛盾：**上下文窗口有限，但 Agent 对话天然无界**。一次典型的长任务可能产生数百轮 LLM 调用，累积数十万 token 的对话历史。如何管理这个矛盾是 Agent 工程的核心问题。
+
+**五类上下文管理策略**：
+
+| 策略 | 原理 | 优点 | 缺点 | 代表实现 |
+|------|------|------|------|---------|
+| **滑动窗口** | 保留最近 N 轮，丢弃更早的消息 | 实现简单，延迟恒定 | 丢失关键早期上下文 | 最简单的 agent 实现 |
+| **摘要压缩** | 对旧消息周期性生成摘要，用摘要替代原文 | 保留语义，减少 token | 摘要可能丢失细节 | Claude Code、Hermes（阈值触发） |
+| **重要性剪枝** | 按信息密度对消息打分，保留高分、丢弃低分 | 保留关键决策点 | 评分标准难以定义 | MemGPT/Letta |
+| **分层记忆** | Fast cache → Working memory → Long-term storage | 模拟人脑，最灵活 | 实现复杂度高 | Claude Code 三層记忆 |
+| **虚拟内存** | Agent 自主决策信息"换页"——哪些留在上下文、哪些存入外部 | 彻底解除窗口限制 | 决策开销大 | MemGPT/Letta |
+
+**Claude Code 的三層记忆实现**：
+
+1. **Inline（内联层）**：当前对话中的短期指令，直接贴在 system prompt 中，存活时间为单次会话
+2. **memory.md（工作记忆）**：指针索引文件，位于项目根目录，记录已持久化的信息位置和待补充的缺口——Agent 通过读写此文件进行记忆调度
+3. **持久化存储（长期记忆）**：文件系统中的结构化知识文件，跨会话保留，通过 memory.md 中的指针被引用
+
+关键创新是 **self-healing 机制**：当 Claude Code 进入 idle 状态时，自动触发后台子代理——读取项目文件、更新文档、补充缺失的上下文。这让"维护项目知识"从人工行为变成了 Agent 的自动后台任务。
+
+**Hermes 的上下文管理策略**：
+
+Hermes 采用**多策略混合**的方式管理上下文：
+
+1. **压缩触发**：当上下文占用率达到 `compression.threshold`（默认 50%，即窗口用了一半时触发），自动调用辅助 LLM 对旧消息生成摘要，将早期对话压缩为 `compression.target_ratio`（默认 20%，即摘要仅占原始大小的 20%）
+2. **Session Search**：基于 SQLite + FTS5 全文索引的历史对话检索——不依赖 LLM，完全免费。三种模式：Discovery（FTS5 关键词搜索）、Scroll（分页浏览窗口）、Browse（无参数浏览最近会话）。这使得 Agent 可以"记住"跨会话的上下文而不消耗当前窗口 token
+3. **Memory 注入**：每轮对话开头，已保存的 persistent memory（user profile + 环境 facts + 经验笔记）自动注入 system prompt——与压缩不同，这些是高信号、经过筛选的持久化信息
+4. **60 秒超时清理**：当工具调用超时或对话暂停超时，自动触发上下文清理以释放被闲置消耗的 token
+
+**MemGPT/Letta 的虚拟内存方法**：
+
+MemGPT（UC Berkeley，后更名为 Letta）引入了类似操作系统的虚拟内存概念：Agent 拥有一个"主上下文窗口"（类比 RAM）和"外部存储"（类比 Disk）。Agent 通过学习到的策略自主决定何时将信息从主上下文"换出"到外部存储（类似 page out），以及何时将需要的信息从外部存储"换入"到主上下文（类似 page in）。这种设计让 Agent 理论上可以处理无限长的对话——代价是每次换页时的决策延迟。
+
+**Token 预算管理实战**：
+
+一个 Agent 的单轮 LLM 调用需要为以下内容预留 token：
+
+```
+总预算 (如 200K tokens)
+├── System Prompt     (~2-10K)  固定开销，工具描述是最大变量
+├── Tools Schema      (~2-5K)   工具越多，schema 越占空间
+├── Conversation      (动态)    对话历史 + 工具调用结果
+├── Injected Memory   (~1-3K)   持久化记忆注入
+└── Output Reserve    (~4-16K)  模型推理输出空间
+```
+
+关键设计决策：
+- **工具 Schema 瘦身**：Hermes 的 toolsets 机制按需注册工具（而非全局加载），大幅减少 token 开销。例如 cronjob 工具集仅在需要调度任务时才注册
+- **工具结果截断**：工具返回的超大结果（如 `read_file` 返回 500 行代码）在注入上下文前会被截断——保留头尾，丢弃中间——防止一次工具调用耗尽全部预算
+- **System Prompt 缓存**：Anthropic/OpenAI 提供 prompt caching——固定前缀（system prompt + 前几轮对话）可被缓存，后续轮次仅发送增量，显著降低 token 消耗和延迟
+
+### 10.9.2 工具调用编排与权限系统
+
+Agent 的本质是 LLM + 工具循环。工具调用的编排质量直接影响 Agent 的可靠性和效率。
+
+**工具 Schema 设计：隐含的 Prompt 工程**
+
+工具对 LLM 的可见形式是一段 JSON Schema 描述——`name`、`description`、`parameters`。这段描述的质量决定了 LLM 选择该工具的准确率。核心原则：
+
+1. **`description` 比 `name` 更重要**——LLM 根据语义匹配选择工具，模糊的 `description` 导致工具误用
+2. **参数描述需要包含约束和示例**——`"path": "Absolute file path (e.g., /home/user/file.txt)"` 优于 `"path": "file path"`
+3. **错误模式需在 description 中预告**——"Returns error if file does not exist" 让 LLM 提前准备错误处理策略
+
+**工具选择机制**：
+
+当 Agent 面对 20+ 个工具时，LLM 的选择准确率会下降——这被称为"工具爆炸"问题。三大 Agent 的应对策略：
+
+| Agent | 工具数量 | 策略 | 实现方式 |
+|-------|:------:|------|---------|
+| **Claude Code** | ~20 预定义 | 精确限定 action space | 每个工具接口精确限定能力范围，不暴露底层灵活性 |
+| **Hermes** | 30+（按需） | **Toolsets 分组** | 工具按功能分组成 toolsets（file/terminal/web/browser/delegation 等），按平台/场景选择性启用 |
+| **OpenClaw** | 可变 | 装饰器注册 + 分组 | 工具通过装饰器注册，运行时按任务类型加载不同工具子集 |
+
+Hermes 的 toolsets 机制是最精细的：工具在 `toolsets.py` 中定义为 `TOOLSETS` 字典，`_HERMES_CORE_TOOLS` 是大多数平台的默认工具集。用户可以按平台禁用工具集（如 Telegram 上禁用 terminal），并可按任务类型启用专用工具集（如 kanban 工具仅在多 agent 看板场景中加载）。
+
+**并行工具调用**
+
+当 Agent 需要同时获取多个独立信息时（如读取三个文件），并行执行可以大幅降低延迟。实现机制：
+
+1. LLM 返回多个 `tool_calls` → Agent 分析依赖关系：
+   - **无依赖** → 并行执行（同批次 dispatch）
+   - **有依赖**（工具 B 需要工具 A 的输出）→ 串行执行
+2. 依赖分析在 Agent harness 层完成，不需要 LLM 参与——LLM 只需声明需要哪些工具，harness 负责调度
+
+Hermes 的 `delegate_task` 工具支持 `tasks` 数组模式——一次派发最多 3 个并行子任务（`delegation.max_concurrent_children`），每个子任务在独立上下文中运行。
+
+**权限系统设计**
+
+Agent 可以执行危险操作（删文件、改生产配置、发消息），权限系统是安全的基础：
+
+| Agent | 权限模型 | 实现方式 |
+|-------|---------|---------|
+| **Claude Code** | 白名单 + 逐次确认 | 每次工具调用弹确认框，高风险操作（`rm -rf`、`git push --force`）需要二次确认门 |
+| **Hermes** | 三级：manual/smart/off | `approvals.mode: manual`（默认，每次都确认）→ `smart`（辅助 LLM 评估风险，低风险自动批准）→ `off`（YOLO 模式） |
+| **OpenClaw** | 信任模型 | 默认信任，依赖用户启动时确认；无运行时逐次确认机制 |
+
+Hermes 的安全设计特别值得注意：
+- **环境变量隔离**：MCP Stdio 子进程不继承 shell 环境变量——仅传递安全基线（`PATH`、`HOME` 等），防止 token/credential 意外泄露给第三方 MCP server
+- **Secret 脱敏**：工具输出在注入上下文前扫描 credential 模式（`ghp_...`、`sk-...`、`token=` 等），自动替换为 `[REDACTED]`
+- **PII 脱敏**：`privacy.redact_pii` 可选开关，Gateway 模式下 hash 用户 ID、去除电话号码
+
+**错误恢复模式**
+
+Agent 的工具调用可能因多种原因失败：超时、权限不足、参数格式错误、环境不可用。恢复策略是 Agent 可靠性的核心：
+
+| 失败类型 | 恢复策略 | 实现 |
+|---------|---------|------|
+| **工具超时** | 重试 + 降低复杂度 | 第一次超时 → 重试（更简单的参数）；第二次超时 → 换替代工具 |
+| **工具返回错误** | LLM 解读错误并调整 | 工具返回 `{"error": "file not found: /tmp/x"}` → LLM 分析错误 → 选择 `search_files` 找文件 → 重试 |
+| **Agent 卡死** | 安全阀中断 | 连续 N 次相同工具调用失败 → 触发 stuck detection → 重置 Agent loop |
+| **不可恢复** | 优雅降级 | 跳过该步骤，尝试用剩余能力完成任务 |
+
+Claude Code 在错误恢复上的投入最多——有专门的 `Error Recovery` 层（执行层），自动检测失败模式并回退重试。Hermes 依赖 LLM 自身的错误解读能力 + 工具调用循环中的重试逻辑。
+
+### 10.9.3 多 Agent 协作实现内幕
+
+从单一 Agent 到多 Agent 协作，核心挑战不是"让更多 Agent 一起工作"，而是以下几个工程问题。
+
+**通信拓扑与消息路由**
+
+多 Agent 系统的通信拓扑决定了系统的可扩展性和容错能力：
+
+```
+┌──────────────────────────────────────────────────────┐
+│  A. 层级式 (Orchestrator → Workers)                  │
+│  ┌────────┐                                          │
+│  │Orchstr.│──→ Worker1, Worker2, Worker3             │
+│  └────────┘    单向委派 + 结果收集                    │
+│  代表：Claude Code idle sub-agents、Hermes delegate  │
+├──────────────────────────────────────────────────────┤
+│  B. 对等式 (Peer-to-Peer)                            │
+│  Agent1 ⇄ Agent2 ⇄ Agent3                           │
+│  每个 Agent 独立通信，无中心节点                       │
+│  代表：MetaGPT（角色间直接对话）                        │
+├──────────────────────────────────────────────────────┤
+│  C. 黑板式 (Blackboard)                              │
+│  ┌──────────────────────┐                            │
+│  │    Shared State DB   │                            │
+│  └────┬─────┬─────┬─────┘                            │
+│      A1    A2    A3                                  │
+│  Agent 读写共享状态，不直接通信                         │
+│  代表：Hermes Kanban (SQLite 黑板)                    │
+└──────────────────────────────────────────────────────┘
+```
+
+**Hermes Kanban 系统——持久化多 Agent 协作**
+
+Hermes 内置了一个完整的持久化多 Agent 协作系统（Kanban）：
+
+- **持久化黑板**：基于 SQLite 的共享任务看板，非易失存储，进程崩溃后状态不丢失
+- **Dispatcher（调度器）**：运行在 Gateway 内的调度进程，负责回收过期声明、提升就绪任务、原子分配任务给 worker profile
+- **Worker 隔离**：每个 worker 是一个独立的 Hermes profile，拥有自己的配置、技能、记忆。Worker 通过 `HERMES_KANBAN_TASK` 环境变量接收任务上下文，使用受限的 `kanban_*` 工具集
+- **故障处理**：任务超时后自动回收（claim 过期），达到 `failure_limit`（默认 2 次）后自动阻塞任务
+- **Tenant 隔离**：Board 是硬边界，Tenant 是 Board 内的软命名空间
+
+**Hermes delegate_task——轻量级子代理**
+
+与 Kanban（持久化、跨进程）不同，`delegate_task` 是进程内的轻量级委托：
+
+- **上下文隔离**：子代理运行在独立的对话上下文中，不继承父代理的对话历史——只接收 `goal` + `context` 参数
+- **并行批处理**：`tasks` 数组模式可同时派发多个子任务（上限 `delegation.max_concurrent_children`，默认 3）
+- **角色限制**：`leaf`（默认，不可再委托）vs `orchestrator`（可再委托，受 `max_spawn_depth` 限制）
+- **非持久化**：子代理结果在父代理进程结束后丢失——适合快速并行子任务，不适合长时间自主任务
+
+**Claude Code 子代理——后台持续优化**
+
+Claude Code 的子代理机制与 Hermes 不同：
+- 子代理在 Agent **空闲时自动触发**——不需要用户显式派发
+- 用途是"维护"而非"执行任务"——自动读取文件、更新文档、补充缺失信息
+- 子代理的工作方式是对 agent loop 的递归调用，共享同一套工具系统
+
+**多 Agent 系统的实际挑战**
+
+| 挑战 | 表现 | 缓解方案 |
+|------|------|---------|
+| **通信成本** | Agent 间对话随数量 O(n²) 增长，token 消耗激增 | 结构化消息（JSON）、摘要传递、层级拓扑减少直连 |
+| **上下文污染** | 一个 Agent 的噪声和错误传递给其他 Agent，级联放大 | 消息过滤、置信度标注、独立上下文 + 显式信息传递 |
+| **共识分歧** | 多个 Agent 对同一问题给出冲突答案 | 投票、辩论（Agent 间互审）、仲裁（上层 Agent 裁决） |
+| **资源竞争** | 多个 Agent 同时修改同一文件/资源 | 文件锁、Git worktree 隔离（`hermes -w`）、看板任务分配 |
+| **观测性** | 多 Agent 系统的调试远难於单 Agent——需追踪消息流、状态变更、故障源 | 结构化日志、trace ID 贯穿、Kanban 的 runs/log 审计 |
+
+### 10.9.4 三大 Agent 技术实现深度对比
+
+下表将 Claude Code、Hermes Agent、OpenClaw 三者的核心技术维度并排比较——聚焦"under the hood"而非产品功能：
+
+| 技术维度 | Claude Code | Hermes Agent | OpenClaw |
+|---------|-------------|-------------|----------|
+| **Agent Loop** | 五层 harness，固定架构 | 单层 while，极简设计 | 模块化可替换（Planner/Executor/Memory） |
+| **上下文管理** | 三層记忆 + 自适应窗口 + idle 自更新 | 压缩触发（50% 阈值，20% 目标比）+ FTS5 会话搜索 + Memory 注入 | 可插拔 memory 后端（文件/向量库），静态窗口 |
+| **Token 预算** | 弹确认消耗 token，需人工授权 | toolsets 按需注册（30+ 工具集可选），最小化 schema 开销 | 装饰器注册，工具分组 |
+| **工具编排** | ~20 预定义工具，精确 action space | toolsets 分组 + 并行执行 + MCP 原生支持 | 装饰器注册 + 并行/串行调度 |
+| **权限模型** | 白名单 + 逐次确认 + 二次确认门 | manual/smart/off 三级 + 环境变量隔离 + secret/PII 脱敏 | 信任模型，无运行时确认 |
+| **错误恢复** | 专用恢复层：检测失败 → 自动回退重试 | LLM 错误解读 + 工具循环重试 + 超时回退 | 基本重试逻辑 |
+| **子代理** | 后台 idle 子代理（自动维护文档） | delegate_task（leaf/orchestrator）+ Kanban（持久化多 Agent） | 模块化委托 |
+| **记忆系统** | Inline → memory.md 指针 → 文件持久化 | Memory 工具（持久化注入）+ FTS5 全文搜索 + 可插拔后端 | 文件存储 + 可插拔后端 |
+| **跨会话学习** | 项目级 context 适应（CLAUDE.md 等） | ⭐ 自动 skill 创建/优化 + curator 生命周期管理 | 无自动学习 |
+| **MCP 集成** | 原生深度集成（所有工具基于 MCP 架构） | 原生 MCP client（stdio/HTTP 双 transport，断线重连，安全隔离） | 兼容 MCP |
+| **安全模型** | 五层安全 harness + 每次确认 | 环境隔离 + 脱敏 + 提示注入扫描（context files） | 基本 |
+
+**选型指南**：
+
+| 场景 | 推荐 | 理由 |
+|------|------|------|
+| 需要最高安全性和可靠性 | Claude Code | 安全 harness 最成熟，错误恢复最完善 |
+| 需要跨会话持续进化 | Hermes Agent | 唯一具备 Learning Loop + 自动 skill 创建的系统 |
+| 需要多平台部署 | Hermes Agent | 原生支持 20+ 通讯平台，单 agent 核心多表面 |
+| 研究/实验 Agent 架构 | OpenClaw | 模块化设计允许独立测试不同组件组合 |
+| 企业多 Agent 工作流 | Hermes Agent | Kanban + delegate_task + cronjob 提供完整协作基础设施 |
+| 大厂第一方工具链整合 | Claude Code | Anthropic 模型原生优化 + MCP 生态最深 |
+
+---
+
 ## 参考来源
 
 - [Dive into Claude Code: The Design Space of Today's and Future AI Agent Systems](https://arxiv.org/abs/2604.14228) — VILA-Lab, 2026. [Used for: §10.2]
@@ -644,3 +956,5 @@ A2A 的核心设计：
 - [Agentless: Demystifying LLM-based Software Engineering Agents](https://arxiv.org/abs/2407.01489) — UIUC/CMU, 2024.07. [Used for: §10.7.8]
 - [SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering](https://arxiv.org/abs/2405.15793) — Princeton, 2024.05. [Used for: §10.8.1]
 - [A2A Protocol Specification](https://developers.googleblog.com/en/a2a-a-new-era-of-agent-interoperability/) — Google, 2025.04. [Used for: §10.8.9]
+- [MemGPT: Towards LLMs as Operating Systems](https://arxiv.org/abs/2310.08560) — UC Berkeley, 2023-2025. [Used for: §10.9.1]
+- [Hermes Agent Native MCP Client Reference](https://hermes-agent.nousresearch.com/docs/) — Nous Research. [Used for: §10.4.3, §10.9]
