@@ -305,43 +305,199 @@ ALiBi 的优势是**外推能力极强**—在短序列上训练的模型可直�
 
 ## 2.4 前馈网络与激活函数
 
-### 2.4.1 标准 FFN
+前馈网络（Feed-Forward Network, FFN）是 Transformer 中 Attention 模块之外的另一核心计算组件。激活函数作为 FFN 的"非线性灵魂"，其选择深刻影响模型容量、训练稳定性与推理效率。
 
-原始 Transformer 使用两层全连接 + ReLU 激活：
+### 2.4.1 FFN 在 Transformer 中的角色
 
-$$\text{FFN}(x) = W_2 \cdot \text{ReLU}(W_1 x + b_1) + b_2$$
+Attention 负责在 token **之间**交换信息（跨序列维度的混合），FFN 则负责在每个 token **内部**进行特征变换（沿隐藏维度的处理）。两个模块交替协作：
 
-其中输入维度 $d$，中间隐藏维度 $d_{\text{ff}}$ 通常为 $4d$。
+| 模块 | 操作维度 | 信息范围 | 计算模式 |
+|------|---------|---------|---------|
+| Attention | 序列维度 $(n \times d)$ | Token 间交互 | 加权求和（线性组合） |
+| FFN | 隐藏维度 $(d \to d_{\text{ff}} \to d)$ | 单 token 内变换 | 非线性映射（升维 + 激活 + 降维） |
 
-### 2.4.2 Gated FFN 与 SwiGLU
+FFN 的两步操作可以理解为：
 
-现代 LLM（如 LLaMA、Qwen、DeepSeek、PaLM）全面采用 **Gated FFN** 结构：
+1. **升维投影** $(d \to d_{\text{ff}})$：将 token 的表征映射到更高维空间，使不同特征模式更容易被分离
+2. **非线性激活**：引入非线性决策边界（见 §2.4.2）
+3. **降维投影** $(d_{\text{ff}} \to d)$：将处理后信息压缩回原始维度，通过残差连接与 Attention 输出融合
+
+这一模式与**核方法**（kernel method）有深层联系——升维-滤波-降维是隐式的高维特征映射。
+
+### 2.4.2 激活函数的作用与数学意义
+
+#### 为什么需要非线性？
+
+如果去除激活函数，两层线性变换可以合并为一层：
+
+$$W_2 \cdot (W_1 x + b_1) + b_2 = (W_2 W_1) x + (W_2 b_1 + b_2)$$
+
+即**任意深度的线性网络等价于单层线性变换**——深度毫无意义。激活函数引入非线性，使多层网络可以逼近任意复杂函数（Universal Approximation Theorem）。
+
+#### 激活函数的本质作用
+
+在 LLM 的 FFN 中，激活函数承担以下具体角色：
+
+**① 特征选择（Feature Gating）**
+将升维后的特征向量中"有用"的部分保留，"无用"的部分抑制。ReLU 的硬门控（正保留，负归零）和 Swish 的软门控（负值小幅通过）都是特征选择的实现。
+
+**② 引入稀疏性（Sparsity）**
+ReLU 在正半轴恒等输出、负半轴输出零，天然产生稀疏激活——每次前向传播只有约 50% 的神经元被激活。稀疏性在 MoE 模型中进一步放大，成为控制计算量的关键机制。
+
+**③ 控制梯度流动（Gradient Flow）**
+激活函数的导数决定了反向传播时梯度的行为。理想激活函数应在有效输入区间保持导数为 1 附近，避免梯度爆炸或消失。
+
+> **工程直觉**：激活函数的选择本质上是在"信息保留"和"非线性引入"之间做权衡。ReLU 丢失了负半轴全部信息但梯度简单；GELU 平滑地保留部分负值信息但计算略贵；SwiGLU 用参数化门控进一步精细控制信息流。
+
+### 2.4.3 标准 FFN 与 ReLU
+
+原始 Transformer（Vaswani et al., 2017）使用 **ReLU（Rectified Linear Unit）**：
+
+$$\text{ReLU}(x) = \max(0, x)$$
+
+标准两层 FFN：
+
+$$\text{FFN}_{\text{ReLU}}(x) = W_2 \cdot \text{ReLU}(W_1 x + b_1) + b_2$$
+
+**优点**：
+- **计算最简**：只需一次比较运算，无需指数/三角函数
+- **梯度稳定**：导数为 0（$x \lt 0$）或 1（$x \gt 0$），正半轴梯度不衰减
+- **天然稀疏**：负半轴全零输出，激活稀疏度约 50%，间接带有正则化效果
+
+**关键缺陷**：
+- **Dying ReLU**：如果更新使某个神经元对所有输入都输出负值，其梯度永久为零，神经元"死亡"不再学习。这对大模型是大问题——深层 Transfomer 训练中 ReLU 神经元的死亡率可达 10-40%
+- **非零均值输出**：ReLU 输出均值为正，导致后续层输入偏移，增加归一化压力
+- **无负信息传递**：负值信息完全丢弃，对需要精细区分负相关性特征的任务可能不利
+
+GPT-1/2 和早期 LLaMA 使用 ReLU，后续模型普遍迁移到 GELU 或 SwiGLU。
+
+### 2.4.4 GELU（Gaussian Error Linear Unit）
+
+GELU（Hendrycks & Gimpel, 2016）是 ReLU 的**平滑概率版本**，被 BERT、GPT-3 等广泛采用。
+
+**定义**：
+
+$$\text{GELU}(x) = x \cdot \Phi(x)$$
+
+其中 $\Phi(x)$ 是标准正态分布的累积分布函数（CDF）。直观理解：GELU 按照输入值**大于零的概率**对输入进行缩放——值越大概率越接近 1（保留），值越小概率越接近 0（抑制）。
+
+**实用近似**（避免昂贵的 $\Phi$ 计算）：
+
+$$\text{GELU}(x) \approx 0.5x \left(1 + \tanh\left(\sqrt{2/\pi}\,(x + 0.044715 x^3)\right)\right)$$
+
+**与 ReLU 的对比**：
+
+| 性质 | ReLU | GELU |
+|------|------|------|
+| 原点处 | 不可导（拐点） | **光滑可导** |
+| 负半轴 | 完全截断 | **保留部分负值**（概率衰减） |
+| 梯度 | 0 或 1（阶梯） | **连续渐变** |
+| 稀疏性 | ~50% 硬零 | ~50% 近似零（软稀疏） |
+| 计算开销 | $O(1)$ 比较 | $O(1)$ 含 $\tanh$ |
+
+**为什么 GELU 优于 ReLU**：平滑性使梯度流更稳定，负半轴的软保留让模型可以学习"某特征不出现"的负信息。在大模型训练中这有利于深层梯度传播。
+
+（参考：Hendrycks & Gimpel, 2016, "Gaussian Error Linear Units (GELUs)" [1606.08415]）
+
+### 2.4.5 Swish / SiLU
+
+Swish（Ramachandran et al., 2017）是 Google 通过**自动搜索**发现的激活函数：
+
+$$\text{Swish}(x) = x \cdot \sigma(\beta x)$$
+
+其中 $\sigma$ 为 sigmoid 函数 $\sigma(z) = 1 / (1 + e^{-z})$。当 $\beta=1$ 时称为 **SiLU（Sigmoid Linear Unit）**，是实践中使用的形式：
+
+$$\text{SiLU}(x) = \frac{x}{1 + e^{-x}}$$
+
+**关键数学性质**：
+
+- **非单调性**：在 $x \approx -1.28$ 处有极小负值，然后上升。这意味着 Swish 可以在一定负值范围内保留信息，但在较大负值时**反转符号**——这类似于"微调"门控
+- **自门控（Self-Gating）**：不需要额外参数即可实现对输入的自适应缩放，$\sigma(x)$ 作为软门控
+- **平滑且处处可导**：利于 SGD 优化和深层网络训练
+- **非零均值但近似零**：输出均值略为正，比 ReLU 更平衡
+
+**为什么 Swish 有效**（来自 Swish 论文的实验结论）：
+- 较深网络（40+ 层）中 Swish 的梯度保持优于 ReLU 和 GELU
+- 自门控机制允许网络动态调整非线性强度
+- 负值区域的极小值充当"负反馈"机制——对强负信号产生小幅反向响应
+
+（参考：Ramachandran et al., 2017, "Searching for Activation Functions" [1710.05941]）
+
+### 2.4.6 Gated FFN 与 SwiGLU
+
+现代 LLM 全面采用 **Gated FFN** 结构，将**门控机制**与激活函数组合：
 
 $$
 \text{FFN}_{\text{gate}}(x) = W_2 \cdot (\sigma(W_{\text{gate}} x) \odot W_1 x)
 $$
 
-其中 $\sigma$ 为激活函数，$\odot$ 为 element-wise 乘法。
+其中 $\sigma$ 为激活函数，$\odot$ 为 element-wise 乘法。相比标准 FFN，Gated FFN 增加了一个独立的权重矩阵 $W_{\text{gate}}$ 作为**门控分支**。
 
-**SwiGLU**（LLaMA 系列使用，Noam Shazeer 提出）是 gated FFN 的一种特例，使用 Swish 激活：
+**门控分支的数学意义**：$W_{\text{gate}} x$ 学习对 $W_1 x$ 的每个维度的"重要性权重"，激活函数 $\sigma$ 将其映射到合适的门控范围（如 $[0,1]$ 或 $[0, \infty)$）。这相当于把"特征计算"和"特征选择"解耦到两套独立的参数中。
+
+**SwiGLU**（Noam Shazeer, 2020）使用 Swish 作为门控激活函数：
 
 $$
-\text{SwiGLU}(x) = W_2 \cdot (\text{Swish}(W_{\text{gate}} x) \odot W_1 x)
+\text{SwiGLU}(x) = W_2 \cdot (\text{SiLU}(W_{\text{gate}} x) \odot W_1 x)
 $$
 
-其中 $\text{Swish}(x) = x \cdot \sigma(x)$，$\sigma$ 是 sigmoid 函数。
+**SwiGLU 的直觉**：$W_1 x$ 负责计算特征向量，$W_{\text{gate}} x$ 经 SiLU 软门控后决定每个特征维度保留多少。相比 ReLU 的硬截断，SiLU 的平滑门控允许信息按比例通过而非全有全无。
 
-**SwiGLU vs GELU vs ReLU**：
+**参数量与补偿策略**：
 
-| 激活函数 | 质量 | 计算开销 | 使用模型 |
-|---------|------|---------|---------|
-| ReLU | 基准 | 最低 | GPT-2/3（早期） |
-| GELU | 优于 ReLU | 中等 | BERT, GPT-3 |
-| SwiGLU | **最佳**（通常） | 最高（3个矩阵乘法） | **LLaMA, PaLM, Qwen, DeepSeek** |
+标准 FFN 有 2 个矩阵（$W_1 \in \mathbb{R}^{d \times d_{\text{ff}}}, W_2 \in \mathbb{R}^{d_{\text{ff}} \times d}$）；
+SwiGLU 有 3 个矩阵（增加 $W_{\text{gate}} \in \mathbb{R}^{d \times d_{\text{ff}}}$）。
 
-> SwiGLU 比标准 FFN 多一个权重矩阵 $W_{\text{gate}}$，参数量约增加 33%。LLaMA 通过减小中间维度来补偿（$d_{\text{ff}} \approx 2.7d$ 而非 $4d$）。
+参数量增加约 50%（3 vs 2），为维持计算量一致，模型将中间维度压缩：
 
-（参考：Chowdhery et al., 2022, "PaLM: Scaling Language Modeling with Pathways" [2204.02311]；Touvron et al., 2023, "LLaMA: Open and Efficient Foundation Language Models" [2302.13971]）
+| 配置 | 中间维度 | 参数量（相对于标准 FFN $4d$） |
+|------|---------|----------------------------|
+| 标准 FFN (ReLU) | $d_{\text{ff}} = 4d$ | 基准（2 个 $4d^2$ 矩阵） |
+| SwiGLU (typical) | $d_{\text{ff}} = 2.67d \approx \frac{8}{3}d$ | 约相同（3 个 $\frac{8}{3}d^2$ = $8d^2$） |
+| SwiGLU (LLaMA) | $d_{\text{ff}} = 2.75d$ | 约 +3% |
+
+LLaMA 系列采用 $d_{\text{ff}} = \frac{8}{3}d \approx 2.67d$，使 SwiGLU 的总参数量与 $4d$ 的标准 FFN 基本持平。
+
+### 2.4.7 激活函数选型：ReLU → GELU → SwiGLU 的演进
+
+#### 纵向对比
+
+| 激活函数 | 类型 | 数学形式 | 计算开销（FLOPs） | 梯度行为 | 典型使用者 | 质量（评测） |
+|---------|------|---------|-----------------|---------|-----------|------------|
+| **ReLU** | 硬截断 | $\max(0,x)$ | 最低（比较） | 阶梯（0/1），易 Dying | GPT-1/2 | 基准 |
+| **GELU** | 平滑概率门控 | $x\Phi(x)$ | 中等（含 tanh） | 连续渐变，无死区 | BERT, GPT-3 | +2-5% ReLU |
+| **SiLU/Swish** | 自门控平滑 | $x\sigma(x)$ | 中等（含 sigmoid） | 非单调，负向微调 | 部分实验 | 同 GELU |
+| **SwiGLU** | 参数化门控 | $W_2 \cdot (\text{SiLU}(W_g x) \odot W_1 x)$ | 最高（3 个矩阵乘） | 门控+激活联合梯度 | **LLaMA, Qwen, DeepSeek, PaLM** | +3-8% GELU |
+
+> SwiGLU 的"最佳"地位在 PaLM 论文（Chowdhery et al., 2022）的实验中被系统验证：在相同参数量下 SwiGLU 比 ReLU 和 GELU 持续取得更低困惑度。这一结果奠定了 SwiGLU 作为现代 LLM 标准配置的地位。
+
+#### 为什么会这样演进？
+
+```
+ReLU (2017)
+  │ 缺陷：Dying ReLU + 无负信息 → 深层网络不稳定
+  ▼
+GELU (2016/2019)
+  │ 改进：平滑 + 负值保留 → 更稳定的梯度流
+  ▼
+SwiGLU (2020/2022)
+  │ 改进：参数化门控 → 特征计算与特征选择解耦
+  ▼
+SwiGLU + GQA + RMSNorm + Pre-Norm = 现代 LLM 标准架构 (2023-)
+```
+
+这条演进路径的核心驱动力是：**模型越深、参数量越大，对梯度稳定性和信息精细度的要求越高**。ReLU 在浅层网络（12 层）上足够，但扩展到 80 层时就成为瓶颈。
+
+#### 工程选择的实用准则
+
+| 场景 | 推荐的激活函数 | 理由 |
+|------|--------------|------|
+| 从零训练大模型（1B+） | **SwiGLU** | 质量最优，已经是行业标准 |
+| 小模型快速验证（<100M） | ReLU 或 GELU | 计算更轻，参数量少 |  
+| 微调已有模型 | **保持原架构** | 改变激活函数需要重新预训练 |
+| 低延迟推理（移动端） | ReLU | 可在特定硬件上融合计算优化 |
+
+（参考：Chowdhery et al., 2022, "PaLM: Scaling Language Modeling with Pathways" [2204.02311]；Touvron et al., 2023, "LLaMA: Open and Efficient Foundation Language Models" [2302.13971]；Shazeer, 2020, "GLU Variants Improve Transformer" [2002.05202]）
 
 ---
 
@@ -534,8 +690,11 @@ MoE 与 2.2.5 节介绍的 CSA/HCA 混合注意力协同工作，使 V4-Pro 达�
 - [FlashAttention-2: Faster Attention with Better Parallelism and Work Partitioning](https://arxiv.org/abs/2307.08691) — Dao, 2023. [Used for: §2.2.6]
 - [RoFormer: Enhanced Transformer with Rotary Position Embedding](https://arxiv.org/abs/2104.09864) — Su et al., 2021. [Used for: §2.3.2]
 - [Train Short, Test Long: Attention with Linear Biases Enables Input Length Extrapolation](https://arxiv.org/abs/2108.12409) — Press et al., ACL 2021. [Used for: §2.3.3]
-- [PaLM: Scaling Language Modeling with Pathways](https://arxiv.org/abs/2204.02311) — Chowdhery et al., JMLR 2022. [Used for: §2.4.2]
-- [LLaMA: Open and Efficient Foundation Language Models](https://arxiv.org/abs/2302.13971) — Touvron et al., 2023. [Used for: §2.4.2]
+- [PaLM: Scaling Language Modeling with Pathways](https://arxiv.org/abs/2204.02311) — Chowdhery et al., JMLR 2022. [Used for: §2.4.2, §2.4.7]
+- [LLaMA: Open and Efficient Foundation Language Models](https://arxiv.org/abs/2302.13971) — Touvron et al., 2023. [Used for: §2.4.2, §2.4.7]
+- [Gaussian Error Linear Units (GELUs)](https://arxiv.org/abs/1606.08415) — Hendrycks & Gimpel, 2016. [Used for: §2.4.4]
+- [Searching for Activation Functions](https://arxiv.org/abs/1710.05941) — Ramachandran et al., 2017. [Used for: §2.4.5]
+- [GLU Variants Improve Transformer](https://arxiv.org/abs/2002.05202) — Shazeer, 2020. [Used for: §2.4.6, §2.4.7]
 - [Root Mean Square Layer Normalization](https://arxiv.org/abs/1910.07467) — Zhang & Sennrich, NeurIPS 2019. [Used for: §2.5.1]
 - [Switch Transformers: Scaling to Trillion Parameter Models with Simple and Efficient Sparsity](https://arxiv.org/abs/2101.03961) — Fedus et al., ICML 2022. [Used for: §2.6.3]
 - [DeepSeekMoE: Towards Ultimate Expert Specialization in Mixture-of-Experts Language Models](https://arxiv.org/abs/2401.06066) — DeepSeek-AI, ACL 2024. [Used for: §2.6.4]
