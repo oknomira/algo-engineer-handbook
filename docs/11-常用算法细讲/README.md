@@ -478,6 +478,270 @@ loss = F.cross_entropy(logits.float(), labels, ignore_index=-100)
 | **GRPO** | $\mathcal{L}_{\text{GRPO}} - \beta \cdot D_{\text{KL}}$ | 组内 Advantage + KL 惩罚，无 critic |
 | **蒸馏** | $\alpha \cdot \mathcal{L}_{\text{NTP}} + (1-\alpha) \cdot \mathcal{L}_{\text{KD}}$ | CE + KL(教师 \| 学生) |
 
+### 11.5.4 对比学习（Contrastive Learning）
+
+对比学习（Contrastive Learning）的核心思想是**拉近正样本对、推开负样本对**，在嵌入空间中学到有区分力的表示。它广泛应用于多模态对齐（CLIP）、句子嵌入（SimCSE）、Reward Model 训练以及自监督表示学习。本节系统梳理 InfoNCE 损失的数学原理、温度参数效应、与 DPO 的深层联系，以及对比学习与交叉熵的对比。
+
+#### 11.5.4.1 InfoNCE 损失：公式、推导与温度效应
+
+**InfoNCE**（Information Noise-Contrastive Estimation）由 van den Oord 等人在 CPC（Contrastive Predictive Coding, 2018）中提出，是目前使用最广泛的对比损失。
+
+**标准形式**：给定一个 query $q$、一个正样本 $k_+$ 和 $N-1$ 个负样本 $\\{k_i^-\\}_{i=1}^{N-1}$，InfoNCE 损失为：
+
+$$
+\mathcal{L}_{\text{InfoNCE}} = -\log \frac{\exp(\text{sim}(q, k_+) / \tau)}{\exp(\text{sim}(q, k_+) / \tau) + \sum_{i=1}^{N-1} \exp(\text{sim}(q, k_i^-) / \tau)}
+$$
+
+其中 $\text{sim}(\cdot, \cdot)$ 是相似度函数（通常为余弦相似度 $\frac{q \cdot k}{\|q\|\|k\|}$），$\tau$ 是温度超参数。
+
+**信息论推导**：InfoNCE 是互信息（Mutual Information）的一个变分下界。CPC 论文证明：
+
+$$
+I(x; c) \ge \log N - \mathcal{L}_{\text{InfoNCE}}
+$$
+
+其中 $I(x; c)$ 是上下文 $c$ 与未来观测 $x$ 的互信息。因此**最小化 InfoNCE 等价于最大化互信息的下界**——强制编码器捕捉正样本对之间的共享信息。
+
+**PyTorch 实现**（经典 InfoNCE，batch 内负采样）：
+
+```python
+import torch
+import torch.nn.functional as F
+
+def info_nce_loss(features, temperature=0.07):
+    """
+    features: (2*B, D) — 前 B 个是 query，后 B 个是 key（同一 batch 的两种增广）
+    返回: InfoNCE 损失
+    """
+    B = features.shape[0] // 2
+    # 归一化到单位超球面
+    features = F.normalize(features, dim=-1)
+    
+    # 相似度矩阵 (2B, 2B)
+    sim = features @ features.T / temperature
+    
+    # 正样本：对 i 和 i+B 互相为正对
+    labels = torch.arange(B, device=features.device)
+    labels = torch.cat([labels + B, labels])  # (2B,)
+    
+    # 构造 mask：自己不能和自己配对
+    mask = torch.eye(2*B, device=features.device, dtype=torch.bool)
+    sim = sim.masked_fill(mask, float('-inf'))
+    
+    loss = F.cross_entropy(sim, labels)
+    return loss
+```
+
+**温度参数 $\tau$ 的数学效应**：
+
+温度 $\tau$ 是 InfoNCE 中最关键的工程参数。将相似度矩阵除以 $\tau$ 后送入 softmax，相当于控制 softmax 分布的"尖锐度"：
+
+- **$\tau \to 0$（低温）**：softmax 趋于 argmax，梯度集中在最近的几个负样本（hard negatives），训练信号强但噪声大，**容易导致训练崩溃**——模型将所有样本推向同一点（uniformity 丧失）
+- **$\tau \to \infty$（高温）**：softmax 趋于均匀分布，所有负样本权重相近，梯度平坦——**学不到有用的表示**
+- **经验最优**：$\tau \in [0.05, 0.1]$ 通常最佳（CLIP 用 $\tau=0.07$，SimCSE 用 $\tau=0.05$）
+
+**为什么需要温度**？Wang & Isola（ICML 2020）从"Alignment and Uniformity"的角度给出了理论解释：对比损失的渐近行为可分解为两项：
+
+1. **Alignment**（对齐）：正样本对的嵌入距离——与 $\tau$ 无关
+2. **Uniformity**（均匀性）：所有样本在超球面上的分布均匀程度——$\tau$ 越大，均匀性惩罚越弱
+
+合适的 $\tau$ 平衡了两者：$\tau$ 太小 → uniformity 惩罚过强 → 梯度爆炸；$\tau$ 太大 → alignment 主导 → 所有样本坍缩到一点。
+
+**CLIP 的对称 InfoNCE**：CLIP（Radford et al., 2021）使用对称版本——同时计算 image→text 和 text→image 两个方向的 InfoNCE，取平均：
+
+$$
+\mathcal{L}_{\text{CLIP}} = \frac{1}{2}\left(\mathcal{L}_{\text{I→T}} + \mathcal{L}_{\text{T→I}}\right)
+$$
+
+在一个 batch 的 $B$ 个 (image, text) 对中，对角元素为正对（$B$ 个），其余 $B(B-1)$ 个为负对——**batch 内的其他样本自动成为负样本**。
+
+#### 11.5.4.2 对比学习在 Reward Model 训练中的应用
+
+RLHF 的标准流程中，Reward Model（RM）是从人类偏好数据训练的。给定 prompt $x$ 和一对 response $(y_w, y_l)$（其中 $y_w \succ y_l$ 表示 $y_w$ 更受偏好），RM 的训练目标基于 **Bradley-Terry（BT）偏好模型**：
+
+$$
+P(y_w \succ y_l \mid x) = \frac{\exp(r_\phi(x, y_w))}{\exp(r_\phi(x, y_w)) + \exp(r_\phi(x, y_l))} = \sigma(r_\phi(x, y_w) - r_\phi(x, y_l))
+$$
+
+其中 $r_\phi$ 是标量输出的 reward 函数，$\sigma$ 是 sigmoid。
+
+**RM 的损失函数——交叉熵形式的对比损失**：
+
+$$
+\mathcal{L}_{\text{RM}} = -\mathbb{E}_{(x, y_w, y_l) \sim \mathcal{D}}\left[\log \sigma(r_\phi(x, y_w) - r_\phi(x, y_l))\right]
+$$
+
+这本质上是**二分类交叉熵**，但在表示层面，它诱导了一个对比结构：
+
+- 正对：$(x, y_w)$ → 高 reward
+- 负对：$(x, y_l)$ → 低 reward
+- 模型必须学会区分正/负 response 在 reward 空间的距离
+
+**为什么这是对比学习**？将 $r_\phi(x, y)$ 看作网络输出的标量，BT 模型等价于在 reward 空间中最大化正负样本的 margin。与 InfoNCE 的区别在于：
+
+| 维度 | InfoNCE | RM 损失（BT 模型） |
+|:----|:--------|:-----------------|
+| 正样本数 | 1 个 query 对应 1 个正样本 | 1 个 prompt 对应 1 个 chosen |
+| 负样本数 | $N-1$ 个（batch 内） | 1 个 rejected（标准实现） |
+| 损失形式 | softmax 交叉熵（多分类） | sigmoid 交叉熵（二分类） |
+| 排序粒度 | 区分单个正样本 vs $N-1$ 个负 | 区分 chosen vs rejected |
+| 梯度信号 | 所有负样本贡献梯度 | 仅一对 preference 贡献梯度 |
+
+**LLaMA 2 的 RM 实现采用了 margin 增强**：在对比损失中加入 margin $m$：
+
+$$
+\mathcal{L}_{\text{RM-margin}} = -\log \sigma(r_\phi(x, y_w) - r_\phi(x, y_l) - m)
+$$
+
+其中 $m$（如 0.1）要求 chosen 的 reward 至少比 rejected 高 $m$ 才会得到低损失。这等价于在对比学习中引入了"hard negative mining"——rejected 必须被显著推开。
+
+**多轮偏好对比（Multi-turn Preference RM）**：在实际工程中，为提升 RM 的 ranking 质量，每条 prompt 常采样 $K$ 个 response（$K=4$ 或 $K=7$ 常见），构造 $\binom{K}{2}$ 个偏好对。此时 RM 损失变为：
+
+$$
+\mathcal{L}_{\text{RM-K}} = -\frac{1}{\binom{K}{2}} \sum_{i \lt j} \log \sigma(r_\phi(x, y_{(i)}) - r_\phi(x, y_{(j)}))
+$$
+
+其中 $(i) \lt (j)$ 表示 $y_{(i)}$ 的 rank 高于 $y_{(j)}$。这本质上是一种 **listwise 的对比排序损失**，类似于 LambdaRank 的思想。
+
+#### 11.5.4.3 对比损失与 KL 散度 / DPO 的关系
+
+DPO（Rafailov et al., NeurIPS 2023）的核心洞察是：**Bradley-Terry 偏好模型下的最优策略与 reward 函数之间存在闭式映射**：
+
+$$
+r(x, y) = \beta \log \frac{\pi_\theta(y \mid x)}{\pi_{\text{ref}}(y \mid x)} + \beta \log Z(x)
+$$
+
+代入 BT 模型后，$Z(x)$ 项在 pairwise 比较中抵消，得到 DPO 损失：
+
+$$
+\mathcal{L}_{\text{DPO}} = -\mathbb{E}_{(x, y_w, y_l)}\left[\log \sigma\left(\beta \log \frac{\pi_\theta(y_w \mid x)}{\pi_{\text{ref}}(y_w \mid x)} - \beta \log \frac{\pi_\theta(y_l \mid x)}{\pi_{\text{ref}}(y_l \mid x)}\right)\right]
+$$
+
+**DPO 与对比损失的联系**：DPO 的 Implicit Reward $r_\theta(x, y) = \beta \log \frac{\pi_\theta(y \mid x)}{\pi_{\text{ref}}(y \mid x)}$ 将 policy 的 log-ratio 作为对比信号——chosen 的 relative log-prob 应高于 rejected。DPO 损失本质上是在 **(policy 对参考策略的 log-ratio) 空间中的对比学习**。
+
+**与 InfoNCE 的数学类比**：
+
+- InfoNCE：$\mathcal{L} = -\log \frac{\exp(s(q, k_+)/\tau)}{\sum_j \exp(s(q, k_j)/\tau)}$
+- DPO：$\mathcal{L} = -\log \sigma(\beta \Delta)$，其中 $\Delta = \log\frac{\pi_\theta(y_w|x)}{\pi_{\text{ref}}(y_w|x)} - \log\frac{\pi_\theta(y_l|x)}{\pi_{\text{ref}}(y_l|x)}$
+
+当负样本数 $N \to \infty$ 时，InfoNCE 中的 softmax 分母会"饱和"——大部分负样本的 $\exp$ 值趋于零，只有少数 hard negatives 贡献梯度，此时 InfoNCE 在形式上退化为类似 DPO 的 pairwise 对比。
+
+**KL 散度的角色**：在 DPO 的推导中，Reverse KL 自然出现：
+
+- DPO 的最优解等价于在 KL 约束下最大化 reward 的策略
+- KL 惩罚 $D_{\text{KL}}(\pi_\theta \| \pi_{\text{ref}})$ 阻止 policy 偏离参考模型太远
+- 这在对比学习的语言中就是"正则化项"——防止对比信号导致表示坍缩
+
+**对比 RM 训练 vs DPO 的统一视角**：
+
+| 方法 | 对比空间 | 正/负样本 | 温度 |
+|:----|:--------|:--------|:---:|
+| RM (BT) | reward 标量 $r_\phi(x,y)$ | chosen / rejected | 1（隐式） |
+| DPO | log-ratio $\beta \log \frac{\pi_\theta}{\pi_{\text{ref}}}$ | chosen / rejected | $\beta$（显式控制 margin） |
+| InfoNCE | 嵌入空间余弦相似度 | 正对 / batch 内负对 | $\tau \in [0.05, 0.1]$ |
+
+三者在数学上都可还原为**成对样本在特定度量空间中的排序损失**。DPO 的创新在于将对比空间从"外部 RM 的标量"转为"policy 自身的 log-ratio"——消除了独立 RM。
+
+#### 11.5.4.4 SimCSE：句子嵌入的对比学习
+
+SimCSE（Gao et al., EMNLP 2021）是句子嵌入领域的里程碑工作，以极简的对比学习框架刷新了 STS（Semantic Textual Similarity）基准。
+
+**核心方法**：
+
+**无监督 SimCSE**：同一句子经过 BERT 两次前向传播（使用不同的 Dropout mask），得到两个嵌入 $h_i$ 和 $h_i^+$。$h_i$ 和 $h_i^+$ 互为正对；batch 中其他句子的嵌入为负对。损失为：
+
+$$
+\mathcal{L}_{\text{unsup}} = -\sum_{i=1}^{B} \log \frac{\exp(\text{sim}(h_i, h_i^+) / \tau)}{\sum_{j=1}^{B} \exp(\text{sim}(h_i, h_j^+) / \tau)}
+$$
+
+- **Dropout 作为最小数据增广**：关掉 dropout 会导致表示坍缩（所有句子映射到同一向量）——证明 dropout noise 提供了足够的"语义扰动"来维持对比信号
+- **无监督 SimCSE 即达到 76.3% STS-B Spearman 相关系数**，超过之前的监督方法
+
+**有监督 SimCSE**：利用 NLI（Natural Language Inference）数据集，将 entailed pairs 作为正对、contradiction pairs 作为负对（hard negatives）：
+
+$$
+\mathcal{L}_{\text{sup}} = -\sum_{i=1}^{B} \log \frac{\exp(\text{sim}(h_i, h_i^+) / \tau)}{\exp(\text{sim}(h_i, h_i^+) / \tau) + \sum_{j=1}^{B} \exp(\text{sim}(h_i, h_j^-) / \tau)}
+$$
+
+- 同时使用 in-batch negatives + annotated hard negatives
+- 监督 SimCSE 达到 81.6% STS-B Spearman 相关系数
+
+**理论分析——Alignment and Uniformity**：
+
+SimCSE 从理论上证明，对比学习目标将预训练嵌入的各向异性（anisotropic）空间正则化为更均匀（uniform）的空间。BERT 的原始嵌入集中在狭窄的锥形区域（各向异性）——这解释了为什么直接使用 BERT 的 [CLS] 输出的 STS 效果差。SimCSE 的对比训练**将嵌入拉向均匀分布**（uniformity），同时将对齐的正对（alignment），从而显著提升语义相似度质量。
+
+**PyTorch 实现**（精简版，~20 行）：
+
+```python
+import torch
+import torch.nn.functional as F
+
+def simcse_loss(z1, z2, temperature=0.05):
+    """
+    z1, z2: (B, D) — 同一批句子经两次 dropout 的嵌入
+    """
+    z1 = F.normalize(z1, dim=-1)
+    z2 = F.normalize(z2, dim=-1)
+    
+    # 拼接：每个句子以 z1 为 query，(z1, z2) 交叉作为正对
+    z = torch.cat([z1, z2], dim=0)       # (2B, D)
+    sim = z @ z.T / temperature           # (2B, 2B)
+    
+    # 正对标签
+    B = z1.shape[0]
+    labels = torch.arange(B, device=z.device)
+    labels = torch.cat([labels + B, labels])
+    
+    # mask 掉自身
+    sim = sim.masked_fill(torch.eye(2*B, device=z.device, dtype=torch.bool), float('-inf'))
+    
+    return F.cross_entropy(sim, labels)
+
+# 使用
+h1 = bert(sentences, dropout=True)   # dropout mask 1
+h2 = bert(sentences, dropout=True)   # dropout mask 2
+loss = simcse_loss(h1, h2)
+```
+
+#### 11.5.4.5 对比学习 vs 交叉熵：表示学习视角
+
+对比学习（InfoNCE）和交叉熵（Cross-Entropy）在数学上密切相关，但在表示学习中有本质差异。
+
+**数学等价性**：当类别数等于 batch size 且每个样本是一个独立类别时，InfoNCE 退化为交叉熵：
+
+$$
+\mathcal{L}_{\text{CE}} = -\sum_{i=1}^{B} \log \frac{\exp(w_{y_i}^T h_i)}{\sum_{j=1}^{V} \exp(w_j^T h_i)}
+$$
+
+InfoNCE 将 $V$ 个固定分类器权重 $w_j$ 替换为 batch 内样本的嵌入 $h_j$——相当于**每个 batch 动态构造"分类器"**。
+
+**核心差异**：
+
+| 维度 | 交叉熵（分类） | 对比学习（InfoNCE） |
+|:----|:------------|:------------------|
+| 分类器 | 固定权重矩阵 $W \in \mathbb{R}^{V \times D}$ | 动态嵌入 $h_j$（batch 内样本） |
+| 类别数 | 固定（如 32K vocab） | 动态（batch size $B$） |
+| 优化目标 | 最大化正确类的 logit | 最大化正样本对的互信息下界 |
+| 表示空间 | 无显式几何约束 | 强制超球面均匀分布 |
+| 泛化 | 依赖固定的类别体系 | 样本级判别——更具迁移性 |
+| 计算 | $O(BV)$（当 $V$ 很大时昂贵） | $O(B^2)$（batch 内 pairwise） |
+| 梯度 | $B \times V$ 的路由 | $B \times B$ 的路由 |
+
+**为什么对比学习更适合表示学习**？
+
+1. **类别无关（class-agnostic）**：对比学习不依赖预定义的类别体系，学到的表示可以直接迁移到不同下游任务——这是预训练-微调范式的核心需求
+2. **实例判别（instance discrimination）**：每个样本自身是一个"类别"，迫使编码器捕捉细粒度语义差异——减少了"记忆类别标签"的 shortcut
+3. **各向同性（isotropy）**：对比损失天然推动嵌入在超球面上均匀分布（Wang & Isola, 2020），而交叉熵训练的表示往往各向异性——集中在空间的狭窄区域
+4. **温度敏感度**：交叉熵有温度参数（softmax temperature），但通常设为 1；对比学习中温度是关键超参，精细控制着"难负样本"的权重
+
+**何时用哪种？**
+
+- **分类 / 语言建模任务**：交叉熵是自然选择——固定词表，需要精确概率估计
+- **表示学习 / 检索 / 对齐任务**：对比学习显著优于交叉熵——CLIP（图文对齐）、SimCSE（句子嵌入）、E5/BGE（通用文本嵌入）均基于对比学习
+- **RLHF 对齐**：DPO/RM 训练实为特殊形式的对比学习——在 preference 空间中区分 chosen vs rejected
+
+**冷知识——MoCo 与 queue**：早期的对比学习方法如 MoCo（He et al., CVPR 2020）使用动量队列（momentum queue）存储大量负样本（65,536），以解决 batch size 受限的问题。现代 LLM 训练中通常 batch size 已足够大（如 CLIP 用 32K batch），不再需要 queue 机制——**大 batch 是使 InfoNCE 有效的工程前提**，因为 batch size 直接决定了负样本数量，进而影响互信息下界的紧度。
+
 ---
 
 ## 参考来源
@@ -494,3 +758,12 @@ loss = F.cross_entropy(logits.float(), labels, ignore_index=-100)
 - [SentencePiece: A simple and language independent subword tokenizer](https://arxiv.org/abs/1808.06226) — Kudo & Richardson, 2018. [§11.4.2]
 - [Subword Regularization: Improving Neural Network Translation Models](https://arxiv.org/abs/1804.10959) — Kudo, ACL 2018. [§11.4.2]
 - [DeepSeek-V4 Technical Report](https://arxiv.org/abs/2606.19348) — DeepSeek-AI, 2025. [§11.5.3]
+- [Representation Learning with Contrastive Predictive Coding](https://arxiv.org/abs/1807.03748) — van den Oord et al., 2018. **InfoNCE 损失的原始提出**，证明 InfoNCE 是互信息的下界。 [§11.5.4.1]
+- [Learning Transferable Visual Models From Natural Language Supervision (CLIP)](https://arxiv.org/abs/2103.00020) — Radford et al., ICML 2021. **对称 InfoNCE + 大规模图文对比预训练**。 [§11.5.4.1]
+- [Understanding Contrastive Representation Learning through Alignment and Uniformity on the Hypersphere](https://arxiv.org/abs/2005.10242) — Wang & Isola, ICML 2020. **对比损失的 Alignment/Uniformity 分解**，解释了温度 $\tau$ 的作用。 [§11.5.4.1, §11.5.4.4, §11.5.4.5]
+- [A Simple Framework for Contrastive Learning of Visual Representations (SimCLR)](https://arxiv.org/abs/2002.05709) — Chen et al., ICML 2020. **NT-Xent 损失 + 大 batch 对比学习**，系统研究了增广、投影头、batch size 的效应。 [§11.5.4.1]
+- [Direct Preference Optimization: Your Language Model is Secretly a Reward Model](https://arxiv.org/abs/2305.18290) — Rafailov et al., NeurIPS 2023. **DPO 损失的推导**，BT 模型下的闭式解将 RLHF 转化为对比形式的分类损失。 [§11.5.4.3]
+- [Training language models to follow instructions with human feedback (InstructGPT)](https://arxiv.org/abs/2203.02155) — Ouyang et al., NeurIPS 2022. **RLHF 标准流程**，包含 RM 的 Bradley-Terry 偏好训练。 [§11.5.4.2]
+- [SimCSE: Simple Contrastive Learning of Sentence Embeddings](https://arxiv.org/abs/2104.08821) — Gao et al., EMNLP 2021. **无监督/有监督 SimCSE**，dropout 作为最小数据增广的对比句子嵌入。 [§11.5.4.4]
+- [Momentum Contrast for Unsupervised Visual Representation Learning (MoCo)](https://arxiv.org/abs/1911.05722) — He et al., CVPR 2020. **动量队列**存储大量负样本，解决小 batch size 对比学习问题。 [§11.5.4.5]
+- [Bootstrap Your Own Latent (BYOL)](https://arxiv.org/abs/2006.07733) — Grill et al., NeurIPS 2020. **不使用负样本的自监督学习**，target network + momentum encoder 范式。 [§11.5.4.5]

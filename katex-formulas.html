@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>算法工程师知识技能手册 — 公式索引</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<style>
+body { font-family: system-ui; max-width: 960px; margin: 0 auto; padding: 2rem; background: #0d1117; color: #c9d1d9; }
+h1 { border-bottom: 2px solid #30363d; padding-bottom: 0.5rem; }
+.chapter { margin: 1.5rem 0; padding: 1rem; background: #161b22; border-radius: 6px; border: 1px solid #30363d; }
+.chapter h2 { margin: 0 0 0.5rem; color: #58a6ff; font-size: 1.1rem; }
+.formula { margin: 0.3rem 0; padding: 0.3rem 0.5rem; }
+.formula.block { background: #1c2128; border-left: 3px solid #30363d; padding-left: 0.8rem; margin: 0.5rem 0; }
+.formula.block .katex { font-size: 1.05em; }
+.ch-label { color: #8b949e; font-size: 0.75rem; margin-right: 0.5rem; }
+</style>
+</head>
+<body>
+<h1>📐 公式索引</h1>
+<p>共 539 条公式，按章节排列。最后更新：2026-07-06</p>
+<div class="chapter"><h2>数学基础</h2>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\|x\|_p = \left(\sum_{i} |x_i|^p\right)^{1/p}$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$A_{m \times n} = U_{m \times m} \Sigma_{m \times n} V_{n \times n}^T$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\frac{\partial}{\partial W} \|XW - Y\|_F^2 = 2 X^T (XW - Y)$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\frac{\partial}{\partial x} \|x\|_2^2 = 2x$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\text{Attention}(Q, K, V) = \text{softmax}\left(\frac{QK^T}{\sqrt{d_k}}\right)V$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$z \sim \mathcal{N}(\mu_\theta, \sigma_\theta^2) \quad \Rightarrow \quad z = \mu_\theta + \sigma_\theta \cdot \epsilon,\ \epsilon \sim \mathcal{N}(0, 1)$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\theta^* = \arg\max_\theta \prod_{(x_1, ..., x_N)} P(x_1, ..., x_N; \theta)$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\mathcal{L}(\theta) = -\frac{1}{N} \sum_{i=1}^N \log P(x_i | x_{\lt i})$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\text{PPL} = \exp(\mathcal{L}(\theta)) = \exp\left(-\frac{1}{N} \sum_{i=1}^N \log P(x_i | x_{\lt i})\right)$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$D_{\text{KL}}(P \| Q) = \sum_{x} P(x) \log \frac{P(x)}{Q(x)}$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\mathbb{E}_{x \sim p}[f(x)] \approx \frac{1}{N} \sum_{i=1}^N f(x_i), \quad x_i \sim p(x)$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\mathbb{E}_{x \sim p}[f(x)] = \mathbb{E}_{x \sim q}\left[ \frac{p(x)}{q(x)} f(x) \right] \approx \frac{1}{N} \sum_{i=1}^N \frac{p(x_i)}{q(x_i)} f(x_i)$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$H(X) = -\sum_{x} P(x) \log P(x)$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$H(P, Q) = -\sum_{x} P(x) \log Q(x)$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$I(X; Y) = H(X) - H(X|Y) = D_{\text{KL}}(P(X, Y) \| P(X)P(Y))$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\theta_{t+1} = \theta_t - \eta_t \left( \frac{\hat{m}_t}{\sqrt{\hat{v}_t} + \epsilon} \right) - \eta_t \lambda \theta_t$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\eta_t = \eta_{\min} + \frac{1}{2}(\eta_{\max} - \eta_{\min})\left(1 + \cos\left(\frac{t - T_w}{T - T_w} \pi\right)\right)$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\min_x f(x) \quad \text{s.t.} \quad g(x) = 0 \quad \Rightarrow \quad \mathcal{L}(x, \lambda) = f(x) + \lambda g(x)$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\max_{\pi_\theta} \mathbb{E}_{y \sim \pi_\theta}[r(x, y)] \quad \text{s.t.} \quad D_{\text{KL}}(\pi_\theta \| \pi_{\text{ref}}) \lt \delta$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\max_{\pi_\theta} \mathbb{E}_{y \sim \pi_\theta}[r(x, y)] - \beta \cdot D_{\text{KL}}(\pi_\theta \| \pi_{\text{ref}})$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\frac{\partial L}{\partial x} = \frac{\partial L}{\partial y} \cdot \frac{\partial y}{\partial x}$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\frac{\partial p_j}{\partial z_i} = p_j (\delta_{ij} - p_i)$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\frac{\partial \log p_j}{\partial z_i} = \delta_{ij} - p_i$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$f(x + \Delta x) = f(x) + f'(x) \Delta x + \frac{1}{2} f''(x) (\Delta x)^2 + O((\Delta x)^3)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\|W\|_F = \sqrt{\sum_{i,j} W_{ij}^2}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\sigma_1 \ge \sigma_2 \ge \cdots$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\tilde{A} = U_{:, :k} \Sigma_{:k, :k} V_{:, :k}^T$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\Delta W$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$B_{d \times r} A_{r \times d}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$2 \times d \times h$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$d_c \ll d$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\frac{\partial L}{\partial W} = \frac{\partial L}{\partial y} \cdot \frac{\partial y}{\partial W}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\mathbb{R}^{m \times n}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\mathbb{R}^{n}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$QK^T$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$QK^T$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$(i, j)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\sqrt{d_k}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\text{Var}(Q_i \cdot K_j) = d_k$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\sqrt{d_k}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$P(X = i) = p_i$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\mathcal{N}(\mu, \sigma^2)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$U(0, 1)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$p_\theta$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$D_{\text{KL}}(P \| Q) \neq D_{\text{KL}}(Q \| P)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$D_{\text{KL}} \ge 0$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$P = Q$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$D_{\text{KL}}(P \| Q) = H(P, Q) - H(P)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$H(P, Q)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$H(P)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\max \mathbb{E}[r] - \beta \cdot D_{\text{KL}}(\pi_\theta \| \pi_{\text{ref}})$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\mathcal{L}_{\text{DPO}}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\mathcal{L}_{\text{KD}} = D_{\text{KL}}(p_{\text{teacher}} \| p_{\text{student}})$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\frac{p(x)}{q(x)}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\pi_{\theta_{\text{old}}}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\pi_\theta$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\frac{\pi_\theta(y|x)}{\pi_{\theta_{\text{old}}}(y|x)}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$[1-\epsilon, 1+\epsilon]$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\exp(H(P, Q))$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\theta_{t+1} = \theta_t - \eta g_t$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$v_t = \gamma v_{t-1} + \eta g_t$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$m_t = \beta_1 m_{t-1} + (1-\beta_1) g_t$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$v_t = \beta_2 v_{t-1} + (1-\beta_2) g_t^2$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$-\lambda \theta_t$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\beta_1 = 0.9, \beta_2 = 0.95, \epsilon = 1e-8$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\eta_{\min}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\eta_{\max}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\beta$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$p_j = \frac{e^{z_j}}{\sum_k e^{z_k}}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\delta_{ij}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\log p_j$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\Delta W$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\approx \frac{\partial L}{\partial W} \cdot \Delta W$$</span></div>
+</div>
+<div class="chapter"><h2>大模型基础结构</h2>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\text{Attention}(Q, K, V) = \text{softmax}\left(\frac{QK^T}{\sqrt{d_k}}\right)V$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$O(n \cdot m \cdot d_k)$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\text{mask}_{ij} = \begin{cases} 0 &amp; \text{if } j \le i \\ -\infty &amp; \text{if } j &gt; i \end{cases}$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\text{Attention}_{\text{causal}}(Q, K, V) = \text{softmax}\left(\frac{QK^T}{\sqrt{d_k}} + \text{mask}\right)V$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\text{MHA}(Q, K, V) = \text{Concat}(\text{head}_1, \ldots, \text{head}_h) W^O$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\text{head}_i = \text{Attention}(QW_i^Q, KW_i^K, VW_i^V)$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\text{KV Cache 减少倍率} = h$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\begin{aligned}
+h_{\text{query}} &amp;= h \\
+h_{\text{kv}} &amp;= g \quad (\text{通常 } g \ll h)
+\end{aligned}$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$k_j = W_{UK} \cdot \text{LN}(W_{DK} \cdot h_j) + k_j^{\text{res}}$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$PE_{(pos, 2i)} = \sin(pos / 10000^{2i/d})$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$PE_{(pos, 2i+1)} = \cos(pos / 10000^{2i/d})$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$R_m = \bigoplus_{i=1}^{d/2} \begin{pmatrix}
+\cos(m\theta_i) &amp; -\sin(m\theta_i) \\
+\sin(m\theta_i) &amp; \cos(m\theta_i)
+\end{pmatrix}$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$q_m^T k_n = (R_m x_q)^T (R_n x_k) = x_q^T R_m^T R_n x_k = x_q^T R_{n-m} x_k$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\text{Attention}(Q, K, V) = \text{softmax}\left(\frac{QK^T}{\sqrt{d_k}} + \text{bias}\right) V$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$W_2 \cdot (W_1 x + b_1) + b_2 = (W_2 W_1) x + (W_2 b_1 + b_2)$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\text{ReLU}(x) = \max(0, x)$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\text{FFN}_{\text{ReLU}}(x) = W_2 \cdot \text{ReLU}(W_1 x + b_1) + b_2$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\text{GELU}(x) = x \cdot \Phi(x)$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\text{GELU}(x) \approx 0.5x \left(1 + \tanh\left(\sqrt{2/\pi}\,(x + 0.044715 x^3)\right)\right)$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\text{Swish}(x) = x \cdot \sigma(\beta x)$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\text{SiLU}(x) = \frac{x}{1 + e^{-x}}$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\text{FFN}_{\text{gate}}(x) = W_2 \cdot (\sigma(W_{\text{gate}} x) \odot W_1 x)$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\text{SwiGLU}(x) = W_2 \cdot (\text{SiLU}(W_{\text{gate}} x) \odot W_1 x)$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\text{LayerNorm}(x) = \frac{x - \mu}{\sqrt{\sigma^2 + \epsilon}} \odot \gamma + \beta$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\text{RMSNorm}(x) = \frac{x}{\sqrt{\text{mean}(x^2) + \epsilon}} \odot \gamma$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\text{output} = \text{LayerNorm}(x + \text{Sublayer}(x))$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\text{output} = x + \text{Sublayer}(\text{LayerNorm}(x))$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$y = \sum_{i=1}^K G_i(x) \cdot E_i(x)$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$G(x) = \text{softmax}(\text{TopK}(x \cdot W_g, k))$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$L_{\text{balance}} = \alpha \cdot N \sum_{i=1}^N f_i \cdot P_i$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$Q, K, V$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$K, V$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$Q \in \mathbb{R}^{n \times d_k}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$K \in \mathbb{R}^{m \times d_k}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$V \in \mathbb{R}^{m \times d_v}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\sqrt{d_k}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\sqrt{d_k}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$Q, K$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$q \cdot k = \sum_{i=1}^{d_k} q_i k_i$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$[-30, 30]$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\sqrt{d_k}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$n = m$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$O(n^2 \cdot d_k)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$A = \text{softmax}(QK^T / \sqrt{d_k})$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$n \times m$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$n \times n$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$j &gt; i$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$-\infty$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\exp(-\infty) = 0$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$W_i^Q, W_i^K, W_i^V \in \mathbb{R}^{d \times d_k}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$W^O \in \mathbb{R}^{h d_v \times d}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$d_k = d_v = d / h$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$d=4096, h=32, d_k=128$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$d \times h \cdot d_k$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$4096 \times 4096 \approx 16.8M$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\approx 16.8M$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\approx 16.8M$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$3 \times 16.8M$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$h \cdot d_k \times d$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\approx 16.8M$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$d_k=128$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$d=4096, h=32$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$h \cdot d_k = d$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$K, V$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$K, V$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$K, V$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$g = h$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$g = 1$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$g = 8$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$h=64, g=8$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$K, V$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$W_{DK}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$W_{UK}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$m' = 128$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\theta_i = 10000^{-2i/d}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$(n-m)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\theta_i$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\text{bias}_{ij} = -m \cdot |i-j|$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$(n \times d)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$(d \to d_{\text{ff}} \to d)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$(d \to d_{\text{ff}})$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$(d_{\text{ff}} \to d)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$x \lt 0$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$x \gt 0$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\Phi(x)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\Phi$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$O(1)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$O(1)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\tanh$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\sigma$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\sigma(z) = 1 / (1 + e^{-z})$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\beta=1$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$x \approx -1.28$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\sigma(x)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\sigma$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\odot$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$W_{\text{gate}}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$W_{\text{gate}} x$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$W_1 x$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\sigma$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$[0,1]$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$[0, \infty)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$W_1 x$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$W_{\text{gate}} x$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$W_1 \in \mathbb{R}^{d \times d_{\text{ff}}}, W_2 \in \mathbb{R}^{d_{\text{ff}} \times d}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$W_{\text{gate}} \in \mathbb{R}^{d \times d_{\text{ff}}}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$d_{\text{ff}} = 4d$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$4d^2$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$d_{\text{ff}} = 2.67d \approx \frac{8}{3}d$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\frac{8}{3}d^2$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$8d^2$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$d_{\text{ff}} = 2.75d$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$d_{\text{ff}} = \frac{8}{3}d \approx 2.67d$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\max(0,x)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$x\Phi(x)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$x\sigma(x)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$W_2 \cdot (\text{SiLU}(W_g x) \odot W_1 x)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$d_r &gt; d$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$G_i(x)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$E_i(x)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\text{TopK}(v, k)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$-\infty$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\alpha$$</span></div>
+</div>
+<div class="chapter"><h2>Pretrain</h2>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\mathcal{L}_{\text{NTP}} = -\frac{1}{N} \sum_{i=1}^N \log P(x_i | x_{\lt i})$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\text{PPL} = \exp\left(-\frac{1}{N} \sum_{i=1}^N \log P(x_i | x_{\lt i})\right) = \exp(\mathcal{L}_{\text{NTP}})$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$L(N, D) \propto N^{-\alpha} + D^{-\beta}$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$C_{\text{opt}} \approx 6 \times N \times D$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\text{LR}(t) = \begin{cases}
+\eta_{\text{min}} + \frac{t}{T_{\text{warmup}}} \cdot (\eta_{\text{max}} - \eta_{\text{min}}) &amp; t &lt; T_{\text{warmup}} \\
+\eta_{\text{min}} + \frac{1}{2}(\eta_{\text{max}} - \eta_{\text{min}})\left(1 + \cos\left(\frac{t - T_{\text{warmup}}}{T_{\text{total}} - T_{\text{warmup}}} \pi\right)\right) &amp; t \geq T_{\text{warmup}}
+\end{cases}$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\mathcal{L}_{\text{aux}} = \alpha \cdot N \sum_{i=1}^N f_i \cdot P_i$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$g_i = \text{TopK}(\text{softmax}(x \cdot W_g + b_i), k)$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\mathcal{L}_Z = \frac{1}{N} \sum_{i=1}^N \left(\log \sum_{j=1}^E \exp(g_{ij})\right)^2$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\text{Expert Capacity} = \text{Capacity Factor} \times \frac{\text{Tokens Per Batch}}{\text{Number of Experts}}$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\text{Param Memory} = N \times \text{bytes per param}$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\text{Optimizer Memory} = N \times \text{bytes per param} \times \text{states per param}$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\text{Gradient Memory} = N \times \text{bytes per grad}$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$M_{\text{act}} \approx L \times B \times s \times d \times (34 + 5 \times \frac{A}{d}) \times \text{bytes}$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$M_{\text{act}} \approx 32 \times 1 \times 4096 \times 4096 \times (34 + 5 \times \frac{32}{4096}) \times 2 \approx 32 \times 4096 \times 4096 \times 34 \times 2 \approx \textbf{36 GB}$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\text{Total Memory} = \underbrace{N \times (p_{\text{param}} + p_{\text{grad}})}_{\text{参数+梯度}} + \underbrace{N \times p_{\text{opt}} \times s_{\text{opt}}}_{\text{优化器状态}} + \underbrace{M_{\text{act}}}_{\text{激活值}} + \underbrace{M_{\text{comm}}}_{\text{通信缓冲}}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$x_{\lt i}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$D = 20N$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\eta_{\text{max}}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\eta_{\text{min}}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\eta_{\text{max}} / 10$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$T_{\text{warmup}}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$L=32, d=4096, A=32$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$s=4096$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$2 \times \sqrt{B}$$</span></div>
+</div>
+<div class="chapter"><h2>Continue-Pretrain</h2>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\eta_t = \begin{cases}
+\eta_{\min} + \frac{t}{T_w}(\eta_{\max} - \eta_{\min}) &amp; t \lt T_w \\
+\eta_{\max} &amp; T_w \le t \lt T_s \\
+\eta_{\max} \cdot \text{decay}(t - T_s) &amp; t \ge T_s
+\end{cases}$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$L_{\text{stab}} = \alpha \cdot \sum_{i=1}^N D_{\text{KL}}(p_i^{\text{new}} \| p_i^{\text{old}})$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\tilde{G}_i(x) = \frac{\exp(\tau \cdot g_i(x))}{\sum_j \exp(\tau \cdot g_j(x))}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$F = \frac{\text{Acc}_{\text{before}} - \text{Acc}_{\text{after}}}{\text{Acc}_{\text{before}}}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\mathcal{L} = \mathcal{L}_{\text{CPT}} + \alpha \cdot D_{\text{KL}}(p_{\text{old}} \| p_{\text{new}})$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$BWT = \frac{1}{T-1} \sum_{i=1}^{T-1} (a_{T,i} - a_{i,i})$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\Delta \text{PPL} = \text{PPL}_{\text{general}} - \text{PPL}_{\text{domain}}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$L_{\text{balance}}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\tau$$</span></div>
+</div>
+<div class="chapter"><h2>PEFT</h2>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$W' = W_0 + \Delta W = W_0 + BA$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$h = W_0 x + \frac{\alpha}{r} BA x$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$h = W_0 x + \underbrace{\frac{\alpha}{r} \cdot BA x}_{\text{对学习率的等效放大}}$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$W_{\text{merged}} = W_0 + \frac{\alpha}{r} BA$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\frac{\partial L}{\partial A} = \frac{\alpha}{r} \cdot B^T \\frac{\partial L}{\partial h} x^T$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\frac{\partial L}{\partial B} = \frac{\alpha}{r} \cdot \\frac{\partial L}{\partial h} (Ax)^T$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\Delta W_{\\text{init}} = B_0 A_0 = 0 \\cdot A_0 = 0$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$W_{\text{base}} = \text{dequantize}(W_{\text{NF4}})$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$W' = W_{\text{base}} + BA$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$W' = m \frac{W_0 + BA}{\|W_0 + BA\|}$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$W_0 = U\Sigma V^T$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$A = V_{:,:r}^T, \quad B = U_{:,:r} \Sigma_{:r,:r}$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$W_{\text{residual}} = W_0 - BA$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$h = W_0 x + \frac{\alpha}{\sqrt{r}} BA x$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$x' = [\theta_1, \theta_2, ..., \theta_p, x_1, x_2, ..., x_n]$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\text{head}_i = \text{Attention}(QW_i^Q, [P_k, KW_i^K], [P_v, VW_i^V])$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$W_{\text{combined}} = W_0 + \lambda_1 B_1 A_1 + \lambda_2 B_2 A_2 + ...$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$W_{\text{down}} \in \mathbb{R}^{d \times r}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$W_{\text{up}} \in \mathbb{R}^{r \times d}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$r \ll d$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\Delta W$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$W_0 \in \mathbb{R}^{d \times k}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$B \in \mathbb{R}^{d \times r}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$A \in \mathbb{R}^{r \times k}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$r \ll \min(d, k)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\alpha$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\alpha$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\alpha/r$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\Delta W = BA$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$A \\in \\mathbb{R}^{r \\times k}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$B^T \\cdot dL/dh$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$BAx = 0$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\alpha$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\alpha/r$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$r=16$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\alpha$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\alpha/r$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$16/8=2$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$16/16=1$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\alpha$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\alpha/r$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\alpha/r$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\alpha/r$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\alpha$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\alpha = 2r$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\alpha/r = 2$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$r=64+$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$r=512$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\mathbb{R}^{k}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\|W_0\|$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\|\cdot\|$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$N \times$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$y = W_0 x + \sum_i G_i(x) \cdot B_i A_i x$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\Delta W$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$r \le 16$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\frac{\alpha}{r} BA x$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\frac{\alpha}{r}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\frac{\alpha}{\sqrt{r}}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$r=128-512$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\theta_i$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$p \times d$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$P_k, P_v$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$K \times$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$W = W_0 + \sum \lambda_i B_i A_i$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$1/(1-p)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\lambda_i = 1/K$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\lambda$$</span></div>
+</div>
+<div class="chapter"><h2>RL</h2>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\max_{\pi_\theta} \mathbb{E}_{y \sim \pi_\theta(\cdot|x)} [r(x, y)] - \beta \cdot D_{\text{KL}}(\pi_\theta || \pi_{\text{ref}})$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$p(y_w \succ y_l | x) = \frac{\exp(r(x, y_w))}{\exp(r(x, y_w)) + \exp(r(x, y_l))} = \sigma(r(x, y_w) - r(x, y_l))$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\mathcal{L}_{\text{RM}} = -\mathbb{E}_{(x, y_w, y_l)} [\log \sigma(r(x, y_w) - r(x, y_l))]$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\mathcal{L}_{\text{PPO}}(\theta) = \mathbb{E}_{(x, y) \sim \pi_{\theta_{\text{old}}}} \left[ \min\left( \frac{\pi_\theta(y|x)}{\pi_{\theta_{\text{old}}}(y|x)} \hat{A}, \text{clip}\left(\frac{\pi_\theta(y|x)}{\pi_{\theta_{\text{old}}}(y|x)}, 1-\epsilon, 1+\epsilon\right) \hat{A} \right) \right]$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\mathcal{L}_{\text{full}} = \mathcal{L}_{\text{PPO}} - \beta \cdot D_{\text{KL}}(\pi_\theta || \pi_{\text{ref}})$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\mathcal{L}(\theta) = \mathcal{L}_{\text{PPO}} - \beta \cdot D_{\text{KL}} + \mathcal{L}_{\text{pretrain}}$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$r(x, y) = \beta \cdot \log \frac{\pi^*(y|x)}{\pi_{\text{ref}}(y|x)} + \beta \cdot Z(x)$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$p(y_w \succ y_l | x) = \sigma \left( \beta \cdot \log \frac{\pi^*(y_w|x)}{\pi_{\text{ref}}(y_w|x)} - \beta \cdot \log \frac{\pi^*(y_l|x)}{\pi_{\text{ref}}(y_l|x)} \right)$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\mathcal{L}_{\text{DPO}}(\theta) = -\mathbb{E}_{(x, y_w, y_l)} \left[ \log \sigma \left( \beta \cdot \log \frac{\pi_\theta(y_w|x)}{\pi_{\text{ref}}(y_w|x)} - \beta \cdot \log \frac{\pi_\theta(y_l|x)}{\pi_{\text{ref}}(y_l|x)} \right) \right]$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\hat{A}_i = \frac{r(x, y_i) - \mu_{\text{group}}}{\sigma_{\text{group}}}$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\mathcal{L}_{\text{GRPO}}(\theta) = -\frac{1}{G} \sum_{i=1}^G \left[ \min\left( \frac{\pi_\theta(y_i|x)}{\pi_{\theta_{\text{old}}}(y_i|x)} \hat{A}_i, \text{clip}(...) \hat{A}_i \right) - \beta \cdot D_{\text{KL}}(\pi_\theta || \pi_{\text{ref}}) \right]$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$r_{\text{PRM}}(x, y) = \frac{1}{K} \sum_{k=1}^K R(s_k | x, s_{\lt k})$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\hat{A}_k = R(s_k | x, s_{\lt k}) - \text{baseline}_k$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$r_t = \frac{R(s_k | x, s_{\lt k})}{|s_k|} \quad \text{for } t \in \text{positions of } s_k$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\hat{A}_i^{(k)} = \frac{R(s_k^{(i)} | x, s_{\lt k}^{(i)}) - \mu_{\text{group}}^{(k)}}{\sigma_{\text{group}}^{(k)}}$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$R(s_k | x, s_{\lt k}) \approx \mathbb{E}_{s_{k+1:K} \sim \pi(\cdot | x, s_{\le k})} [\text{is correct}]$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\mathcal{L}_{\text{PRM}} = -\sum_{k=1}^K \left[ l_k \log R(s_k) + (1 - l_k) \log(1 - R(s_k)) \right]$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$R(s_k | x, s_{\lt k}) = \sigma(W \cdot h_k + b)$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\mathcal{L}_{\text{contrast}} = -\log \frac{\exp(R(s_k))}{\exp(R(s_k)) + \exp(R(s_j))}$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\hat{R}_t = \alpha \cdot R_{\text{PRM}}(s_k) + (1 - \alpha) \cdot R_{\text{ORM}}(y) \quad \text{for } t \in s_k$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\pi_\theta$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\pi_{\text{ref}}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$r(x, y)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$D_{\text{KL}}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\beta$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$r(x, y)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$(x, y_w, y_l)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\frac{\pi_\theta}{\pi_{\theta_{\text{old}}}}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\hat{A}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\epsilon$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$V(s)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\mathcal{L}_{\text{pretrain}}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\pi^*$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$r(x, y)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$Z(x)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\pi_{\theta_{\text{old}}}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\{y_1, y_2, ..., y_G\}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\mu_{\text{group}} = \frac{1}{G} \sum_{j=1}^G r(x, y_j)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\sigma_{\text{group}} = \sqrt{\frac{1}{G} \sum_{j=1}^G (r(x, y_j) - \mu_{\text{group}})^2}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\beta$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\log \pi_\theta(y|x)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\log \pi_{\text{teacher}}(y|x)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\pi_\theta$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\pi_\theta$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\rightarrow$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\rightarrow$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$r(x, y) \in \mathbb{R}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\{r(x, y_1), r(x, y_2), ..., r(x, y_K)\}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$2x^2 + 5$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$x^2 = 9$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$2 \cdot 9 = 18$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$18 + 5 = 22$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\Rightarrow$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$2 \cdot 9 = 17$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$17 + 5 = 22$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$y = \{s_1, s_2, ..., s_K\}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$R(s_k | x, s_{\lt k}) \in [0, 1]$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$s_{\lt k}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\mu_{\text{group}}^{(k)}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\sigma_{\text{group}}^{(k)}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$l_k \in \{0, 1\}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$R(s_k) = \frac{\text{正确路径数}}{N}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$l_k \in \{0, 1\}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\sigma$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\alpha$$</span></div>
+</div>
+<div class="chapter"><h2>分布式训练</h2>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$[Q_1, Q_2, ..., Q_n] = X \cdot [W_{Q1}, W_{Q2}, ..., W_{Qn}]$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$O = \text{Concat}(O_1, O_2, ..., O_n) \cdot W_O$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\\text{Bubble Time} = \\frac{P-1}{P-1+M} \\cdot T_{\\text{total}}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$2\Psi$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$2\Psi$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$12\Psi$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$16\Psi$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$4\Psi + 12\Psi/N$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$2\Psi + 12\Psi/N$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$16\Psi/N$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$W_{Qi}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$4 \times (\text{hidden size} \times \text{seq len}) \times 2 \text{ bytes}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$M \\gg P$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$M=P-1$$</span></div>
+</div>
+<div class="chapter"><h2>推理</h2>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$P'(x_i) = \frac{P(x_i)}{\sum_{j \in \text{TopK}} P(x_j)} \cdot \mathbb{1}[x_i \in \text{TopK}]$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\text{TopP}(p) = \min\{V' \subseteq V \mid \sum_{x \in V'} P(x) \ge p\}$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$P(x_i) = \frac{\exp(z_i / T)}{\sum_j \exp(z_j / T)}$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\text{KV Cache Size} = 2 \times L \times h \times d_k \times s \times \text{bytes}$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\text{KV Cache} = 2 \times 32 \times 32 \times 128 \times 4096 \times 2 \approx \textbf{2.1 GB}$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\text{KV Cache} = 2 \times 80 \times 8 \times 128 \times 4096 \times 2 \approx \textbf{1.3 GB}$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\text{Weights} = N \times \text{bytes per param}$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\text{KV Cache per Request} = 2 \times L \times h_{\text{kv}} \times d_k \times s \times \text{bytes}$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\text{Total Inference Memory} = \underbrace{N \times \text{bytes}}_{\text{权重}} + \underbrace{B \times 2 \times L \times h_{\text{kv}} \times d_k \times s \times \text{bytes}}_{\text{Batch Size B 的 KV Cache}}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\arg\max P(x_t \| x_{\lt t})$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$K=40$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$K=100$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$p=0.9$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\lim_{T \to 0^+}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$T &gt; 1$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$0 \lt T \lt 1$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$T \in [0.6, 1.0]$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$B \times V$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$O(B \cdot L)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$K, V$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$O(t^2)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$K, V$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$K, V$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$O(t)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$L=32, h=32, d_k=128$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$h_{\text{query}}=64, h_{\text{kv}}=8, d_k=128$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$(K \times (T_{\text{draft}} + T_{\text{verify}}/K) \lt K \times T_{\text{target}})$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\min_{\hat{W}} \| W X - \hat{W} X \|^2_F$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$H = X^T X$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$x' = x / s, W' = W \cdot s$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$h \times d_k$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$d_c \ll h \cdot d_k$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$m / \alpha$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\theta$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$O(W)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$O(K+W)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$O(K+W)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$O(s)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$O(s)$$</span></div>
+</div>
+<div class="chapter"><h2>常用算法细讲</h2>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\text{Attention}(Q, K, V) = \text{softmax}\left(\frac{QK^T}{\sqrt{d_k}}\right)V$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\frac{\partial p_j}{\partial z_i} = p_j (\delta_{ij} - p_i)$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$f_q(x_m, m) = (x_m) \cdot e^{im\theta}$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$R_{\Theta, m} \cdot x = \begin{pmatrix}
+\cos m\theta_0 &amp; -\sin m\theta_0 &amp; 0 &amp; \cdots \\
+\sin m\theta_0 &amp; \cos m\theta_0 &amp; 0 &amp; \cdots \\
+0 &amp; 0 &amp; \cos m\theta_1 &amp; -\sin m\theta_1 \\
+0 &amp; 0 &amp; \sin m\theta_1 &amp; \cos m\theta_1 \\
+\vdots &amp; \vdots &amp; \vdots &amp; \ddots
+\end{pmatrix}
+\begin{pmatrix}
+x_0 \\ x_1 \\ x_2 \\ x_3 \\ \vdots
+\end{pmatrix}$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$(x_m e^{im\\theta})^T (x_n e^{in\\theta}) = x_m^T x_n \\cdot e^{i(m-n)\\theta}$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\\begin{pmatrix} x_{2i} \\\\ x_{2i+1} \\end{pmatrix} \\rightarrow \\begin{pmatrix} \\cos(m\\theta_i) &amp; -\\sin(m\\theta_i) \\\\ \\sin(m\\theta_i) &amp; \\cos(m\\theta_i) \\end{pmatrix} \\begin{pmatrix} x_{2i} \\\\ x_{2i+1} \\end{pmatrix}$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\text{LN}(x) = \frac{x - \mu}{\sqrt{\sigma^2 + \epsilon}} \odot \gamma + \beta$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\text{RMSNorm}(x) = \frac{x}{\sqrt{\text{mean}(x^2) + \epsilon}} \odot \gamma$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\text{SwiGLU}(x) = (\text{Swish}(xW_{\text{gate}}) \odot xW_1) \cdot W_2$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$P(x) = \prod_{i=1}^M P(x_i)$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\mathcal{L} = -\frac{1}{N} \sum_{i=1}^N \log P(x_i | x_{\lt i})$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\\text{logsumexp}(z) = \\max(z) + \\log\\left(\\sum_j e^{z_j - \\max(z)}\\right)$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\mathcal{L}_{\text{InfoNCE}} = -\log \frac{\exp(\text{sim}(q, k_+) / \tau)}{\exp(\text{sim}(q, k_+) / \tau) + \sum_{i=1}^{N-1} \exp(\text{sim}(q, k_i^-) / \tau)}$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$I(x; c) \ge \log N - \mathcal{L}_{\text{InfoNCE}}$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\mathcal{L}_{\text{CLIP}} = \frac{1}{2}\left(\mathcal{L}_{\text{I→T}} + \mathcal{L}_{\text{T→I}}\right)$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$P(y_w \succ y_l \mid x) = \frac{\exp(r_\phi(x, y_w))}{\exp(r_\phi(x, y_w)) + \exp(r_\phi(x, y_l))} = \sigma(r_\phi(x, y_w) - r_\phi(x, y_l))$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\mathcal{L}_{\text{RM}} = -\mathbb{E}_{(x, y_w, y_l) \sim \mathcal{D}}\left[\log \sigma(r_\phi(x, y_w) - r_\phi(x, y_l))\right]$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\mathcal{L}_{\text{RM-margin}} = -\log \sigma(r_\phi(x, y_w) - r_\phi(x, y_l) - m)$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\mathcal{L}_{\text{RM-K}} = -\frac{1}{\binom{K}{2}} \sum_{i \lt j} \log \sigma(r_\phi(x, y_{(i)}) - r_\phi(x, y_{(j)}))$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$r(x, y) = \beta \log \frac{\pi_\theta(y \mid x)}{\pi_{\text{ref}}(y \mid x)} + \beta \log Z(x)$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\mathcal{L}_{\text{DPO}} = -\mathbb{E}_{(x, y_w, y_l)}\left[\log \sigma\left(\beta \log \frac{\pi_\theta(y_w \mid x)}{\pi_{\text{ref}}(y_w \mid x)} - \beta \log \frac{\pi_\theta(y_l \mid x)}{\pi_{\text{ref}}(y_l \mid x)}\right)\right]$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\mathcal{L}_{\text{unsup}} = -\sum_{i=1}^{B} \log \frac{\exp(\text{sim}(h_i, h_i^+) / \tau)}{\sum_{j=1}^{B} \exp(\text{sim}(h_i, h_j^+) / \tau)}$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\mathcal{L}_{\text{sup}} = -\sum_{i=1}^{B} \log \frac{\exp(\text{sim}(h_i, h_i^+) / \tau)}{\exp(\text{sim}(h_i, h_i^+) / \tau) + \sum_{j=1}^{B} \exp(\text{sim}(h_i, h_j^-) / \tau)}$$</span></div>
+<div class="formula block"><span class="ch-label">block</span><span class="kr">$$\mathcal{L}_{\text{CE}} = -\sum_{i=1}^{B} \log \frac{\exp(w_{y_i}^T h_i)}{\sum_{j=1}^{V} \exp(w_j^T h_i)}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\sqrt{d_k}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$n_{\text{heads}}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$n_{\text{kv heads}}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$QK^T$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$T \times T$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$O(T^2)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$O(B_r \cdot B_c)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\theta_i = \text{base}^{-2i/d}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$x_m \\cdot e^{im\\theta}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$x_n \\cdot e^{in\\theta}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$(m-n)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$m, n$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$x \\cdot e^{im\\theta}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$m\\theta_i$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\\theta_i$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\text{freqs}'_i = \text{freqs}_i / \alpha$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$m/\alpha$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\text{base}' = \text{base} \cdot \alpha^{\frac{d}{d-2}}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\sqrt{\alpha}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\theta_i = \text{base}^{-2i/d} \cdot \alpha^{2i/(d-2)}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$x + \text{Sublayer}(x)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\text{Sublayer}(x)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\text{Swish}(x) = x \cdot \sigma(x)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\text{Swish}_\beta(x) = x \cdot \sigma(\beta x)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$W_{\text{gate}}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\text{ReLU}(xW_1)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$d_{\text{ff}} \approx 2.7d$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\approx 2.7d$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\approx 2.7d$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\approx 2.7d$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$x = (x_1, ..., x_M)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$P(x_i)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\\log(\\sum_j e^{z_j}) - z_k$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\\sum e^{z_j}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\\exp$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$D_{\text{KL}}(P \| Q)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\sum P \log P/Q$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$D_{\text{KL}}(Q \| P)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\sum Q \log Q/P$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$(D_{\text{KL}}(P\|M) + D_{\text{KL}}(Q\|M))/2$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\in [0, \log 2]$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\alpha$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\frac{1}{\alpha(1-\alpha)} \sum P^\alpha Q^{1-\alpha}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\beta \cdot D_{\text{KL}}(\pi_\theta \| \pi_{\text{ref}})$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\mathcal{L}_{\text{NTP}}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\mathcal{L}_{\text{NTP}} + \alpha \mathcal{L}_{\text{EWC}}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\mathcal{L}_{\text{NTP}}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\mathcal{L}_{\text{PPO}} - \beta \cdot D_{\text{KL}} + \mathcal{L}_{\text{pretrain}}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\mathcal{L}_{\text{DPO}}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\mathcal{L}_{\text{GRPO}} - \beta \cdot D_{\text{KL}}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\alpha \cdot \mathcal{L}_{\text{NTP}} + (1-\alpha) \cdot \mathcal{L}_{\text{KD}}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\\{k_i^-\\}_{i=1}^{N-1}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\text{sim}(\cdot, \cdot)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\frac{q \cdot k}{\|q\|\|k\|}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\tau$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$I(x; c)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\tau$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\tau$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\tau$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\tau \to 0$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\tau \to \infty$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\tau \in [0.05, 0.1]$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\tau=0.07$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\tau=0.05$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\tau$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\tau$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\tau$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\tau$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\tau$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$B(B-1)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$(y_w, y_l)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$y_w \succ y_l$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$r_\phi$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\sigma$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$(x, y_w)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$(x, y_l)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$r_\phi(x, y)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\binom{K}{2}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$(i) \lt (j)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$y_{(i)}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$y_{(j)}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$Z(x)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$r_\theta(x, y) = \beta \log \frac{\pi_\theta(y \mid x)}{\pi_{\text{ref}}(y \mid x)}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\mathcal{L} = -\log \frac{\exp(s(q, k_+)/\tau)}{\sum_j \exp(s(q, k_j)/\tau)}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\mathcal{L} = -\log \sigma(\beta \Delta)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\Delta = \log\frac{\pi_\theta(y_w|x)}{\pi_{\text{ref}}(y_w|x)} - \log\frac{\pi_\theta(y_l|x)}{\pi_{\text{ref}}(y_l|x)}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$N \to \infty$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\exp$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$D_{\text{KL}}(\pi_\theta \| \pi_{\text{ref}})$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$r_\phi(x,y)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\beta \log \frac{\pi_\theta}{\pi_{\text{ref}}}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\beta$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\tau \in [0.05, 0.1]$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$h_i^+$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$h_i^+$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$W \in \mathbb{R}^{V \times D}$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$O(BV)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$O(B^2)$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$B \times V$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$B \times B$$</span></div>
+<div class="formula inline"><span class="ch-label">inline</span><span class="kr">$$\tau$$</span></div>
+</div>
+<script>
+document.querySelectorAll('.kr').forEach(el => {
+    let text = el.textContent.slice(2,-2);
+    let dm = el.parentElement.classList.contains('block');
+    try { katex.render(text, el, {displayMode: dm, throwOnError: false}); }
+    catch(e) { el.textContent = '[Err] ' + text; }
+});
+</script>
+</body></html>
