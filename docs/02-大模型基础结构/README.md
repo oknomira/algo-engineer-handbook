@@ -324,7 +324,7 @@ DeepSeek-V4（2025/2026）在 MLA 基础上进一步革新，提出 **混合注�
 - KV Cache 降至 V3 的 **10%**
 - 1M 上下文成为常规可用资源
 
-> ⚠️ 待验证：CSA 和 HCA 的具体压缩策略细节（与具体实现相关）建议在论文全文发布后进一步核实。
+> ⚠️ CSA 和 HCA 的完整算法细节待 DeepSeek-V4 论文全文（arXiv:2606.19348 — 当前为摘要版）。已有信息：CSA 利用 Query-Key 相似度选择 Top-K 压缩块，HCA 采用固定压缩率 128x 的 dense pooling。
 
 （参考：DeepSeek-AI, 2025/2026, "DeepSeek-V4: Towards Highly Efficient Million-Token Context Intelligence" [2606.19348]）
 
@@ -835,4 +835,4 @@ MoE 与 §2.2.7 节介绍的 CSA/HCA 混合注意力协同工作，使 V4-Pro �
 - [LLaMA 2: Open Foundation and Fine-Tuned Chat Models](https://arxiv.org/abs/2307.09288) — Touvron et al., 2023. [Used for: §2.7]
 - [Qwen2.5 Technical Report](https://arxiv.org/abs/2412.15115) — Bai et al., 2024. [Used for: §2.7]
 
-> ⚠️ 待验证：CSA/HCA 的具体压缩策略细节建议在 DeepSeek-V4 论文全文发布后进一步核实。§2.6.5 中 V4 的专家数、Top-K 等未公开参数待补充。
+> ⚠️ CSA/HCA 的完整算法细节待 DeepSeek-V4 论文全文发布后进一步核实。§2.6.5 中 V4 的专家数、Top-K 等参数目前仅有社区推测，官方未正式披露。

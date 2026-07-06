@@ -167,21 +167,52 @@ GPU 3: Layers 24-31  →  前向 24-31 →  反向 31-24
 
 ### 8.5.2 PP 气泡问题
 
-简单 PP 的问题是**流水线气泡**（pipeline bubble）——前向传播时，GPU 2 需要等待 GPU 1 完成，GPU 3 需要等待 GPU 2，导致大量 GPU 闲置。
+简单 PP 的问题是**流水线气泡**（pipeline bubble）——前向传播时，GPU $k$ 必须等待 GPU $k-1$ 的输出，导致 GPU 闲置。
 
-**气泡率**：$\text{Bubble} = \frac{P-1}{M}$，其中 $P$ 是 PP 度数，$M$ 是 micro-batch 数量。
+**GPipe 方案**（Huang et al., 2019）：将 mini-batch 拆分为 $M$ 个 micro-batch，流水线填充后反向传播。气泡时间公式：
+
+$$\\text{Bubble Time} = \\frac{P-1}{P-1+M} \\cdot T_{\\text{total}}$$
+
+其中 $P$ 是 PP 度数，$M$ 是 micro-batch 数。当 $M \\gg P$ 时气泡趋近于零，但 micro-batch 不能无限小（GPU 利用率会下降）。实践中 $M$ 取 4-16。
 
 ### 8.5.3 1F1B 调度
 
-Megatron 使用的 **1F1B（One-Forward-One-Backward）** 调度显著减少了气泡：
+Megatron-LM 使用的 **1F1B（One-Forward-One-Backward）** 调度在 GPipe 基础上进一步减少气泡：
 
 ```
-标准方案：前向全部完成 → 反向开始 （气泡率 ≈ 50%）
-1F1B:    前向 1 个 micro-batch → 立刻反向 1 个 → 交叠进行
-         气泡率从 ~50% 降到 ~15%
+GPipe:     F F F F F → B B B B B         （前向全部完成 后才反向）
+                                ↑ 气泡
+1F1B:      F F F F → B F B F B F B B     （交错进行）
+           warmup →   steady state  → cooldown
 ```
 
-**关键改进**：尽早开始反向传播，释放前向计算中占用的显存，可以同时处理更多 micro-batch。
+1F1B 的三个阶段：
+1. **Warmup**：连续前向 $P-1$ 个 micro-batch，填充流水线
+2. **Steady State**：每完成一个前向立即开始一个反向，交替进行
+3. **Cooldown**：流水线清空，只做剩余的反向传播
+
+气泡率从 GPipe 的约 50%（$M=P-1$ 时）降至约 15%。
+
+### 8.5.4 Interleaved 1F1B 🔥
+
+**Interleaved 1F1B**（Narayanan et al., 2021）进一步为每个 GPU 分配**多个不连续的层块**（chunk），轮转执行：
+
+```
+标准 PP： GPU 0 = [L0..L7]   GPU 1 = [L8..L15]
+Interleaved：GPU 0 = [L0..L3, L16..L19]  GPU 1 = [L4..L7, L20..L23]
+```
+
+核心思想：通过让每个 GPU 管理多个层块，可以在第一个块等待下游时切换到第二个块——用空间换时间，进一步填充气泡。气泡率可降至约 5%。代价是通信次数翻倍。
+
+**三种调度方式对比**：
+
+| 调度 | 气泡率 | 额外通信 | 实现复杂度 | 使用者 |
+|------|:------:|:------:|:--------:|--------|
+| GPipe | ~50%（$M$ ≈ $P$ 时） | 低 | 简单 | 早期方案 |
+| 1F1B | ~15% | 低 | 中等 | **Megatron-LM** |
+| Interleaved 1F1B | ~5% | 中（更多 P2P） | 较高 | Megatron-LM (可选) |
+
+**工程选择**：>100B 模型预训练时，Interleaved 1F1B 的 5% 气泡率对应"每天多训练 ~1.2 小时的有效算力"——在大规模训练中这笔投入值得。中小模型或微调场景使用 1F1B 即可。
 
 ### 8.5.4 PP 的优缺点
 
