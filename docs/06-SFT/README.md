@@ -54,9 +54,56 @@
 - **语言**：中文、英文、代码中英文混合等
 - **多轮 vs 单轮**：混合比例
 
+### 6.2.4 数据配方：比例是艺术
+
+SFT 数据的任务混合比例直接影响模型的最终表现。不同模型的 SFT 数据配方差异巨大：
+
+| 比例来源 | 代码 | 数学/推理 | 通用对话 | 其他（写作/翻译等） | 说明 |
+|---------|:----:|:--------:|:-------:|-------------------|------|
+| LLaMA 3 (推测) | ~20% | ~20% | ~40% | ~20% | 平衡取向 |
+| Qwen 2.5 (推测) | ~30% | ~20% | ~30% | ~20% | 代码偏重 |
+| DeepSeek V3 (推测) | ~30% | ~25% | ~25% | ~20% | 推理+代码优先 |
+| WizardLM | ~10% | ~15% | ~50% | ~25% | Evol-Instruct 合成 |
+| Orca | ~5% | ~30% | ~40% | ~25% | 推理过程导向 |
+
+**配方设计原则**：
+
+1. **下游任务决定比例**：产品是代码助手 → 代码 40%+，通用 chatbot → 对话 40%+
+2. **困难任务少但要精**：推理/数学不需要 50%——10-20% 的高质量推理数据就足够"教"会模型推理格式
+3. **避免极端倾斜**：单一任务 >60% 容易导致其他能力灾难性遗忘，模型变成"只会做一件事"
+4. **最后一轮 epoch 混合**：DeepSeek-V3 报告中强调，在 SFT 的最后阶段混入更多样化的数据可显著提升综合表现
+
+> **工程直觉**：数据配方不是"越多越好"——是"恰好够用"。10-20% 的推理数据教会推理格式，10-20% 的代码数据教会代码格式，40% 的对话数据让模型保持流畅交互。
+
 （参考：Zhou et al., 2023, "LIMA: Less Is More for Alignment" [2305.11206]）
 
-### 6.2.4 数据质量筛选
+### 6.2.5 课程学习：从简单到复杂
+
+SFT 训练中，数据的**顺序**可以产生显著影响。课程学习（Curriculum Learning）的核心假设：模型应该先学简单的、再学难的——类似于人类学习的渐进过程。
+
+**Evol-Instruct（WizardLM）** 是课程学习在 SFT 中的经典应用：
+
+1. 从种子指令集出发
+2. 用 LLM 对每条指令做"进化"——使其更复杂（增加约束、要求多步推理、添加反事实条件）
+3. 重复多轮，每次进化后筛选质量
+4. 训练时先喂入简单种子指令，逐步过渡到多轮进化后的复杂指令
+
+**Orca 渐进学习**（Mukherjee et al., 2023）：
+- 使用 GPT-4 的推理过程（chain-of-thought + explanation）作为 SFT 数据
+- 按推理深度排序：短 CoT → 长 CoT → 含自我纠错的 CoT
+- 使模型从简单的"直接回答"过渡到复杂的"推理解释"
+
+**课程学习的效果**：
+- 复杂任务上通常有 3-8% 的提升
+- 训练早期的简单数据帮助模型建立稳定的格式，后期复杂数据注入难度
+- 对于已有一定基础的模型（strong base model），课程学习的增益较小——大模型已能处理混合数据
+
+**实践建议**：
+- 将 40% 的数据用于"简单阶段"（单轮问答，直接给出答案）
+- 将 40% 的数据用于"进步阶段"（需要 1-3 步推理的任务）
+- 将 20% 的数据用于"挑战阶段"（多步推理、需要综合信息）
+
+### 6.2.6 数据质量筛选
 
 **自动化筛选方法**：
 
@@ -86,6 +133,35 @@
 - **复杂推理、领域知识密集的任务**（如数学、代码审查）：需要更多数据来"教导"推理过程
 - **多轮对话**：需要更多数据来覆盖对话分支和上下文管理
 - **低资源语言**：SFT 数据在一定程度上可以"教"模型处理低资源语言的指令
+
+### 6.3.3 迭代自改进：模型教自己 🔥
+
+LIMA 假说认为预训练学知识、SFT 学格式。后续研究进一步发现：**模型自己生成的内容也可以作为新的训练数据**，形成"模型教自己"的闭环。
+
+#### Self-Rewarding（自奖励）
+
+Self-Rewarding Language Models（Yuan et al., 2024）提出一个循环：
+
+1. **种子 SFT**：在人工标注数据上微调
+2. **自我生成**：用当前模型生成多个回答
+3. **自我评判**：模型对自己生成的回答打分（Act as Judge）
+4. **选择最优**：保留评分最高的回答，加入训练集
+5. **迭代**：用新训练集继续 SFT，回到步骤 2
+
+关键前提：模型需要同时具备**生成能力**和**评判能力**。Llama 2 70B 基础上的实验显示，经 3 轮自奖励迭代后，模型在 AlpacaEval 2.0 上的胜率从 9.9% 提升到 20.4%（对比 GPT-4）。**局限**：自奖励容易导致"自我偏好加强"——模型倾向于给自己的回答打高分，形成回音室效应。
+
+#### SPIN：自博弈微调
+
+SPIN（Self-Play Fine-Tuning, Chen et al., 2024）将 SFT 建模为二人博弈：
+
+1. **主模型（Main）**：当前正在训练的模型
+2. **对手模型（Opponent）**：上一轮迭代的主模型快照
+
+每轮训练中，主模型和对手模型分别生成回答，使用偏好优化损失使主模型的回答优于对手。训练后主模型成为新的对手，开始下一轮。
+
+**优势**：避免了 Self-Rewarding 的"自我评判偏差"——不再需要 Judge，直接用对比学习区分好回答和次优回答。
+
+（参考：Yuan et al., 2024, "Self-Rewarding Language Models" [2401.10020]；Chen et al., 2024, "Self-Play Fine-Tuning Converts Weak Language Models to Strong Language Models" [2401.01335]）
 
 ---
 
@@ -237,11 +313,15 @@ SFT 数据中包含"拒绝回答"的样本会降低模型的帮助性（模型�
 
 ## 参考来源
 
-- [LIMA: Less Is More for Alignment](https://arxiv.org/abs/2305.11206) — Zhou et al., NeurIPS 2023. [Used for: §6.2.3, §6.3.1]
+- [LIMA: Less Is More for Alignment](https://arxiv.org/abs/2305.11206) — Zhou et al., NeurIPS 2023. [Used for: §6.2.3-6.2.4, §6.3.1]
 - [Alpaca: A Strong, Replicable Instruction-Following Model](https://crfm.stanford.edu/2023/03/13/alpaca.html) — Taori et al., 2023. [Used for: §6.2.1]
 - [Training language models to follow instructions with human feedback](https://arxiv.org/abs/2203.02155) — Ouyang et al., NeurIPS 2022 (InstructGPT). [Used for: §6.1, §6.4]
 - [The Best Instruction-Tuning Data are Those That Fit](https://arxiv.org/abs/2502.04194) — 2025. [Used for: §6.2.4]
 - [Stabilizing MoE Reinforcement Learning by Aligning Training and Inference Routers](https://arxiv.org/abs/2510.11370) — 2025. [Used for: §6.6.4]
+- [Self-Rewarding Language Models](https://arxiv.org/abs/2401.10020) — Yuan et al., 2024. [Used for: §6.3.3]
+- [Self-Play Fine-Tuning Converts Weak Language Models to Strong Language Models](https://arxiv.org/abs/2401.01335) — Chen et al., 2024. [Used for: §6.3.3]
+- [WizardLM: Empowering Large Language Models to Follow Complex Instructions](https://arxiv.org/abs/2304.12244) — Xu et al., 2023. [Used for: §6.2.5]
+- [Orca: Progressive Learning from Complex Explanation Traces of GPT-4](https://arxiv.org/abs/2306.02707) — Mukherjee et al., 2023. [Used for: §6.2.5]
 - [Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena](https://arxiv.org/abs/2306.05685) — Zheng et al., NeurIPS 2023. [Used for: §6.7.1]
 - [LLaMA 2: Open Foundation and Fine-Tuned Chat Models](https://arxiv.org/abs/2307.09288) — Touvron et al., 2023. [Used for: §6.2.2]
 - [DeepSeek-V3 Technical Report](https://arxiv.org/abs/2412.19437) — DeepSeek-AI, 2024. [Used for: §6.6.4]
