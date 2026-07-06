@@ -72,7 +72,7 @@ def render_math(text):
     # Inline formulas: $...$
     def repl_inline(m):
         inner = m.group(1)
-        if len(inner) < 2 or any(k in inner.lower() for k in ['http', 'cdn', '.py', '.md']):
+        if len(inner.strip()) < 1 or any(k in inner.lower() for k in ['http', 'cdn', '.py', '.md']):
             return m.group(0)
         return katex_render(inner, display=False)
 
@@ -98,10 +98,9 @@ def convert_chapter(ch_dir, ch_title):
     # Extract ```mermaid blocks BEFORE markdown conversion (codehilite hijacks them)
     mermaid_blocks = {}
     def stash_mermaid(m):
-        key = f'MERMAID_PLACEHOLDER_{len(mermaid_blocks)}'
-        # HTML-decode entities that markdown might have encoded
-        mermaid_blocks[key] = m.group(1).replace('&lt;', '<').replace('&gt;', '>').replace('&amp;', '&')
-        return key
+        key = f'<!--MERMAID_{len(mermaid_blocks)}-->'
+        mermaid_blocks[key] = m.group(1)
+        return f'\n{key}\n'  # blank lines around to prevent markdown paragraph wrapping
 
     md_content = re.sub(
         r'```mermaid\n(.+?)```',
@@ -116,7 +115,7 @@ def convert_chapter(ch_dir, ch_title):
         extensions=['fenced_code', 'tables', 'codehilite', 'toc']
     )
 
-    # Restore mermaid blocks: replace placeholders with <pre class="mermaid">
+    # Restore mermaid blocks: replace HTML comments with <pre class="mermaid">
     for key, content in mermaid_blocks.items():
         html = html.replace(key, f'<pre class="mermaid">{content}</pre>')
 
