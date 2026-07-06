@@ -158,15 +158,29 @@ Target Model（大，慢） → 一次 forward 验证 K 个 token
 
 #### DSpark / DFlash / Eagle3（DeepSpec, 2025）
 
-DeepSeek 的 **DeepSpec** 框架统一实现了三种 draft 模型：
+DeepSeek 的 **DeepSpec** 框架统一实现了三种 draft 模型。三者的设计哲学正好覆盖了投机解码的完整设计空间：
 
-| 算法 | 核心思路 | 适用场景 | 加速比 |
-|:----:|---------|---------|:------:|
-| **DSpark** | DeepSeek 自研投机解码算法，深度优化 draft-target 协作 | 通用场景，已部署在 DeepSeek-V4-Pro 上 | 2-3x |
-| **DFlash** | 轻量级 draft，极低 overhead | 延迟敏感场景 | 1.5-2x |
-| **Eagle3** | Eagle 系列的最新演进，更强的 hidden state 利用 | 高加速比需求 | 2-4x |
+| 维度 | DSpark | DFlash | Eagle3 |
+|:----:|:------:|:------:|:------:|
+| **Draft 输入** | Token embeddings | Token embeddings | **Hidden states**（Target Model 内部） |
+| **Draft 结构** | 轻量 Transformer（独立参数） | 极简 MLP（轻量参数） | Transformer + 跨层 hidden state fusion |
+| **Draft 速度** | 中等 | **极快** | 较慢（需要读取 hidden states） |
+| **接受率** | 高（独立学习） | 中（表达能力受限） | **最高**（hidden states 含丰富信息） |
+| **总体加速比** | 2-3x | 1.5-2x | **2-4x** |
+| **GPU 显存开销** | 需加载独立 draft 参数 | 极小 | 需存储中间 hidden states |
+| **部署在** | DeepSeek-V4-Pro-DSpark | 延迟敏感场景 | 高吞吐场景 |
 
-DeepSpec 提供完整的数据准备 → draft 训练 → 评测流水线，并已开源预训练好的 draft checkpoint。
+**三者的技术路线差异**：
+
+- **DSpark**：走"独立 draft model"路线，对 Target Model 无侵入。Draft 是独立训练的 Transformer，只接收 Token IDs 作为输入，与 Target Model 完全解耦。优势是部署灵活，劣势是需要额外的模型加载和 KV Cache
+- **DFlash**：走"极简 draft"路线，用最小的参数和最少的计算做投机。适合延迟高度敏感的场景——如实时对话中不能容忍明显的 draft 计算延迟
+- **Eagle3**：走"特征级 draft"路线，**将 Target Model 的中间 hidden states 作为 draft 的输入**。这打破了传统投机解码中 draft 和 target 的"信息隔离"——draft 可以"看到"target 的内部状态，接受率因此大幅提升
+
+**选择指南**：
+
+> 如果是部署 DeepSeek-V4-Pro → 直接用 `DSpark`（官方支持的开箱方案）。如果是自己的模型 → 从 `Eagle3` 开始（加速比最高）。如果是极低延迟要求 → `DFlash`。
+
+DeepSpec 提供完整的数据准备 → draft 训练 → 评测流水线，并已开源预训练好的 draft checkpoint（支持 Qwen3-4B/8B/14B、Gemma4-12B）。
 
 > **DeepSeek-V4-Pro-DSpark**：V4-Pro 的同一个 checkpoint，附加了 DSpark 投机解码模块。用户无需切换模型即可享受无痛加速。
 
@@ -289,15 +303,48 @@ DeepSeek-V2/V3 的 MLA（Multi-Head Latent Attention）通过**低秩 Key-Value 
 
 ### 9.6.2 KV Cache 压缩
 
-对于不可能缓存完整 KV Cache 的超长上下文：
+对于不可能缓存完整 KV Cache 的超长上下文，有多种压缩策略：
 
-| 方法 | 核心思路 | 压缩比 |
-|:----:|---------|:------:|
-| **KV Cache 量化** | 对 K/V 做 INT8/FP8 量化 | 2x |
-| **Eviction** | 丢弃不重要的 K/V token（Window Attention 启发） | 2-4x |
-| **SnapKV** | 保留关键 KV 位置，丢弃次要位置 | 2-4x |
-| **H2O**（Heavy Hitter） | 识别"重 hitter"注意力模式，只缓存这些位置 | 2-3x |
-| **StreamingLLM** | 保留初始 token + 最近 token + 注意力汇聚 token | 常数 cache |
+#### StreamingLLM：注意力沉没（Attention Sink）
+
+Xiao et al. (2023) 发现了一个反直觉的现象：**Transformer 的自回归生成严重依赖序列开头的几个 token**——即使它们的语义已不重要。这些 token 充当了"注意力垃圾桶"（attention sink），吸收了多余的注意力分数。
+
+StreamingLLM 利用这一现象，只保留：
+- **Sink tokens**（前 4 个）：充当注意力垃圾桶
+- **Recent tokens**（最近 $W$ 个）：提供局部上下文
+
+中间的所有 token 全部丢弃——这是**常数复杂度**的 KV Cache，可以支持无限长序列。
+
+**局限**：丢弃中间 token 意味着无法检索对话早期的具体信息。适合流式对话（局部上下文足够），不适合需要精确引用历史的 QA。
+
+#### H2O：重击手注意力（Heavy Hitter Oracle）
+
+Zhang et al. (2023) 发现：在长序列中，少数 token 贡献了绝大多数注意力分数。这些"重击手"（heavy hitters）是注意力计算的真正参与者。
+
+H2O 在每个注意力头上独立追踪：
+1. 记录每个 KV 位置的历史累积注意力分数
+2. 保留 top-$K$ 个 heavy hitters + 最近 $W$ 个 token
+3. 其余位置从 KV Cache 中驱逐
+
+效果：缓存压缩 2-3x，同时保持注意力质量。H2O 是当前最流行的"智能淘汰"策略。
+
+#### SnapKV：基于 key 重要性的压缩
+
+Li et al. (2024) 提出通过分析 **Key 向量的范数和方向** 来评估每个 KV 位置的重要性，而不是依赖注意力分数（注意力分数本身受限于已缓存的 KV）。SnapKV 能找到在信息层面重要的位置，即使它们当前没有被"关注"。
+
+#### Quest：查询感知的 KV 选择
+
+与 H2O 的"全局重击手"不同，Quest（2024）提出**查询感知**（query-aware）的 KV 缓存策略。对每个新生成的 token，只从 KV Cache 中选择与当前 Query 最相关的 KV 对参与注意力计算，其余跳过。这本质上是将完整的 Attention 替换为 approximate top-$k$ attention。
+
+| 方法 | 策略 | 缓存复杂度 | 信息损失 | 适用场景 |
+|:----:|------|:--------:|:------:|---------|
+| **StreamingLLM** | Attn Sink + 滑动窗口 | $O(W)$ 常数 | 中间信息全丢 | 流式对话 |
+| **H2O** | Heavy Hitter 保留 | $O(K+W)$ sublinear | 冷门位置丢失 | 通用长上下文 |
+| **SnapKV** | Key 范数重要性排序 | $O(K+W)$ sublinear | 低范数位置丢失 | 文档 QA |
+| **Quantization** | INT8/FP8 量化 K/V | $O(s)$ 2x 压缩 | 精度损失 | 辅助手段 |
+| **MLA** (DeepSeek) | 低秩 KV latent 压缩 | $O(s)$ 4-8x 压缩 | 几乎无损 | 训练时已内置 |
+
+**选择建议**：如果能从模型架构层面解决（MLA），就不要在推理时补救（H2O/SnapKV）。MLA 是训练时就设计好的 KV 压缩方案，效果最可靠。H2O 和 SnapKV 是"事后补救"——对没有 MLA 的模型（如 LLaMA）有价值。
 
 ---
 
