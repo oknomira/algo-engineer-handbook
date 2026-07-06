@@ -202,14 +202,23 @@ def apply_rotary_emb(xq, xk, freqs_cis):
 
 ```python
 def apply_rotary_emb_simple(xq, xk, sin, cos):
-    # sin, cos: (seq_len, dim) 预计算
-    # xq, xk: (batch, heads, seq_len, dim)
-    # 将最后一维切成两半轮流旋转
     xq_rot = xq.clone()
-    # 奇数维：x_{2i+1} = x_{2i+1} * cos(mθ_i) - x_{2i} * sin(mθ_i)
-    # 偶数维：x_{2i}   = x_{2i}   * cos(mθ_i) + x_{2i+1} * sin(mθ_i)
     return xq * cos + rotate_half(xq) * sin
 ```
+
+**核心推导——为什么 RoPE 天然编码相对位置**：
+
+用复数表示，位置 $m$ 的 token 被编码为 $x_m \\cdot e^{im\\theta}$，位置 $n$ 的 token 为 $x_n \\cdot e^{in\\theta}$。两者的内积（即 Attention 分数）为：
+
+$$(x_m e^{im\\theta})^T (x_n e^{in\\theta}) = x_m^T x_n \\cdot e^{i(m-n)\\theta}$$
+
+关键性质：内积**只依赖于相对位置** $(m-n)$，与绝对位置 $m, n$ 无关。这赋予 RoPE 天然的平移不变性——两个 token 的交互强度只取决于它们之间的距离，不取决于它们在序列中的绝对位置。这是 RoPE 优于绝对位置编码和 ALiBi 的数学基础。
+
+在实际实现中，复数乘法 $x \\cdot e^{im\\theta}$ 等价于 2D 平面上的旋转。将 $d$ 维向量 $x$ 按相邻两维分组为 $d/2$ 个 2D 向量，每组独立旋转 $m\\theta_i$ 角度：
+
+$$\\begin{pmatrix} x_{2i} \\\\ x_{2i+1} \\end{pmatrix} \\rightarrow \\begin{pmatrix} \\cos(m\\theta_i) & -\\sin(m\\theta_i) \\\\ \\sin(m\\theta_i) & \\cos(m\\theta_i) \\end{pmatrix} \\begin{pmatrix} x_{2i} \\\\ x_{2i+1} \\end{pmatrix}$$
+
+不同维度的旋转频率 $\\theta_i$ 呈几何级数递减——低维度旋转快（编码短程位置），高维度旋转慢（编码长程位置）。
 
 ### 11.2.2 RoPE 外推方法对比
 
@@ -412,21 +421,14 @@ $$
 
 **标准 Causal LM 的交叉熵损失**：
 
-$$
-\mathcal{L} = -\frac{1}{N} \sum_{i=1}^N \log P(x_i | x_{\lt i})
-$$
+$$\mathcal{L} = -\frac{1}{N} \sum_{i=1}^N \log P(x_i | x_{\lt i})$$
 
 PyTorch 实现中的正确姿势：
 
 ```python
 def causal_lm_loss(logits, labels, ignore_index=-100):
-    # logits: (batch, seq_len, vocab_size)
-    # labels: (batch, seq_len)
-    # 将 logits 和 labels 对齐到预测对的
-    shift_logits = logits[:, :-1, :]     # 预测下一个 token
-    shift_labels = labels[:, 1:]         # 实际的下一个 token
-
-    # 这个 reshape 是标准写法——不能省！
+    shift_logits = logits[:, :-1, :]
+    shift_labels = labels[:, 1:]
     loss = F.cross_entropy(
         shift_logits.reshape(-1, shift_logits.size(-1)),
         shift_labels.reshape(-1),
@@ -435,7 +437,19 @@ def causal_lm_loss(logits, labels, ignore_index=-100):
     return loss
 ```
 
-**为什么需要 `ignore_index=-100`**？在 packing 训练（多个序列拼成一条）时，不同序列的边界处 loss 应被 mask 掉。默认 `ignore_index=-100` 是 PyTorch 的约定——在 MMLU 等评测中用于计算准确率时同样有效。
+**数值稳定性——logsumexp 技巧**：
+
+Cross-entropy 内部计算 softmax + log：$\\log(\\sum_j e^{z_j}) - z_k$。当 $z_j$ 中的最大值很大时（如 80+），$\\sum e^{z_j}$ 会溢出 FP16。标准实现中通过减去最大值来稳定：
+
+$$\\text{logsumexp}(z) = \\max(z) + \\log\\left(\\sum_j e^{z_j - \\max(z)}\\right)$$
+
+PyTorch 的 `F.cross_entropy` 内部已实现此技巧，但自定义 loss 时需要注意。在混合精度训练中，logits 可能已经是 FP16——**建议在交叉熵前将 logits 转为 FP32**，避免 FP16 的 $\\exp$ 溢出：
+
+```python
+loss = F.cross_entropy(logits.float(), labels, ignore_index=-100)
+```
+
+**为什么需要 `ignore_index=-100`**？在 packing 训练（多个序列拼成一条）时，不同序列的边界处 loss 应被 mask 掉。默认 `ignore_index=-100` 是 PyTorch 的约定。
 
 ### 11.5.2 KL 散度家族
 
