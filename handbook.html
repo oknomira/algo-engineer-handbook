@@ -6004,359 +6004,9 @@ c100.7 8.3 195.3 44 280 108 55.3 42 101.7 93 139 153l9 14c2.7-4 5.7-8.7 9-14
 </tbody>
 </table>
 <hr />
-<h2 id="102-claude-code">10.2 Claude Code 架构深度分析</h2>
-<p>Claude Code 是 Anthropic 推出的终端原生 coding agent。2026 年 3 月，其约 512,000 行 TypeScript 源码意外泄露（因 npm 包中包含 60MB 调试文件），引发了社区对 agent 系统架构的广泛研究。以下分析基于 VILA-Lab 的逆向工程论文 [2604.14228] 和社区研究成果。</p>
-<h3 id="1021-harness">10.2.1 架构总览：五层 Harness</h3>
-<p>Claude Code 的核心不是模型能力，而是 <strong>Harness（框架层）</strong>——一个精密的执行系统，将模型能力安全地嵌入终端环境。社区将其架构总结为五层：</p>
-<div class="codehilite"><pre><span></span><code>┌─────────────────────────────────────────────────┐
-│  ① 工具层 (Tool Layer)                           │
-│  ┌─────────────────────────────────────────────┐ │
-│  │  Read/Edit/Search/Grep/Bash/Glob 等 ~20 个  │ │
-│  │  预定义工具，每个工具精确限定 action space     │ │
-│  └─────────────────────────────────────────────┘ │
-├─────────────────────────────────────────────────┤
-│  ② 状态管理层 (State Management)                 │
-│  ┌─────────────────────────────────────────────┐ │
-│  │  上下文窗口管理 → Token 预算跟踪              │ │
-│  │  对话历史 → 滑动窗口 + 摘要压缩                │ │
-│  │  文件状态 → 脏文件追踪、diff 缓存               │ │
-│  └─────────────────────────────────────────────┘ │
-├─────────────────────────────────────────────────┤
-│  ③ 安全层 (Safety Layer)                         │
-│  ┌─────────────────────────────────────────────┐ │
-│  │  Tool Permission → 每次工具调用的权限确认      │ │
-│  │  Undercover Mode → 防止泄露内部代号            │ │
-│  │  Approval Gate → 高风险操作的二次确认           │ │
-│  └─────────────────────────────────────────────┘ │
-├─────────────────────────────────────────────────┤
-│  ④ 上下文管理层 (Context Manager)                 │
-│  ┌─────────────────────────────────────────────┐ │
-│  │  自动读取 CLAUDE.md / .claude/ 作为项目上下文  │ │
-│  │  CLAN（Claude 局域网）→ 持久化项目知识          │ │
-│  │  三層记忆系统：inline → memory.md → 持久化存储   │ │
-│  └─────────────────────────────────────────────┘ │
-├─────────────────────────────────────────────────┤
-│  ⑤ 执行层 (Execution Layer)                      │
-│  ┌─────────────────────────────────────────────┐ │
-│  │  后台子代理（idle 时自动更新文档）              │ │
-│  │  Git 操作管理 → 自动 commit 规划               │ │
-│  │  错误恢复 → 检测失败后自动回退重试               │ │
-│  └─────────────────────────────────────────────┘ │
-└─────────────────────────────────────────────────┘
-</code></pre></div>
-
-<h3 id="1022">10.2.2 十三项设计原则</h3>
-<p>VILA-Lab 的论文从 5 项 Human Values 推导出 13 项设计原则：</p>
-<table>
-<thead>
-<tr>
-<th>Human Value</th>
-<th>设计原则</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><strong>人类决策权威</strong></td>
-<td>1. 每次工具调用前请求确认；2. 用户可以随时打断、修改、拒绝</td>
-</tr>
-<tr>
-<td><strong>安全与可靠</strong></td>
-<td>3. 精确限定的工具接口；4. 沙箱化命令执行；5. 不可逆操作设确认门</td>
-</tr>
-<tr>
-<td><strong>可靠执行</strong></td>
-<td>6. 幂等操作优先；7. 自动错误恢复；8. 渐进式提交（小步快跑）</td>
-</tr>
-<tr>
-<td><strong>能力放大</strong></td>
-<td>9. 后台预加载；10. 持续的自我优化代码库（空闲时自动读文件更新文档）</td>
-</tr>
-<tr>
-<td><strong>上下文适应</strong></td>
-<td>11. 项目上下文文件（CLAUDE.md）；12. 分层记忆系统；13. 自适应窗口管理</td>
-</tr>
-</tbody>
-</table>
-<h3 id="1023">10.2.3 三層记忆系统</h3>
-<p>Claude Code 的记忆架构被认为是一个重要创新：</p>
-<ol>
-<li><strong>Inline</strong>（当前对话）：直接写在 system prompt 中的短期指令</li>
-<li><strong>memory.md</strong>（工作记忆）：指针索引文件，记录哪些信息已持久化、哪些需要补充</li>
-<li><strong>持久化存储</strong>（长期记忆）：文件系统中的结构化知识，跨会话保留</li>
-</ol>
-<p>关键的 self-healing 机制：当 Claude Code 空闲时，会自动触发子代理阅读文件、更新文档——把"维护项目知识"变成后台任务。</p>
-<p>（参考：VILA-Lab, 2026, "Dive into Claude Code: The Design Space of Today's and Future AI Agent Systems" [2604.14228]；Engineer's Codex 深度分析；Ken Huang 的 10 个设计模式分析）</p>
-<hr />
-<h2 id="103-hermes-agent">10.3 Hermes Agent 架构分析</h2>
-<p>Hermes Agent 是 Nous Research 开发的开源 agent 系统，其核心理念是<strong>自我改进的学习循环</strong>。</p>
-<h3 id="1031">10.3.1 核心架构</h3>
-<div class="codehilite"><pre><span></span><code>┌─────────────────────────────────────────────────┐
-│<span class="w">  </span>①<span class="w"> </span><span class="nv">Agent</span><span class="w"> </span><span class="k">Loop</span><span class="w"> </span><span class="ss">(</span>单<span class="w"> </span><span class="nv">Agent</span><span class="w"> </span>持久循环<span class="ss">)</span><span class="w">                 </span>│
-│<span class="w">  </span>┌─────────────────────────────────────────────┐<span class="w"> </span>│
-│<span class="w">  </span>│<span class="w">  </span>单层<span class="w"> </span><span class="k">while</span><span class="w"> </span>循环：观察<span class="w"> </span>→<span class="w"> </span>思考<span class="w"> </span>→<span class="w"> </span>行动<span class="w"> </span>→<span class="w"> </span>反馈<span class="w">    </span>│<span class="w"> </span>│
-│<span class="w">  </span>│<span class="w">  </span>无编排层、无<span class="w"> </span><span class="nv">swarm</span><span class="w"> </span>→<span class="w"> </span>设计极简<span class="w">                </span>│<span class="w"> </span>│
-│<span class="w">  </span>└─────────────────────────────────────────────┘<span class="w"> </span>│
-├─────────────────────────────────────────────────┤
-│<span class="w">  </span>②<span class="w"> </span>技能系统<span class="w"> </span><span class="ss">(</span><span class="nv">Skill</span><span class="w"> </span><span class="nv">System</span><span class="ss">)</span><span class="w">   </span>★<span class="w"> </span>核心创新<span class="w">           </span>│
-│<span class="w">  </span>┌─────────────────────────────────────────────┐<span class="w"> </span>│
-│<span class="w">  </span>│<span class="w">  </span>运行时发现<span class="w"> </span>→<span class="w"> </span>从经验中自动创建技能<span class="w"> </span><span class="ss">(</span><span class="nv">SKILL</span>.<span class="nv">md</span><span class="ss">)</span><span class="w">   </span>│<span class="w"> </span>│
-│<span class="w">  </span>│<span class="w">  </span>动态加载<span class="w"> </span>→<span class="w"> </span>按需加载相关技能到<span class="w"> </span><span class="nv">context</span><span class="w">          </span>│<span class="w"> </span>│
-│<span class="w">  </span>│<span class="w">  </span>技能优化<span class="w"> </span>→<span class="w"> </span>使用中发现缺失时自动补全<span class="w">             </span>│<span class="w"> </span>│
-│<span class="w">  </span>└─────────────────────────────────────────────┘<span class="w"> </span>│
-├─────────────────────────────────────────────────┤
-│<span class="w">  </span>③<span class="w"> </span>多平台桥接<span class="w"> </span><span class="ss">(</span><span class="nv">Multi</span><span class="o">-</span><span class="nv">platform</span><span class="w"> </span><span class="nv">Bridge</span><span class="ss">)</span><span class="w">             </span>│
-│<span class="w">  </span>┌─────────────────────────────────────────────┐<span class="w"> </span>│
-│<span class="w">  </span>│<span class="w">  </span>同一<span class="w"> </span><span class="nv">agent</span><span class="w"> </span>逻辑对接到<span class="w"> </span><span class="nv">Telegram</span><span class="o">/</span><span class="nv">WeChat</span><span class="o">/</span><span class="nv">Discord</span>│<span class="w"> </span>│
-│<span class="w">  </span>│<span class="w">  </span><span class="nv">CLI</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="nv">SSH</span><span class="w"> </span><span class="o">/</span><span class="w"> </span>桌面多种运行模式<span class="w">                  </span>│<span class="w"> </span>│
-│<span class="w">  </span>│<span class="w">  </span>消息路由<span class="w"> </span>→<span class="w"> </span><span class="s2">&quot;从微信收到请求，回复到Telegram&quot;</span><span class="w">     </span>│<span class="w"> </span>│
-│<span class="w">  </span>└─────────────────────────────────────────────┘<span class="w"> </span>│
-├─────────────────────────────────────────────────┤
-│<span class="w">  </span>④<span class="w"> </span>工具系统<span class="w"> </span><span class="ss">(</span><span class="nv">Tool</span><span class="w"> </span><span class="nv">System</span><span class="ss">)</span><span class="w">                        </span>│
-│<span class="w">  </span>┌─────────────────────────────────────────────┐<span class="w"> </span>│
-│<span class="w">  </span>│<span class="w">  </span><span class="nv">Hermes</span><span class="w"> </span>内置工具：文件<span class="o">/</span>终端<span class="o">/</span>搜索<span class="o">/</span>浏览器<span class="o">/</span>委托<span class="w">    </span>│<span class="w"> </span>│
-│<span class="w">  </span>│<span class="w">  </span><span class="nv">MCP</span><span class="w"> </span>协议支持<span class="w"> </span>→<span class="w"> </span>可接入外部<span class="w"> </span><span class="nv">MCP</span><span class="w"> </span><span class="nv">server</span><span class="w"> </span>的工具<span class="w">   </span>│<span class="w"> </span>│
-│<span class="w">  </span>│<span class="w">  </span>工具按需注册<span class="w"> </span>→<span class="w"> </span>非全局加载，减少<span class="w"> </span><span class="nv">token</span><span class="w"> </span>开销<span class="w">     </span>│<span class="w"> </span>│
-│<span class="w">  </span>└─────────────────────────────────────────────┘<span class="w"> </span>│
-├─────────────────────────────────────────────────┤
-│<span class="w">  </span>⑤<span class="w"> </span>记忆系统<span class="w"> </span><span class="ss">(</span><span class="nv">Memory</span><span class="w"> </span><span class="nv">System</span><span class="ss">)</span><span class="w">                      </span>│
-│<span class="w">  </span>┌─────────────────────────────────────────────┐<span class="w"> </span>│
-│<span class="w">  </span>│<span class="w">  </span>持久化<span class="w"> </span><span class="nv">memory</span><span class="w"> </span>→<span class="w"> </span><span class="nv">user</span><span class="w"> </span><span class="nv">profile</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nv">task</span><span class="w"> </span><span class="nv">notes</span><span class="w">   </span>│<span class="w"> </span>│
-│<span class="w">  </span>│<span class="w">  </span>会话搜索<span class="w"> </span>→<span class="w"> </span><span class="nv">FTS5</span><span class="w"> </span>全文检索历史对话<span class="w">              </span>│<span class="w"> </span>│
-│<span class="w">  </span>│<span class="w">  </span>自动裁剪<span class="w"> </span>→<span class="w"> </span><span class="mi">60</span><span class="w"> </span>秒超时清理释放上下文<span class="w">             </span>│<span class="w"> </span>│
-│<span class="w">  </span>└─────────────────────────────────────────────┘<span class="w"> </span>│
-└─────────────────────────────────────────────────┘
-</code></pre></div>
-
-<h3 id="1032-hermes">10.3.2 Hermes 的核心创新：学习循环</h3>
-<p>与 Claude Code 强调"安全精确的 harness"不同，Hermes 的独特价值在于 <strong>Learning Loop</strong>：</p>
-<div class="codehilite"><pre><span></span><code>用户完成任务 → agent 反思过程
-  → 发现重复模式 → 自动创建 SKILL.md
-  → 下次遇到类似任务 → 加载 skill 优化行为
-  → 运行中发现 skill 过时 → 自动补全修正
-</code></pre></div>
-
-<p>这种设计让 Hermes 具备<strong>跨会话的能力进化</strong>——用得越多，对用户的工作方式越了解。</p>
-<h3 id="1033-hermes-vs-openclaw-vs-claude-code">10.3.3 Hermes vs OpenClaw vs Claude Code</h3>
-<table>
-<thead>
-<tr>
-<th>维度</th>
-<th>Hermes Agent</th>
-<th>OpenClaw</th>
-<th>Claude Code</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><strong>开源</strong></td>
-<td>✅ 完全开源 (MIT)</td>
-<td>✅ 完全开源</td>
-<td>❌ 闭源（源码泄露可参考）</td>
-</tr>
-<tr>
-<td><strong>核心哲学</strong></td>
-<td>学习循环 + 自我改进</td>
-<td>独立开放 agent 系统</td>
-<td>安全 harness + 精确执行</td>
-</tr>
-<tr>
-<td><strong>Agent Loop</strong></td>
-<td>单层 while，极简</td>
-<td>模块化可定制</td>
-<td>五层 harness 高度工程化</td>
-</tr>
-<tr>
-<td><strong>记忆系统</strong></td>
-<td>持久化 memory + 会话搜索</td>
-<td>自实现持久化记忆</td>
-<td>三層記憶 (inline/memory.md/持久化)</td>
-</tr>
-<tr>
-<td><strong>工具系统</strong></td>
-<td>内置工具 + MCP 协议</td>
-<td>插件式工具架构</td>
-<td>预定义 ~20 个精确工具</td>
-</tr>
-<tr>
-<td><strong>技能系统</strong></td>
-<td>✅ 运行时自创建/优化</td>
-<td>❌ 无</td>
-<td>❌ 无（但有 project context）</td>
-</tr>
-<tr>
-<td><strong>多平台</strong></td>
-<td>✅ 原生多平台 (Telegram/WeChat/CLI)</td>
-<td>❌ CLI 为主</td>
-<td>❌ CLI 为主</td>
-</tr>
-<tr>
-<td><strong>子代理</strong></td>
-<td>✅ delegate_task（受控委托）</td>
-<td>有</td>
-<td>✅ 后台 idle 子代理</td>
-</tr>
-<tr>
-<td><strong>学习能力</strong></td>
-<td>⭐⭐⭐⭐⭐ 跨会话持续学习</td>
-<td>⭐⭐ 固定行为</td>
-<td>⭐⭐⭐ 项目级 context 适应</td>
-</tr>
-</tbody>
-</table>
-<p><strong>关键差异总结</strong>：
-- <strong>Claude Code</strong> 赢在 Harness 的工程完整度（安全、权限、恢复机制最成熟）
-- <strong>Hermes</strong> 赢在 Learning Loop——是目前唯一能在运行时自建技能、跨会话进化的 agent
-- <strong>OpenClaw</strong> 作为开源参考实现，提供了模块化可定制的 agent 框架</p>
-<p>（参考：Nous Research, "Hermes Agent Documentation" [hermes-agent.nousresearch.com]；VILA-Lab [2604.14228]）</p>
-<hr />
-<h2 id="104-agent">10.4 Agent 框架全景</h2>
-<h3 id="1041-langchain-langgraph">10.4.1 LangChain / LangGraph</h3>
-<p>LangChain 是最广泛使用的 agent 开发框架，提供完整的工具链：</p>
-<ul>
-<li><strong>LangChain Core</strong>：基础的 LLM 调用、Prompt 模板、工具接口</li>
-<li><strong>LangGraph</strong>：有状态的 agent 图（StateGraph），支持分支、循环和条件跳转</li>
-<li><strong>LangSmith</strong>：调试、测试、监控 agent 行为</li>
-<li><strong>LangServe</strong>：将 agent 部署为 API</li>
-</ul>
-<p>核心概念：
-- <strong>Tool</strong>：任何函数都可以包装为 agent 可调用的工具
-- <strong>AgentExecutor</strong>：ReAct 风格的 agent loop
-- <strong>Memory</strong>：ConversationBufferMemory、SummaryMemory 等
-- <strong>Runnable</strong>：可组合的执行链</p>
-<h3 id="1042-openclaw">10.4.2 OpenClaw</h3>
-<p>OpenClaw 是一个独立的开源 agent 框架，设计定位与 Claude Code 类似但完全开源。其架构深度分析如下。</p>
-<p><strong>Agent Loop 设计</strong>：</p>
-<p>与 Claude Code 的五层 harness 和 Hermes 的单层 while 循环不同，OpenClaw 采用<strong>模块化可替换</strong>的 agent loop 架构：</p>
-<div class="codehilite"><pre><span></span><code>┌─────────────────────────────────────────────────┐
-│  Planner (可替换)                                │
-│  ┌─────────────────────────────────────────────┐ │
-│  │  ReAct / Plan-Execute / Tree-of-Thought     │ │
-│  │  运行时选择策略，不同任务用不同 planner       │ │
-│  └─────────────────────────────────────────────┘ │
-├─────────────────────────────────────────────────┤
-│  Executor (可替换)                               │
-│  ┌─────────────────────────────────────────────┐ │
-│  │  工具调用引擎 → 统一执行接口                  │ │
-│  │  并行/串行调度 → 依赖分析自动决策              │ │
-│  └─────────────────────────────────────────────┘ │
-├─────────────────────────────────────────────────┤
-│  Memory (可替换)                                 │
-│  ┌─────────────────────────────────────────────┐ │
-│  │  短期记忆 → 对话窗口管理                      │ │
-│  │  长期记忆 → 文件持久化，跨会话状态保留          │ │
-│  │  可插拔后端 → 本地文件 / 向量数据库            │ │
-│  └─────────────────────────────────────────────┘ │
-└─────────────────────────────────────────────────┘
-</code></pre></div>
-
-<p>这种模块化设计使得：
-- 不同任务可以选用不同的 planner——简单任务用 ReAct（低延迟），复杂任务用 Plan-Execute（多步规划）
-- 记忆后端可以按需替换——本地开发用文件存储，生产环境用向量数据库
-- 工具系统通过统一接口注册，支持自定义工具的热插拔</p>
-<p><strong>工具系统</strong>：
-工具注册采用函数式模式，任何 Python 函数通过装饰器即可注册为 agent 工具。工具模式使用 JSON Schema 描述参数，与 OpenAI function calling 格式兼容。支持工具分组——不同任务加载不同工具子集，避免"工具爆炸"问题。</p>
-<p><strong>与 Claude Code / Hermes 的差异</strong>：
-- 不像 Claude Code 有精密的安全层和权限确认机制——OpenClaw 偏向「信任模型」而非「安全 harness」
-- 不像 Hermes 有 Learning Loop 和自动技能创建——OpenClaw 的行为模式是静态的，需人工配置
-- 但模块化设计使其成为<strong>研究 agent 架构</strong>的理想平台——可以独立测试不同 planner/executor/memory 组合的效果</p>
-<p>（参考：OpenClaw GitHub 仓库；社区分析）</p>
-<h3 id="1043-mcp">10.4.3 MCP 协议深度解析</h3>
-<p>MCP（Model Context Protocol）由 Anthropic 在 2024.11 开源，正逐步成为 Agent-to-Tool 通信的行业标准。与高层概述不同，本节深入协议实现层面。</p>
-<p><strong>协议栈</strong>：</p>
-<div class="codehilite"><pre><span></span><code><span class="err">┌──────────────────────────────────────┐</span>
-<span class="err">│</span><span class="w">  </span><span class="n">Agent</span><span class="w"> </span><span class="p">(</span><span class="n">MCP</span><span class="w"> </span><span class="n">Client</span><span class="p">)</span><span class="w">                  </span><span class="err">│</span>
-<span class="err">│</span><span class="w">  </span><span class="err">┌────────────────────────────────┐</span><span class="w">   </span><span class="err">│</span>
-<span class="err">│</span><span class="w">  </span><span class="err">│</span><span class="w">  </span><span class="n">tools</span><span class="o">/</span><span class="n">list</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="err">发现可用工具</span><span class="w">     </span><span class="err">│</span><span class="w">   </span><span class="err">│</span>
-<span class="err">│</span><span class="w">  </span><span class="err">│</span><span class="w">  </span><span class="n">tools</span><span class="o">/</span><span class="n">call</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="err">调用工具</span><span class="w">         </span><span class="err">│</span><span class="w">   </span><span class="err">│</span>
-<span class="err">│</span><span class="w">  </span><span class="err">│</span><span class="w">  </span><span class="n">resources</span><span class="o">/</span><span class="n">read</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="err">读取数据源</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">│</span>
-<span class="err">│</span><span class="w">  </span><span class="err">│</span><span class="w">  </span><span class="n">prompts</span><span class="o">/</span><span class="n">get</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="err">获取提示模板</span><span class="w">    </span><span class="err">│</span><span class="w">   </span><span class="err">│</span>
-<span class="err">│</span><span class="w">  </span><span class="err">└────────────────────────────────┘</span><span class="w">   </span><span class="err">│</span>
-<span class="err">├──────────────────────────────────────┤</span>
-<span class="err">│</span><span class="w">  </span><span class="n">Transport</span><span class="w"> </span><span class="n">Layer</span><span class="w">                     </span><span class="err">│</span>
-<span class="err">│</span><span class="w">  </span><span class="err">┌──────────┬──────────┬──────────┐</span><span class="w">  </span><span class="err">│</span>
-<span class="err">│</span><span class="w">  </span><span class="err">│</span><span class="w">  </span><span class="n">stdio</span><span class="w">   </span><span class="err">│</span><span class="n">HTTP</span><span class="o">+</span><span class="n">SSE</span><span class="w">  </span><span class="err">│</span><span class="n">WebSocket</span><span class="w"> </span><span class="err">│</span><span class="w">  </span><span class="err">│</span>
-<span class="err">│</span><span class="w">  </span><span class="err">│</span><span class="w"> </span><span class="p">(</span><span class="err">本地</span><span class="p">)</span><span class="w">   </span><span class="err">│</span><span class="w"> </span><span class="p">(</span><span class="err">远程</span><span class="p">)</span><span class="w">   </span><span class="err">│</span><span class="w"> </span><span class="p">(</span><span class="err">双向</span><span class="p">)</span><span class="w">   </span><span class="err">│</span><span class="w">  </span><span class="err">│</span>
-<span class="err">│</span><span class="w">  </span><span class="err">└──────────┴──────────┴──────────┘</span><span class="w">  </span><span class="err">│</span>
-<span class="err">├──────────────────────────────────────┤</span>
-<span class="err">│</span><span class="w">  </span><span class="n">MCP</span><span class="w"> </span><span class="n">Server</span><span class="w">                          </span><span class="err">│</span>
-<span class="err">│</span><span class="w">  </span><span class="err">┌────────────────────────────────┐</span><span class="w">   </span><span class="err">│</span>
-<span class="err">│</span><span class="w">  </span><span class="err">│</span><span class="w">  </span><span class="err">工具实现</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="err">资源提供</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="err">安全管理</span><span class="w"> </span><span class="err">│</span><span class="w">   </span><span class="err">│</span>
-<span class="err">│</span><span class="w">  </span><span class="err">└────────────────────────────────┘</span><span class="w">   </span><span class="err">│</span>
-<span class="err">└──────────────────────────────────────┘</span>
-</code></pre></div>
-
-<p><strong>三种 Transport 实现细节</strong>：</p>
-<table>
-<thead>
-<tr>
-<th>Transport</th>
-<th>启动方式</th>
-<th>通信机制</th>
-<th>适用场景</th>
-<th>限制</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><strong>stdio</strong></td>
-<td>Agent 启动子进程 (<code>npx</code>/<code>uvx</code>)</td>
-<td>父进程 stdin/stdout 通信</td>
-<td>本地工具（filesystem、git、database）</td>
-<td>仅限同机，需安装运行时依赖</td>
-</tr>
-<tr>
-<td><strong>HTTP+SSE</strong></td>
-<td>Agent 连接远程 URL</td>
-<td>HTTP POST 请求 + SSE 推送</td>
-<td>远程服务（企业 API、共享 MCP server）</td>
-<td>需要网络可达，需配置鉴权</td>
-</tr>
-<tr>
-<td><strong>WebSocket</strong></td>
-<td>Agent 建立 WebSocket 连接</td>
-<td>双向实时消息</td>
-<td>需要服务端推送的场景</td>
-<td>实现复杂度高，较少使用</td>
-</tr>
-</tbody>
-</table>
-<p><strong>工具发现与调用流程</strong>（以 stdio 为例）：</p>
-<div class="codehilite"><pre><span></span><code><span class="mf">1.</span><span class="w"> </span><span class="n">Agent</span><span class="w"> </span><span class="n">启动</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="n">spawn</span><span class="w"> </span><span class="n">MCP</span><span class="w"> </span><span class="n">Server</span><span class="w"> </span><span class="n">子进程</span>
-<span class="mf">2.</span><span class="w"> </span><span class="n">Initialize</span><span class="w"> </span><span class="n">握手</span><span class="err">：</span><span class="n">Client</span><span class="w"> </span><span class="err">↔</span><span class="w"> </span><span class="n">Server</span><span class="w"> </span><span class="n">交换能力声明</span>
-<span class="w">   </span><span class="err">→</span><span class="w"> </span><span class="n">Client</span><span class="p">:</span><span class="w"> </span><span class="err">{</span><span class="w"> </span><span class="s">&quot;capabilities&quot;</span><span class="p">:</span><span class="w"> </span><span class="err">{</span><span class="w"> </span><span class="s">&quot;roots&quot;</span><span class="p">:</span><span class="w"> </span><span class="err">{</span><span class="mf">...</span><span class="err">}</span><span class="w"> </span><span class="err">}</span><span class="w"> </span><span class="err">}</span>
-<span class="w">   </span><span class="err">→</span><span class="w"> </span><span class="n">Server</span><span class="p">:</span><span class="w"> </span><span class="err">{</span><span class="w"> </span><span class="s">&quot;capabilities&quot;</span><span class="p">:</span><span class="w"> </span><span class="err">{</span><span class="w"> </span><span class="s">&quot;tools&quot;</span><span class="p">:</span><span class="w"> </span><span class="err">{</span><span class="mf">...</span><span class="err">}</span><span class="w"> </span><span class="err">}</span><span class="w"> </span><span class="err">}</span>
-<span class="mf">3.</span><span class="w"> </span><span class="kr">to</span><span class="n">ols</span><span class="o">/</span><span class="kr">list</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="n">Server</span><span class="w"> </span><span class="n">返回工具列表</span><span class="err">：</span>
-<span class="w">   </span><span class="err">[{</span><span class="w"> </span><span class="s">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;read_file&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;description&quot;</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;...&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;inputSchema&quot;</span><span class="p">:</span><span class="w"> </span><span class="err">{</span><span class="mf">...</span><span class="err">}</span><span class="w"> </span><span class="err">}]</span>
-<span class="mf">4.</span><span class="w"> </span><span class="n">Agent</span><span class="w"> </span><span class="n">将工具注册到自己的工具注册表</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="n">名称加前缀</span><span class="w"> </span><span class="p">(</span><span class="n">mcp_</span><span class="err">{</span><span class="n">server</span><span class="err">}</span><span class="n">_</span><span class="err">{</span><span class="kr">to</span><span class="n">ol</span><span class="err">}</span><span class="p">)</span>
-<span class="mf">5.</span><span class="w"> </span><span class="n">用户请求</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="n">LLM</span><span class="w"> </span><span class="n">选择工具</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="kr">to</span><span class="n">ols</span><span class="o">/</span><span class="n">call</span><span class="p">:</span>
-<span class="w">   </span><span class="err">{</span><span class="w"> </span><span class="s">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;read_file&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;arguments&quot;</span><span class="p">:</span><span class="w"> </span><span class="err">{</span><span class="w"> </span><span class="s">&quot;path&quot;</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;/tmp/test.txt&quot;</span><span class="w"> </span><span class="err">}</span><span class="w"> </span><span class="err">}</span>
-<span class="mf">6.</span><span class="w"> </span><span class="n">Server</span><span class="w"> </span><span class="n">返回结果</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="n">Agent</span><span class="w"> </span><span class="n">将结果注入上下文</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="n">LLM</span><span class="w"> </span><span class="n">继续推理</span>
-</code></pre></div>
-
-<p><strong>Hermes Agent 的 MCP 实现</strong>（基于官方参考文档）：</p>
-<p>Hermes 内置原生 MCP Client，实现细节如下：</p>
-<ul>
-<li><strong>连接管理</strong>：每个 MCP Server 作为独立 asyncio Task 在后台 daemon 线程中运行，连接在 Agent 进程生命周期内持久保持</li>
-<li><strong>自动发现</strong>：启动时调用 <code>discover_mcp_tools()</code>，逐个连接配置的 server，调用 <code>list_tools()</code> 发现工具，注册到 Hermes 工具注册表</li>
-<li><strong>断线重连</strong>：连接断开后自动重连，指数退避（1s→2s→4s→8s→16s），最多 5 次重试，上限 60s</li>
-<li><strong>工具命名</strong>：<code>mcp_{server_name}_{tool_name}</code>——名称中的连字符/点自动替换为下划线（LLM API 兼容性）</li>
-<li><strong>安全设计</strong>：</li>
-<li>Stdio 服务器<strong>不继承 shell 环境变量</strong>——仅传递安全基线（<code>PATH</code>, <code>HOME</code>, <code>USER</code>, <code>LANG</code> 等），防止 credential 泄露</li>
-<li>工具调用失败的错误消息中的 credential 模式自动脱敏（<code>ghp_...</code>, <code>sk-...</code>, <code>token=</code> 等）</li>
-<li>支持 <code>sampling/createMessage</code>——MCP Server 可请求 LLM 推理（Agent-in-the-loop），配有速率限制（max_rpm）和工具循环上限（max_tool_rounds）</li>
-</ul>
-<p><strong>构建 MCP Server 的核心要点</strong>：</p>
-<ol>
-<li><strong>工具 Schema 就是 Prompt 工程</strong>——<code>description</code> 字段决定了 LLM 能否正确选择该工具。模糊描述导致工具调用错误</li>
-<li><strong>超时设计</strong>：每个工具调用需设置超时（Hermes 默认 120s），connect_timeout 独立（默认 60s）</li>
-<li><strong>错误处理</strong>：返回结构化错误 <code>{"error": "..."}</code> 而非抛异常——Agent 依赖错误信息做错误恢复</li>
-<li><strong>幂等性</strong>：工具调用可能被重试，需保证可重入安全</li>
-</ol>
-<p>（参考：MCP 官方规范 [modelcontextprotocol.io]；Hermes Agent 原生 MCP 参考文档）</p>
-<hr />
-<h2 id="105-agent">10.5 Agent 评测基准</h2>
-<p>评估 agent 能力比评估 LLM 单模型复杂得多——不仅看模型智力，还看工具使用、规划、容错和长程任务执行能力。</p>
-<h3 id="1051">10.5.1 主要基准一览</h3>
+<h2 id="102-agent">10.2 Agent 评测基准</h2>
+<p>在深入具体系统之前，首先需要知道如何评估一个 Agent。评估 agent 能力比评估 LLM 单模型复杂得多——不仅看模型智力，还看工具使用、规划、容错和长程任务执行能力。</p>
+<h3 id="1021">10.2.1 主要基准一览</h3>
 <table>
 <thead>
 <tr>
@@ -6451,7 +6101,7 @@ c100.7 8.3 195.3 44 280 108 55.3 42 101.7 93 139 153l9 14c2.7-4 5.7-8.7 9-14
 </tr>
 </tbody>
 </table>
-<h3 id="1052-swe-bench">10.5.2 SWE-bench 详解</h3>
+<h3 id="1022-swe-bench">10.2.2 SWE-bench 详解</h3>
 <p>SWE-bench 是最具影响力的 agent 编码基准，由普林斯顿大学团队开发。方法：</p>
 <ol>
 <li>从真实 GitHub 仓库中提取 Issue + 对应的 PR（合并后的 patch 作为 ground truth）</li>
@@ -6472,7 +6122,7 @@ c100.7 8.3 195.3 44 280 108 55.3 42 101.7 93 139 153l9 14c2.7-4 5.7-8.7 9-14
 - 有团队发现可以利用 benchmark 取巧（如直接输出常见的 commit message 模式）
 - <strong>SWE-bench Pro</strong> 进一步提高了标注质量
 - 2026 年有研究发现 8 个主流 agent benchmark 存在系统性瑕疵，包括数据泄露</p>
-<h3 id="1053-terminal-bench">10.5.3 Terminal-Bench 详解</h3>
+<h3 id="1023-terminal-bench">10.2.3 Terminal-Bench 详解</h3>
 <p>Terminal-Bench（2601.11868）更注重<strong>真实的工程环境</strong>：</p>
 <ul>
 <li><strong>任务类型</strong>：配置 legacy 系统、部署服务、调试复杂 bug、搭建 CI/CD 等</li>
@@ -6481,7 +6131,7 @@ c100.7 8.3 195.3 44 280 108 55.3 42 101.7 93 139 153l9 14c2.7-4 5.7-8.7 9-14
 <li><strong>v2.1</strong> 增加了人工验证减少误判</li>
 </ul>
 <p>这是目前最能反映"一个工程师在终端上日常做什么"的基准。</p>
-<h3 id="1054-agent">10.5.4 评估 agent 的独特挑战</h3>
+<h3 id="1024-agent">10.2.4 评估 agent 的独特挑战</h3>
 <ol>
 <li><strong>结果（outcome）vs 过程（process）</strong>：两个 agent 都通过了测试，但一个用了 2 步、一个用了 20 步——如何公平比较？</li>
 <li><strong>环境一致性</strong>：agent 的运行环境（Python 版本、依赖版本、网络条件）不同，结果可能大不同</li>
@@ -6489,7 +6139,7 @@ c100.7 8.3 195.3 44 280 108 55.3 42 101.7 93 139 153l9 14c2.7-4 5.7-8.7 9-14
 <li><strong>数据泄露</strong>：如果训练数据包含 benchmark 的测试用例，得分就会虚高</li>
 <li><strong>工具依赖</strong>：agent 得分在很大程度上取决于可用的工具集，而不仅仅是模型能力</li>
 </ol>
-<h3 id="1055">10.5.5 如何选择基准</h3>
+<h3 id="1025">10.2.5 如何选择基准</h3>
 <table>
 <thead>
 <tr>
@@ -6526,458 +6176,362 @@ c100.7 8.3 195.3 44 280 108 55.3 42 101.7 93 139 153l9 14c2.7-4 5.7-8.7 9-14
 </table>
 <p>（参考：SWE-bench [swebench.com]；Terminal-Bench [2601.11868]；GAIA；"How We Broke Top AI Agent Benchmarks" [moogician.github.io]）</p>
 <hr />
-<h2 id="106-agent">10.6 Agent 系统的未来方向</h2>
-<ol>
-<li><strong>Harness &gt; Model</strong>（Claude Code 泄露的启示）：在 agent 系统中，框架层的工程投入比模型选择更重要。Claude Code 只用标准 Claude 模型，但通过精密 harness 实现了远超简单调用的效果。</li>
-<li><strong>Learning Loop 成为差异化</strong>：Hermes 证明了跨会话学习的重要性。下一个差异化点不是"哪个模型更强"，而是"哪个 agent 更了解你的工作方式"。</li>
-<li><strong>工具互操作标准化</strong>：MCP 协议、OpenAPI 规范等的融合，将让 agent 可以"即插即用"任何服务。</li>
-<li><strong>从编码到全行业</strong>：agent 正在从 coding 场景扩展到生物信息、金融、法律等垂直领域。</li>
-<li><strong>评测需要进化</strong>：terminal-bench 2.0 和 process-level 评估代表了评测从"能否完成"向"如何完成"的进化方向。</li>
-</ol>
-<hr />
-<h2 id="107-agent">10.7 Agent 训练方法 🔥</h2>
-<p>Agent 能力的获取已从"靠更大的基座模型 + 更精巧的 prompt"转向<strong>专门的 Agent RL 训练</strong>。2025-2026 年，学术界和工业界在这条路径上取得了实质性突破。</p>
-<h3 id="1071-agent">10.7.1 为什么 Agent 需要专门训练？</h3>
-<p>SFT 教模型"按格式回答"，但 Agent 需要的能力远超格式跟随：</p>
-<table>
-<thead>
-<tr>
-<th>能力</th>
-<th style="text-align: center;">SFT 能教吗？</th>
-<th>为什么需要 RL？</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><strong>多步规划</strong></td>
-<td style="text-align: center;">部分（给例子）</td>
-<td>RL 可以通过探索学习到比示例更优的规划策略</td>
-</tr>
-<tr>
-<td><strong>错误恢复</strong></td>
-<td style="text-align: center;">难以教</td>
-<td>SFT 数据通常是"成功路径"，RL 可以从失败中学习</td>
-</tr>
-<tr>
-<td><strong>工具选择</strong></td>
-<td style="text-align: center;">可以教基础</td>
-<td>RL 优化端到端成功率，自动发现更优的工具使用模式</td>
-</tr>
-<tr>
-<td><strong>长时域执行</strong></td>
-<td style="text-align: center;">不能</td>
-<td>50 步以上的任务，中间奖励信号必不可少</td>
-</tr>
-<tr>
-<td><strong>自我纠错</strong></td>
-<td style="text-align: center;">可以教</td>
-<td>RL 的试错机制天然适合纠错学习</td>
-</tr>
-</tbody>
-</table>
-<h3 id="1072-terminal-bench-rl-agent-grpo">10.7.2 terminal-bench-rl：终端 Agent 的 GRPO 训练</h3>
-<p><a href="https://github.com/Danau5tin/terminal-bench-rl">terminal-bench-rl</a> 是首个将 GRPO 大规模应用于终端 Agent 训练的完整 pipeline。</p>
-<p><strong>核心设计</strong>（Stanford Terminal-Bench #1）：</p>
-<ol>
-<li><strong>环境</strong>：89 个真实终端任务（系统管理、文件操作、脚本编写等）</li>
-<li><strong>奖励</strong>：65% 答案验证（exact match / pass@k）+ 35% LLM-as-Judge（评估过程质量）</li>
-<li><strong>训练</strong>：GRPO 扩展到 32×H100 跨 4 节点，基于 Qwen3 基座</li>
-<li><strong>结果</strong>：<strong>Terminal-Agent-Qwen3-32b</strong> 在 TerminalBench 上取得 Qwen3 类模型最高分</li>
-</ol>
-<p><strong>关键洞察</strong>：纯 SFT 的训练数据无法覆盖终端任务的多样性（command 组合爆炸），RL 的探索机制天然适合这个场景。GRPO 的无 critic 设计降低了训练复杂度。</p>
-<p>（参考：terminal-bench-rl GitHub, ⭐392）</p>
-<h3 id="1073-verl-agent-agent-rl">10.7.3 verl-agent：字节跳动的 Agent RL 框架</h3>
-<p><a href="https://github.com/langfengQ/verl-agent">verl-agent</a> 是 veRL 的 Agent 扩展（⭐1,991, NeurIPS 2025），国内团队的最佳起点。</p>
-<p><strong>核心算法</strong>：</p>
-<table>
-<thead>
-<tr>
-<th>算法</th>
-<th>发表</th>
-<th>核心贡献</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><strong>GiGPO</strong></td>
-<td>NeurIPS 2025</td>
-<td>Group-in-Group PPO：组内+组间双层 Advantage 估计</td>
-</tr>
-<tr>
-<td><strong>GraphGPO</strong></td>
-<td>ICML 2026</td>
-<td>图结构 PPO：对 agent 轨迹构建 DAG，结构化 credit assignment</td>
-</tr>
-<tr>
-<td><strong>HGPO</strong></td>
-<td>ICLR 2026</td>
-<td>分层 PPO：高层规划 + 低层执行的层次化 RL</td>
-</tr>
-</tbody>
-</table>
-<p><strong>关键特性</strong>：
-- 支持<strong>多步 rollout</strong>（step-independent），可扩展到 50+ 步 agent 任务
-- 支持<strong>视觉 + 文本</strong> agent 环境
-- 配套模型和训练数据在 HF 上开源
-- 已有大厂采用：阿里 ROLL、OpenManus-RL</p>
-<blockquote>
-<p>对于国内团队，verl-agent 是目前最成熟的 Agent RL 训练方案——不需要从零搭建 pipeline。</p>
-</blockquote>
-<h3 id="1074-ahe-harness">10.7.4 AHE：不训练模型，训练 Harness</h3>
-<p>Agentic Harness Engineering（AHE, ⭐542）提出了一条<strong>完全不同的路径</strong>：固定基座模型，自动进化包围模型的 harness 组件。</p>
-<p><strong>三层可观测性</strong>：
-1. <strong>Component Observability</strong>：将 harness 分解为 7 个正交组件（系统提示词、工具描述、中间件、skills 等），每个组件 git 版本管理
-2. <strong>Experience Observability</strong>：10M token 的原始轨迹 → 分层报告，优化器可钻取到任何 rollout
-3. <strong>Decision Observability</strong>：提出有证据支持的编辑，预测影响，下一轮自动证伪错误决策</p>
-<p><strong>效果</strong>：10 轮迭代后，Terminal-Bench 2 pass@1 从 <strong>69.7% → 77.0%</strong>（GPT-5.4）。超出了手写 Codex（71.9%）和 ACE/TF-GRPO 基线。</p>
-<blockquote>
-<p>AHE 的洞见：<strong>RL 优化的是模型，AHE 优化的是包围模型的壳。</strong> 两者可以叠加——先用 AHE 找到最优 harness 配置，再对配置下的模型做 RL。</p>
-</blockquote>
-<h3 id="1075">10.7.5 训练路径选择</h3>
-<table>
-<thead>
-<tr>
-<th>场景</th>
-<th>推荐方案</th>
-<th>理由</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>终端/Shell Agent</td>
-<td>terminal-bench-rl (GRPO)</td>
-<td>Stanford 验证，代码全开源</td>
-</tr>
-<tr>
-<td>通用 Agent RL</td>
-<td>verl-agent (GiGPO)</td>
-<td>字节跳动，国内无障碍，学术验证充分</td>
-</tr>
-<tr>
-<td>资源有限</td>
-<td>AHE（不训练模型）</td>
-<td>只需 API 调用，无需 GPU 集群</td>
-</tr>
-<tr>
-<td>SWE-bench 代码 Agent</td>
-<td>mini-swe-agent + SWE-smith</td>
-<td>Princeton/Stanford，专门为 FT/RL 研究设计</td>
-</tr>
-</tbody>
-</table>
-<h3 id="1076-swe-rl-agent-rl">10.7.6 SWE-RL：软件演化数据驱动的 Agent RL</h3>
-<p><a href="https://arxiv.org/abs/2502.18449">SWE-RL</a>（Meta/ByteDance, 2025.02）提出了一个核心洞察：<strong>开源软件的演化历史本身就是天然的 Agent RL 训练数据</strong>。</p>
-<p>方法：从真实 GitHub 仓库中挖掘 bug-fix pairs——buggy code 作为 state，correct fix 作为 target action——模型学习「从问题状态推理到正确修复」的完整过程，而非简单的 pattern matching。</p>
-<table>
-<thead>
-<tr>
-<th>发现</th>
-<th>细节</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>数据规模化</td>
-<td>从 GitHub 自动挖掘，无需人工标注，可构建百万级训练样本</td>
-</tr>
-<tr>
-<td>上下文关键性</td>
-<td>仅给 diff 不足以学会修复，必须提供完整 repo structure 作为上下文</td>
-</tr>
-<tr>
-<td>效果</td>
-<td>RL 训练的模型比纯 SFT 模型在 SWE-bench Verified 上修复率提升 10-15%</td>
-</tr>
-</tbody>
-</table>
-<blockquote>
-<p>SWE-RL 的启示：Agent 训练数据不一定需要人工构造——真实世界的软件演化就是最好的「专家演示」。</p>
-</blockquote>
-<h3 id="1077-agent-rl">10.7.7 其他重要 Agent RL 方法</h3>
-<p>除了 terminal-bench-rl 和 verl-agent 两条主线，2025 年还涌现了多项关键技术：</p>
-<p><strong>DeepSWE：Online RL on SWE-bench（2025.04）</strong>
-让模型<strong>实时</strong>与代码仓库交互并接收反馈——不同于 offline RL 从固定数据集学习。online RL 的探索机制使模型可以主动尝试不同的修复路径并从失败中恢复，在 SWE-bench Verified 上达到 ~45%（中等规模模型）。核心发现：online RL 显著优于 offline——因为模型可以在训练中主动探索 fail→recover 的完整路径。</p>
-<p><strong>DAPO：Dynamic sAmpling Policy Optimization（清华/字节, 2025.03）</strong>
-针对 agent 场景中 reward sparsity 问题设计：(a) 当 agent 在某个 task 上持续失败时，自动提高采样温度增加探索性；(b) 引入 hindsight experience replay——将失败的 trajectory 重新标注为正确路径的一部分。在多个 agent benchmark 上（coding、web navigation）取得一致提升。</p>
-<p><strong>AgentRx：Execution Feedback 嵌入 RL Loop（2025.06）</strong>
-核心创新是将 execution sandbox 直接嵌入 RL training loop——模型生成代码 → 沙箱执行 → 获取 stdout/stderr + exit code 作为 reward 信号。这是客观且 scalable 的 reward：结合 test-passing reward + code-quality reward（linting、formatting）的多目标 RL，防止模型产生「通过测试但代码质量差」的 reward hacking。仅需 ~1000 条训练任务即可产生显著改进。</p>
-<h3 id="1078-agentless">10.7.8 Agentless 的启示：训练模型还是训练框架？</h3>
-<p><a href="https://arxiv.org/abs/2407.01489">Agentless</a>（UIUC/CMU, 2024.07）用一个反直觉实验影响了整个 Agent RL 方向：</p>
-<blockquote>
-<p><strong>仅使用简单的两阶段流程（localization + patching），不依赖任何 agent scaffold，在 SWE-bench Lite 上达到 27.33%。</strong> 这个成绩超越了当时许多复杂的 agent 系统。</p>
-</blockquote>
-<p>核心启示：
-1. <strong>强模型 + 简单 pipeline &gt; 复杂 agent + 弱模型</strong>——模型原生能力是上限
-2. 这直接催生了「RL 训练模型本身而非优化 agent harness」的思路
-3. 2025 年下半年共识：<strong>RL 训练 + harness 优化不是二选一，而是叠加——RL 提升模型上限，harness 确保下限</strong></p>
-<hr />
-<h2 id="108">10.8 前沿应用与趋势</h2>
-<h3 id="1081-agent">10.8.1 自主编程 Agent 的军备竞赛</h3>
-<p>SWE-bench Verified 已成为 Agent 编程能力的"奥运会"。它的演进史本身就是 Agent 技术发展的缩影：</p>
-<table>
-<thead>
-<tr>
-<th>时间</th>
-<th>系统/模型</th>
-<th style="text-align: center;">SWE-bench Verified</th>
-<th>关键方法</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>2024.03</td>
-<td>Devin 1.0</td>
-<td style="text-align: center;">~13.86%</td>
-<td>首个端到端 coding agent</td>
-</tr>
-<tr>
-<td>2024.05</td>
-<td>SWE-agent + GPT-4o</td>
-<td style="text-align: center;">~20%</td>
-<td>ACI (Agent-Computer Interface) 设计</td>
-</tr>
-<tr>
-<td>2024.11</td>
-<td>Claude 3.5 + 改进 scaffold</td>
-<td style="text-align: center;">~33%</td>
-<td>强模型 + 自定义 harness</td>
-</tr>
-<tr>
-<td>2024.12</td>
-<td>Agentless</td>
-<td style="text-align: center;">~27%</td>
-<td>简单两阶段 pipeline，去 agent 化</td>
-</tr>
-<tr>
-<td>2025.02</td>
-<td>Claude 3.7 Sonnet 原生</td>
-<td style="text-align: center;">~50%</td>
-<td>模型原生能力跃升</td>
-</tr>
-<tr>
-<td>2025.04</td>
-<td>Devin 2.0</td>
-<td style="text-align: center;">~50%+</td>
-<td>Hierarchical planning + visual understanding</td>
-</tr>
-<tr>
-<td>2025.06</td>
-<td>Factory AI / CodeGen</td>
-<td style="text-align: center;">~60%</td>
-<td>专用 coding agent 创业公司，自研模型</td>
-</tr>
-<tr>
-<td>2026 Q1</td>
-<td>multi-agent + voting</td>
-<td style="text-align: center;"><strong>&gt;80%</strong></td>
-<td>多 agent 投票 + 验证循环 + o4 推理</td>
-</tr>
-</tbody>
-</table>
-<p><strong>关键参与者的技术路线</strong>：</p>
-<ul>
-<li>
-<p><strong>SWE-agent + ACI（Princeton）</strong>：证明了「好的 interface 设计」本身就能大幅提升 agent 表现——即使模型不是最强。ACI 的核心原则：简洁命令格式、只展示相关文件上下文、linter/compiler 反馈直接嵌入 agent 视图。</p>
-</li>
-<li>
-<p><strong>Factory AI</strong>（创业公司，2025.06 公布成绩）：自研 coding-specialized 模型而非通用 LLM；引入「code understanding graph」对代码库建图来理解跨文件依赖；test generation + self-repair loop（自动生成测试 → 运行 → 根据结果自我修复）。</p>
-</li>
-<li>
-<p><strong>OpenAI Codex CLI + o3</strong>（2025.03-06）：开源终端 coding agent（Apache 2.0），结合 o3 推理模型的 chain-of-thought + test-time compute scaling，在复杂 bug 修复上显著超越传统模型，支持 sandbox execution。</p>
-</li>
-</ul>
-<blockquote>
-<p>⚠️ SWE-MERA 报告指出 SWE-bench Verified 已有约 33% 的数据污染率，SOTA 得分含水分。详见 §10.8.8。</p>
-</blockquote>
-<h3 id="1082-agent">10.8.2 多 Agent 协作系统</h3>
-<p>2025-2026 年，从"一个 super-agent 做所有事"转向<strong>专业化多 agent 协作</strong>。核心框架包括：</p>
-<table>
-<thead>
-<tr>
-<th>框架</th>
-<th>开发者</th>
-<th>2025 年进展</th>
-<th>核心特点</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><strong>MetaGPT v2</strong></td>
-<td>学术界</td>
-<td>加入 SOP 规范化 + RAG code gen</td>
-<td>模拟软件公司：PM→Architect→Engineer→QA</td>
-</tr>
-<tr>
-<td><strong>AutoGen v0.5</strong></td>
-<td>Microsoft</td>
-<td>Magentic-One 通用系统</td>
-<td>5 个 agent（Orchestrator + WebSurfer + FileSurfer + Coder + Terminal）</td>
-</tr>
-<tr>
-<td><strong>ChatDev</strong></td>
-<td>学术界</td>
-<td>支持瀑布/敏捷多流程</td>
-<td>自然语言对话驱动的多 agent 协作</td>
-</tr>
-<tr>
-<td><strong>CrewAI v1.0</strong></td>
-<td>社区</td>
-<td>conditional routing + inter-agent memory</td>
-<td>基于角色的 Agent→Task→Crew 层次</td>
-</tr>
-<tr>
-<td><strong>LangGraph</strong></td>
-<td>LangChain</td>
-<td>2025 最流行选择之一</td>
-<td>有向图定义 agent 工作流，支持循环/检查点/human interrupt</td>
-</tr>
-</tbody>
-</table>
-<p>多 agent 系统的核心挑战：
-1. <strong>通信开销</strong>：agent 间对话随数量平方增长，需设计高效的通信协议
-2. <strong>共识机制</strong>：多个 agent 对同一问题产生分歧时——投票、辩论、还是仲裁？
-3. <strong>任务分解</strong>：如何自动将复杂任务拆分为适合独立 agent 的子任务
-4. <strong>故障隔离</strong>：一个 agent 的失败不应级联影响整个系统</p>
-<h3 id="1083-agentcomputer-use">10.8.3 计算机使用 Agent（Computer Use）</h3>
-<p>2025 年是"Computer Use Agent"元年，两大主要玩家：</p>
-<p><strong>Claude Computer Use（Anthropic, 2024.10→2025.05 正式版）</strong>：
-首个商用 CUA API——发送截图给模型，模型返回鼠标/键盘操作指令。使用专门的视觉训练数据（大量截图 + 对应操作 pairs），在 OSWorld 上保持领先（正式版 ~30%+）。2025.05 更新支持更精细的鼠标控制（拖动、右键菜单）。促使 OpenAI 加速推出 Operator。</p>
-<p><strong>OpenAI Operator（2025.01）</strong>：
-基于 GPT-4o 视觉能力 + 专门 CUA 训练，能自主操作浏览器完成任务（订餐、购物、填表、订票等）。采用「observe → plan → act」循环，使用 accessibility tree + screenshot 双模态感知网页状态。安全设计：敏感操作（支付、登录）需要用户接管（takeover mode）。</p>
-<p><strong>基准 OSWorld（NeurIPS 2024）</strong>：
-369 个真实 OS 操作任务（安装软件、配置系统、编辑文档、处理邮件等），在 Ubuntu/Windows/macOS 虚拟机中运行。2025 年初最好模型成功率也仅 ~20-30%——说明真实计算机操作仍是 Agent 的巨大挑战。</p>
-<p>技术栈：<code>视觉理解 (截图/VNC) → 动作生成 (点击/输入/滚动) → 状态验证 → 循环</code></p>
-<p>最大挑战是<strong>跨应用泛化</strong>——在一个 UI 上学到的操作模式难以迁移到另一个 UI。</p>
-<h3 id="1084">10.8.4 长期自主执行</h3>
-<p>Agent 正在从"几分钟"向"数小时甚至数天"自主执行演进：</p>
-<ul>
-<li>
-<p><strong>OpenAI Deep Research</strong>（2025.02）：搜索数十到数百个网页、阅读 PDF、分析数据、生成带引用的研究报告，单次 5-30 分钟。使用专门 o3 推理模型作为后端。</p>
-</li>
-<li>
-<p><strong>MemGPT / Letta</strong>（UC Berkeley, 2023-2025）：引入虚拟内存管理——agent 自主决定哪些信息保留在主上下文、哪些存档到外部存储。2025 年发布 Letta Cloud 商业产品。核心创新：让 agent 像操作系统一样管理自己的上下文内存。</p>
-</li>
-<li>
-<p><strong>AutoGuide</strong>：从历史成功经验中自动提取「agent 指南」。对失败的任务 case 进行反思，提炼总结成未来类似任务的指导原则。</p>
-</li>
-</ul>
-<p>长期执行的核心技术：
-1. <strong>上下文压缩</strong>：自动摘要历史，保持关键记忆（MemGPT 的虚拟内存管理是代表方案）
-2. <strong>检查点机制</strong>：保存中间状态，支持断点续跑和错误恢复
-3. <strong>资源管理</strong>：限制 token 预算、工具调用次数和 wall-clock 时间
-4. <strong>错误累积防御</strong>：长时间运行中 agent 容易逐渐偏离正轨，需定期重新锚定原始目标</p>
-<h3 id="1085-2025">10.8.5 产品化浪潮：2025 年的关键产品</h3>
-<p>2025 年是 Agent 从 research demo 变成 real product 的转折年。本节聚焦几个里程碑产品。</p>
-<p><strong>Manus（Monica.im, 2025.01-03）</strong>：
-中国首个引起全球关注的通用型 AI Agent 产品。与传统 chatbot 不同，Manus 能自主完成复杂多步任务——从「订机票酒店 + 做旅行攻略」到「分析股票 + 生成投资报告」到「爬取数据 + 写研究论文」。技术架构：(a) 多模型调度（Claude + GPT + 自研），根据任务类型选择最合适的后端；(b) 内置 browser + code executor + file system 三大工具；(c) todo list + plan-execute-review 任务管理范式；(d) 云端异步执行——用户提交任务后可关闭浏览器，完成后通知。Manus 引发的「harness vs model capability」争论是 2025 年最重要的技术辩论之一（详见 §10.8.6）。</p>
-<p><strong>Devin（Cognition AI, 2024.03→2025.04）</strong>：
-2025 年最大的更新是 Devin 2.0——全面重构 agent architecture：(a) 引入 hierarchical planning（高层 plan + 低层 action executor）；(b) 新增 visual understanding（能看 UI 截图）；(c) 支持 multi-repo 跨仓库任务；(d) IDE 集成（VS Code 插件）+ Slack integration。SWE-bench Verified 达到 ~50%+。从 $500/月/席位 的定价引发的「agent 是否值得这个价格」讨论，到 2025 年企业用户增长验证了需求。</p>
-<p><strong>Claude Code（Anthropic, 2025.02→2025.04 GA）</strong>：
-具体架构已在 §10.2 详述。产品层面的里程碑意义：第一家模型厂商亲自下场做 agent 产品，对 Cursor、Copilot 等第三方工具形成直接竞争。其 MCP 协议深度集成推动了 MCP 在行业中的广泛采用。</p>
-<p><strong>Google ADK（2025.04 Google Cloud Next）</strong>：
-Google 的 Agent 开发框架，与 Gemini 模型生态深度集成：(a) 基于 A2A 协议——允许多个 agent 间通信和协作（详见 §10.8.9）；(b) 内置 Google Search/Maps/Calendar/Gmail 等生态工具；(c) Vertex AI Agent Builder 可视化构建；(d) 开源（Apache 2.0）。</p>
-<h3 id="1086-harness-vs-model-capability2025">10.8.6 Harness vs Model Capability：2025 年的核心辩论</h3>
-<p>这是 2025 年 AI Agent 领域最重要的一场辩论——Agent 的能力到底来自哪里？</p>
-<p><strong>Harness 派（架构驱动）</strong>：
-代表：Manus、LangChain 社区、多 agent 框架（CrewAI、AutoGen）支持者。</p>
-<p>核心论点：精巧的 agent 编排（planning、task decomposition、tool orchestration、memory management）是 agent 成功的关键，甚至可以使用较弱的模型 + 好的 harness 取得不错效果。</p>
-<p>证据：(a) Manus 使用第三方模型 API 实现了令人印象深刻的任务自主性；(b) SWE-agent 的 ACI 设计使 GPT-4o 超越原生能力；(c) AHE 在不改动模型的情况下仅通过 harness 优化将 Terminal-Bench 2 从 69.7% 提升到 77.0%。</p>
-<p><strong>Model 派（模型驱动）</strong>：
-代表：Anthropic（Claude Code 强调模型原生能力）、OpenAI（o3 推理突破）、Agentless 作者。</p>
-<p>核心论点：模型能力是上限，好的 harness 只是锦上添花——强模型 + 简单 harness &gt; 复杂 harness + 弱模型。</p>
-<p>证据：(a) Agentless 证明简单 pipeline 就能接近复杂 agent 系统；(b) Claude 3.7 Sonnet 的原生 SWE-bench 能力远超需要精细调优 harness 的旧系统；(c) o3 推理模型配合简单 Codex CLI 就能达到 SOTA。</p>
-<p><strong>趋同的共识（2025 年中）</strong>：
-1. <strong>模型能力是上限，harness 是实现路径</strong>——最强模型 + 好的 harness 是最终方案
-2. <strong>RL 训练结合了二者</strong>——通过 agent-environment interaction 来提升模型原生能力，同时隐式学习了 harness 的逻辑
-3. <strong>不同任务需要不同平衡</strong>——简单定义清晰的任务（如 bug fix），模型能力主导；复杂模糊的开放任务（如「帮我做一个电商网站」），harness 更重要
-4. <strong>端到端 RL 是融合之路</strong>——2025 下半年的趋势是使用 RL 训练模型本身来承担更多 harness 的角色</p>
-<h3 id="1087-mcp">10.8.7 MCP 协议的行业采用</h3>
-<p>MCP（Model Context Protocol）由 Anthropic 在 2024.11 开源，定位为 Agent-to-Tool 通信标准：Client-Server 架构，支持三种 transport（stdio/HTTP+SSE/WebSocket），标准化工具描述（JSON Schema），内置用户授权机制。</p>
-<p>2025 年 MCP 经历了爆发式增长：
-- <strong>模型厂商</strong>：Anthropic 原生支持 → OpenAI（2025.04 ChatGPT 支持 MCP）→ Google（ADK 兼容 MCP）
-- <strong>工具/平台</strong>：Cursor、Windsurf、Sourcegraph Cody、Continue.dev 等 AI coding 工具集体支持
-- <strong>MCP Server 生态</strong>：2025 年中已有 <strong>2000+</strong> 社区维护的 MCP Server，覆盖数据库、GitHub API、文件系统、浏览器等
-- <strong>企业采用</strong>：2025 Q2 起金融、医疗、法律企业开始将 MCP 部署为内部 agent 架构标准</p>
-<p>竞争对手：OpenAI 的 Function Calling / GPT Actions 仍是 MCP 的主要竞争对手，但 MCP 的开源和跨模型特性使其在开发者社区中更受欢迎。</p>
-<h3 id="1088">10.8.8 评估污染与基准危机</h3>
-<p>2025 年初爆发了一场影响深远的信任危机：<strong>SWE-bench 等主流 agent benchmark 存在严重的数据污染问题</strong>。</p>
-<p><strong>问题的根源</strong>：
-SWE-bench 的测试用例来自开源 GitHub 仓库的 issue+PR pairs，这些数据在 Internet 上公开可用。大型模型的预训练数据（Common Crawl）几乎肯定包含了这些 GitHub 数据。引发核心质疑：「模型是否真正学会了 coding agent 能力，还是仅仅记忆了 correct fix？」</p>
-<p><strong>缓解措施</strong>：
-| 措施 | 说明 |
-|------|------|
-| SWE-bench Verified | 移除可能在预训练数据中出现的实例，保留 500 个高质量子集 |
-| SWE-bench Multimodal | 加入需要视觉理解的新任务，降低纯文本记忆可能性 |
-| Hidden test sets | 定期发布不公开的新测试集 |
-| 动态任务生成 | 每次测试时自动生成新的任务变体 |</p>
-<p><strong>行业影响</strong>：
-- 「benchmark SOTA」的含金量下降，社区越来越重视「生产环境实际表现」而非 benchmark 得分
-- <strong>Evaluation-as-a-Service</strong> 兴起：Scale AI、Braintrust、LangSmith 提供 private evaluation dataset；Meta 的 GAIA 2.0 计划发布完全非公开的 benchmark
-- SWE-MERA 报告指出 SWE-bench Verified 已有约 33% 的数据污染率——这意味着目前所有声称的 SOTA 分数都需要打折看待</p>
-<h3 id="1089-a2a-agent">10.8.9 A2A 协议与 Agent 通信标准</h3>
-<p>Google 在 2025.04（Cloud Next '25）发布了 <strong>A2A（Agent-to-Agent）协议</strong>——与 Anthropic MCP 形成互补而非竞争的关系：</p>
-<div class="codehilite"><pre><span></span><code>MCP：Agent ↔ Tool 通信    （agent 如何调用外部工具/数据源）
-A2A：Agent ↔ Agent 通信   （多个 agent 之间如何协作）
+<h2 id="103-claude-code">10.3 Claude Code 架构深度分析</h2>
+<p>Claude Code 是 Anthropic 推出的终端原生 coding agent。2026 年 3 月，其约 512,000 行 TypeScript 源码意外泄露（因 npm 包中包含 60MB 调试文件），引发了社区对 agent 系统架构的广泛研究。以下分析基于 VILA-Lab 的逆向工程论文 [2604.14228] 和社区研究成果。</p>
+<h3 id="1031-harness">10.3.1 架构总览：五层 Harness</h3>
+<p>Claude Code 的核心不是模型能力，而是 <strong>Harness（框架层）</strong>——一个精密的执行系统，将模型能力安全地嵌入终端环境。社区将其架构总结为五层：</p>
+<div class="codehilite"><pre><span></span><code>┌─────────────────────────────────────────────────┐
+│  ① 工具层 (Tool Layer)                           │
+│  ┌─────────────────────────────────────────────┐ │
+│  │  Read/Edit/Search/Grep/Bash/Glob 等 ~20 个  │ │
+│  │  预定义工具，每个工具精确限定 action space     │ │
+│  └─────────────────────────────────────────────┘ │
+├─────────────────────────────────────────────────┤
+│  ② 状态管理层 (State Management)                 │
+│  ┌─────────────────────────────────────────────┐ │
+│  │  上下文窗口管理 → Token 预算跟踪              │ │
+│  │  对话历史 → 滑动窗口 + 摘要压缩                │ │
+│  │  文件状态 → 脏文件追踪、diff 缓存               │ │
+│  └─────────────────────────────────────────────┘ │
+├─────────────────────────────────────────────────┤
+│  ③ 安全层 (Safety Layer)                         │
+│  ┌─────────────────────────────────────────────┐ │
+│  │  Tool Permission → 每次工具调用的权限确认      │ │
+│  │  Undercover Mode → 防止泄露内部代号            │ │
+│  │  Approval Gate → 高风险操作的二次确认           │ │
+│  └─────────────────────────────────────────────┘ │
+├─────────────────────────────────────────────────┤
+│  ④ 上下文管理层 (Context Manager)                 │
+│  ┌─────────────────────────────────────────────┐ │
+│  │  自动读取 CLAUDE.md / .claude/ 作为项目上下文  │ │
+│  │  CLAN（Claude 局域网）→ 持久化项目知识          │ │
+│  │  三層记忆系统：inline → memory.md → 持久化存储   │ │
+│  └─────────────────────────────────────────────┘ │
+├─────────────────────────────────────────────────┤
+│  ⑤ 执行层 (Execution Layer)                      │
+│  ┌─────────────────────────────────────────────┐ │
+│  │  后台子代理（idle 时自动更新文档）              │ │
+│  │  Git 操作管理 → 自动 commit 规划               │ │
+│  │  错误恢复 → 检测失败后自动回退重试               │ │
+│  └─────────────────────────────────────────────┘ │
+└─────────────────────────────────────────────────┘
 </code></pre></div>
 
-<p>A2A 的核心设计：
-- 基于 HTTP/gRPC + JSON，使用 Agent Card（agent 能力声明文件，类似 OpenAPI spec）
-- 支持任务发现——一个 agent 可以查询另一个 agent 的能力并委派任务
-- 支持流式传输任务进度和多模态内容（文本、图片、音频）</p>
-<p>2025 年的协议格局是三足鼎立：
-| 协议 | 发布方 | 定位 | 状态 |
-|------|--------|------|------|
-| <strong>MCP</strong> | Anthropic | Agent-Tool | 生态最大（2000+ Server），跨模型支持 |
-| <strong>A2A</strong> | Google | Agent-Agent | 刚起步，Google 生态绑定 |
-| <strong>OpenAI Actions</strong> | OpenAI | Agent-Tool | GPT 生态内使用，闭源 |
-| <strong>ACP</strong> | 开源社区 | 通用协议 | 试图统一上述标准的倡议，尚早期 |</p>
-<p>预计还需要 1-2 年才能收敛到 1-2 个主流标准。胜利策略：谁能提供最好的开发者体验 + 最广泛的模型支持，谁就赢。</p>
-<h3 id="10810">10.8.10 关键趋势总结</h3>
+<h3 id="1032">10.3.2 十三项设计原则</h3>
+<p>VILA-Lab 的论文从 5 项 Human Values 推导出 13 项设计原则：</p>
 <table>
 <thead>
 <tr>
-<th>趋势</th>
-<th>现状</th>
-<th>影响</th>
+<th>Human Value</th>
+<th>设计原则</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><strong>RL 训练 Agent</strong></td>
-<td>2025 年爆发，2026 年成为标配</td>
-<td>从「prompt 工程」到「训练工程」的范式转换</td>
+<td><strong>人类决策权威</strong></td>
+<td>1. 每次工具调用前请求确认；2. 用户可以随时打断、修改、拒绝</td>
 </tr>
 <tr>
-<td><strong>Harness vs Model</strong></td>
-<td>共识趋同：RL 训练是融合之路</td>
-<td>小团队优先优化 harness + AHE，大厂模型+harness 双修</td>
+<td><strong>安全与可靠</strong></td>
+<td>3. 精确限定的工具接口；4. 沙箱化命令执行；5. 不可逆操作设确认门</td>
 </tr>
 <tr>
-<td><strong>MCP/A2A 协议</strong></td>
-<td>MCP 领先，A2A 补充</td>
-<td>工具互操作标准化，降低 agent 开发门槛</td>
+<td><strong>可靠执行</strong></td>
+<td>6. 幂等操作优先；7. 自动错误恢复；8. 渐进式提交（小步快跑）</td>
 </tr>
 <tr>
-<td><strong>评测危机</strong></td>
-<td>SWE-bench Verified ~33% 污染</td>
-<td>需关注 SWE-MERA/Terminal-Bench 2.0/动态基准</td>
+<td><strong>能力放大</strong></td>
+<td>9. 后台预加载；10. 持续的自我优化代码库（空闲时自动读文件更新文档）</td>
 </tr>
 <tr>
-<td><strong>产品化加速</strong></td>
-<td>Claude Code / Devin / Manus / Operator</td>
-<td>Agent 从 research demo 变成 real product</td>
-</tr>
-<tr>
-<td><strong>端到端 Agent 模型</strong></td>
-<td>RL 训练的 agent-native 模型兴起</td>
-<td>未来可能不需要外部 harness，模型即 agent</td>
+<td><strong>上下文适应</strong></td>
+<td>11. 项目上下文文件（CLAUDE.md）；12. 分层记忆系统；13. 自适应窗口管理</td>
 </tr>
 </tbody>
 </table>
+<h3 id="1033">10.3.3 三層记忆系统</h3>
+<p>Claude Code 的记忆架构被认为是一个重要创新：</p>
+<ol>
+<li><strong>Inline</strong>（当前对话）：直接写在 system prompt 中的短期指令</li>
+<li><strong>memory.md</strong>（工作记忆）：指针索引文件，记录哪些信息已持久化、哪些需要补充</li>
+<li><strong>持久化存储</strong>（长期记忆）：文件系统中的结构化知识，跨会话保留</li>
+</ol>
+<p>关键的 self-healing 机制：当 Claude Code 空闲时，会自动触发子代理阅读文件、更新文档——把"维护项目知识"变成后台任务。</p>
+<p>（参考：VILA-Lab, 2026, "Dive into Claude Code: The Design Space of Today's and Future AI Agent Systems" [2604.14228]；Engineer's Codex 深度分析；Ken Huang 的 10 个设计模式分析）</p>
 <hr />
-<h2 id="109-agent">10.9 Agent 核心技术内幕</h2>
-<p>前文从架构、训练、应用等维度描述了 Agent 系统的全貌。本节聚焦于 Agent 实现中最核心的"under the hood"技术——这些是决定 Agent 可靠性和效率的关键，也是各大 Agent 系统差异化的真正所在。</p>
-<h3 id="1091-token">10.9.1 上下文管理与 Token 预算策略</h3>
+<h2 id="104-hermes-agent">10.4 Hermes Agent 架构分析</h2>
+<p>Hermes Agent 是 Nous Research 开发的开源 agent 系统，其核心理念是<strong>自我改进的学习循环</strong>。</p>
+<h3 id="1041">10.4.1 核心架构</h3>
+<div class="codehilite"><pre><span></span><code>┌─────────────────────────────────────────────────┐
+│<span class="w">  </span>①<span class="w"> </span><span class="nv">Agent</span><span class="w"> </span><span class="k">Loop</span><span class="w"> </span><span class="ss">(</span>单<span class="w"> </span><span class="nv">Agent</span><span class="w"> </span>持久循环<span class="ss">)</span><span class="w">                 </span>│
+│<span class="w">  </span>┌─────────────────────────────────────────────┐<span class="w"> </span>│
+│<span class="w">  </span>│<span class="w">  </span>单层<span class="w"> </span><span class="k">while</span><span class="w"> </span>循环：观察<span class="w"> </span>→<span class="w"> </span>思考<span class="w"> </span>→<span class="w"> </span>行动<span class="w"> </span>→<span class="w"> </span>反馈<span class="w">    </span>│<span class="w"> </span>│
+│<span class="w">  </span>│<span class="w">  </span>无编排层、无<span class="w"> </span><span class="nv">swarm</span><span class="w"> </span>→<span class="w"> </span>设计极简<span class="w">                </span>│<span class="w"> </span>│
+│<span class="w">  </span>└─────────────────────────────────────────────┘<span class="w"> </span>│
+├─────────────────────────────────────────────────┤
+│<span class="w">  </span>②<span class="w"> </span>技能系统<span class="w"> </span><span class="ss">(</span><span class="nv">Skill</span><span class="w"> </span><span class="nv">System</span><span class="ss">)</span><span class="w">   </span>★<span class="w"> </span>核心创新<span class="w">           </span>│
+│<span class="w">  </span>┌─────────────────────────────────────────────┐<span class="w"> </span>│
+│<span class="w">  </span>│<span class="w">  </span>运行时发现<span class="w"> </span>→<span class="w"> </span>从经验中自动创建技能<span class="w"> </span><span class="ss">(</span><span class="nv">SKILL</span>.<span class="nv">md</span><span class="ss">)</span><span class="w">   </span>│<span class="w"> </span>│
+│<span class="w">  </span>│<span class="w">  </span>动态加载<span class="w"> </span>→<span class="w"> </span>按需加载相关技能到<span class="w"> </span><span class="nv">context</span><span class="w">          </span>│<span class="w"> </span>│
+│<span class="w">  </span>│<span class="w">  </span>技能优化<span class="w"> </span>→<span class="w"> </span>使用中发现缺失时自动补全<span class="w">             </span>│<span class="w"> </span>│
+│<span class="w">  </span>└─────────────────────────────────────────────┘<span class="w"> </span>│
+├─────────────────────────────────────────────────┤
+│<span class="w">  </span>③<span class="w"> </span>多平台桥接<span class="w"> </span><span class="ss">(</span><span class="nv">Multi</span><span class="o">-</span><span class="nv">platform</span><span class="w"> </span><span class="nv">Bridge</span><span class="ss">)</span><span class="w">             </span>│
+│<span class="w">  </span>┌─────────────────────────────────────────────┐<span class="w"> </span>│
+│<span class="w">  </span>│<span class="w">  </span>同一<span class="w"> </span><span class="nv">agent</span><span class="w"> </span>逻辑对接到<span class="w"> </span><span class="nv">Telegram</span><span class="o">/</span><span class="nv">WeChat</span><span class="o">/</span><span class="nv">Discord</span>│<span class="w"> </span>│
+│<span class="w">  </span>│<span class="w">  </span><span class="nv">CLI</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="nv">SSH</span><span class="w"> </span><span class="o">/</span><span class="w"> </span>桌面多种运行模式<span class="w">                  </span>│<span class="w"> </span>│
+│<span class="w">  </span>│<span class="w">  </span>消息路由<span class="w"> </span>→<span class="w"> </span><span class="s2">&quot;从微信收到请求，回复到Telegram&quot;</span><span class="w">     </span>│<span class="w"> </span>│
+│<span class="w">  </span>└─────────────────────────────────────────────┘<span class="w"> </span>│
+├─────────────────────────────────────────────────┤
+│<span class="w">  </span>④<span class="w"> </span>工具系统<span class="w"> </span><span class="ss">(</span><span class="nv">Tool</span><span class="w"> </span><span class="nv">System</span><span class="ss">)</span><span class="w">                        </span>│
+│<span class="w">  </span>┌─────────────────────────────────────────────┐<span class="w"> </span>│
+│<span class="w">  </span>│<span class="w">  </span><span class="nv">Hermes</span><span class="w"> </span>内置工具：文件<span class="o">/</span>终端<span class="o">/</span>搜索<span class="o">/</span>浏览器<span class="o">/</span>委托<span class="w">    </span>│<span class="w"> </span>│
+│<span class="w">  </span>│<span class="w">  </span><span class="nv">MCP</span><span class="w"> </span>协议支持<span class="w"> </span>→<span class="w"> </span>可接入外部<span class="w"> </span><span class="nv">MCP</span><span class="w"> </span><span class="nv">server</span><span class="w"> </span>的工具<span class="w">   </span>│<span class="w"> </span>│
+│<span class="w">  </span>│<span class="w">  </span>工具按需注册<span class="w"> </span>→<span class="w"> </span>非全局加载，减少<span class="w"> </span><span class="nv">token</span><span class="w"> </span>开销<span class="w">     </span>│<span class="w"> </span>│
+│<span class="w">  </span>└─────────────────────────────────────────────┘<span class="w"> </span>│
+├─────────────────────────────────────────────────┤
+│<span class="w">  </span>⑤<span class="w"> </span>记忆系统<span class="w"> </span><span class="ss">(</span><span class="nv">Memory</span><span class="w"> </span><span class="nv">System</span><span class="ss">)</span><span class="w">                      </span>│
+│<span class="w">  </span>┌─────────────────────────────────────────────┐<span class="w"> </span>│
+│<span class="w">  </span>│<span class="w">  </span>持久化<span class="w"> </span><span class="nv">memory</span><span class="w"> </span>→<span class="w"> </span><span class="nv">user</span><span class="w"> </span><span class="nv">profile</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nv">task</span><span class="w"> </span><span class="nv">notes</span><span class="w">   </span>│<span class="w"> </span>│
+│<span class="w">  </span>│<span class="w">  </span>会话搜索<span class="w"> </span>→<span class="w"> </span><span class="nv">FTS5</span><span class="w"> </span>全文检索历史对话<span class="w">              </span>│<span class="w"> </span>│
+│<span class="w">  </span>│<span class="w">  </span>自动裁剪<span class="w"> </span>→<span class="w"> </span><span class="mi">60</span><span class="w"> </span>秒超时清理释放上下文<span class="w">             </span>│<span class="w"> </span>│
+│<span class="w">  </span>└─────────────────────────────────────────────┘<span class="w"> </span>│
+└─────────────────────────────────────────────────┘
+</code></pre></div>
+
+<h3 id="1042-hermes">10.4.2 Hermes 的核心创新：学习循环</h3>
+<p>与 Claude Code 强调"安全精确的 harness"不同，Hermes 的独特价值在于 <strong>Learning Loop</strong>：</p>
+<div class="codehilite"><pre><span></span><code>用户完成任务 → agent 反思过程
+  → 发现重复模式 → 自动创建 SKILL.md
+  → 下次遇到类似任务 → 加载 skill 优化行为
+  → 运行中发现 skill 过时 → 自动补全修正
+</code></pre></div>
+
+<p>这种设计让 Hermes 具备<strong>跨会话的能力进化</strong>——用得越多，对用户的工作方式越了解。</p>
+<p>（参考：Nous Research, "Hermes Agent Documentation" [hermes-agent.nousresearch.com]；VILA-Lab [2604.14228]）</p>
+<hr />
+<h2 id="105-openclaw">10.5 OpenClaw 架构分析</h2>
+<p>OpenClaw 是一个独立的开源 agent 框架，设计定位与 Claude Code 类似但完全开源。其架构深度分析如下。</p>
+<p><strong>Agent Loop 设计</strong>：</p>
+<p>与 Claude Code 的五层 harness 和 Hermes 的单层 while 循环不同，OpenClaw 采用<strong>模块化可替换</strong>的 agent loop 架构：</p>
+<div class="codehilite"><pre><span></span><code>┌─────────────────────────────────────────────────┐
+│  Planner (可替换)                                │
+│  ┌─────────────────────────────────────────────┐ │
+│  │  ReAct / Plan-Execute / Tree-of-Thought     │ │
+│  │  运行时选择策略，不同任务用不同 planner       │ │
+│  └─────────────────────────────────────────────┘ │
+├─────────────────────────────────────────────────┤
+│  Executor (可替换)                               │
+│  ┌─────────────────────────────────────────────┐ │
+│  │  工具调用引擎 → 统一执行接口                  │ │
+│  │  并行/串行调度 → 依赖分析自动决策              │ │
+│  └─────────────────────────────────────────────┘ │
+├─────────────────────────────────────────────────┤
+│  Memory (可替换)                                 │
+│  ┌─────────────────────────────────────────────┐ │
+│  │  短期记忆 → 对话窗口管理                      │ │
+│  │  长期记忆 → 文件持久化，跨会话状态保留          │ │
+│  │  可插拔后端 → 本地文件 / 向量数据库            │ │
+│  └─────────────────────────────────────────────┘ │
+└─────────────────────────────────────────────────┘
+</code></pre></div>
+
+<p>这种模块化设计使得：
+- 不同任务可以选用不同的 planner——简单任务用 ReAct（低延迟），复杂任务用 Plan-Execute（多步规划）
+- 记忆后端可以按需替换——本地开发用文件存储，生产环境用向量数据库
+- 工具系统通过统一接口注册，支持自定义工具的热插拔</p>
+<p><strong>工具系统</strong>：
+工具注册采用函数式模式，任何 Python 函数通过装饰器即可注册为 agent 工具。工具模式使用 JSON Schema 描述参数，与 OpenAI function calling 格式兼容。支持工具分组——不同任务加载不同工具子集，避免"工具爆炸"问题。</p>
+<p><strong>与 Claude Code / Hermes 的差异</strong>：
+- 不像 Claude Code 有精密的安全层和权限确认机制——OpenClaw 偏向「信任模型」而非「安全 harness」
+- 不像 Hermes 有 Learning Loop 和自动技能创建——OpenClaw 的行为模式是静态的，需人工配置
+- 但模块化设计使其成为<strong>研究 agent 架构</strong>的理想平台——可以独立测试不同 planner/executor/memory 组合的效果</p>
+<p>（参考：OpenClaw GitHub 仓库；社区分析）</p>
+<h3 id="agent">三大 Agent 快速对比</h3>
+<p>在深入技术内幕之前，先做一次高层概览对比：</p>
+<table>
+<thead>
+<tr>
+<th>维度</th>
+<th>Hermes Agent</th>
+<th>OpenClaw</th>
+<th>Claude Code</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>开源</strong></td>
+<td>✅ 完全开源 (MIT)</td>
+<td>✅ 完全开源</td>
+<td>❌ 闭源（源码泄露可参考）</td>
+</tr>
+<tr>
+<td><strong>核心哲学</strong></td>
+<td>学习循环 + 自我改进</td>
+<td>独立开放 agent 系统</td>
+<td>安全 harness + 精确执行</td>
+</tr>
+<tr>
+<td><strong>Agent Loop</strong></td>
+<td>单层 while，极简</td>
+<td>模块化可定制</td>
+<td>五层 harness 高度工程化</td>
+</tr>
+<tr>
+<td><strong>记忆系统</strong></td>
+<td>持久化 memory + 会话搜索</td>
+<td>自实现持久化记忆</td>
+<td>三層記憶 (inline/memory.md/持久化)</td>
+</tr>
+<tr>
+<td><strong>工具系统</strong></td>
+<td>内置工具 + MCP 协议</td>
+<td>插件式工具架构</td>
+<td>预定义 ~20 个精确工具</td>
+</tr>
+<tr>
+<td><strong>技能系统</strong></td>
+<td>✅ 运行时自创建/优化</td>
+<td>❌ 无</td>
+<td>❌ 无（但有 project context）</td>
+</tr>
+<tr>
+<td><strong>多平台</strong></td>
+<td>✅ 原生多平台 (Telegram/WeChat/CLI)</td>
+<td>❌ CLI 为主</td>
+<td>❌ CLI 为主</td>
+</tr>
+<tr>
+<td><strong>子代理</strong></td>
+<td>✅ delegate_task（受控委托）</td>
+<td>有</td>
+<td>✅ 后台 idle 子代理</td>
+</tr>
+<tr>
+<td><strong>学习能力</strong></td>
+<td>⭐⭐⭐⭐⭐ 跨会话持续学习</td>
+<td>⭐⭐ 固定行为</td>
+<td>⭐⭐⭐ 项目级 context 适应</td>
+</tr>
+</tbody>
+</table>
+<p><strong>关键差异总结</strong>：
+- <strong>Claude Code</strong> 赢在 Harness 的工程完整度（安全、权限、恢复机制最成熟）
+- <strong>Hermes</strong> 赢在 Learning Loop——是目前唯一能在运行时自建技能、跨会话进化的 agent
+- <strong>OpenClaw</strong> 作为开源参考实现，提供了模块化可定制的 agent 框架</p>
+<hr />
+<h2 id="106-agent">10.6 Agent 框架与协议全景</h2>
+<p>了解了三大 Agent 系统后，再看支撑它们的框架和协议生态。</p>
+<h3 id="1061-langchain-langgraph">10.6.1 LangChain / LangGraph</h3>
+<p>LangChain 是最广泛使用的 agent 开发框架，提供完整的工具链：</p>
+<ul>
+<li><strong>LangChain Core</strong>：基础的 LLM 调用、Prompt 模板、工具接口</li>
+<li><strong>LangGraph</strong>：有状态的 agent 图（StateGraph），支持分支、循环和条件跳转</li>
+<li><strong>LangSmith</strong>：调试、测试、监控 agent 行为</li>
+<li><strong>LangServe</strong>：将 agent 部署为 API</li>
+</ul>
+<p>核心概念：
+- <strong>Tool</strong>：任何函数都可以包装为 agent 可调用的工具
+- <strong>AgentExecutor</strong>：ReAct 风格的 agent loop
+- <strong>Memory</strong>：ConversationBufferMemory、SummaryMemory 等
+- <strong>Runnable</strong>：可组合的执行链</p>
+<h3 id="1062-mcp">10.6.2 MCP 协议深度解析</h3>
+<p>MCP（Model Context Protocol）由 Anthropic 在 2024.11 开源，正逐步成为 Agent-to-Tool 通信的行业标准。与高层概述不同，本节深入协议实现层面。</p>
+<p><strong>协议栈</strong>：</p>
+<div class="codehilite"><pre><span></span><code><span class="err">┌──────────────────────────────────────┐</span>
+<span class="err">│</span><span class="w">  </span><span class="n">Agent</span><span class="w"> </span><span class="p">(</span><span class="n">MCP</span><span class="w"> </span><span class="n">Client</span><span class="p">)</span><span class="w">                  </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">┌────────────────────────────────┐</span><span class="w">   </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">│</span><span class="w">  </span><span class="n">tools</span><span class="o">/</span><span class="n">list</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="err">发现可用工具</span><span class="w">     </span><span class="err">│</span><span class="w">   </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">│</span><span class="w">  </span><span class="n">tools</span><span class="o">/</span><span class="n">call</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="err">调用工具</span><span class="w">         </span><span class="err">│</span><span class="w">   </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">│</span><span class="w">  </span><span class="n">resources</span><span class="o">/</span><span class="n">read</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="err">读取数据源</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">│</span><span class="w">  </span><span class="n">prompts</span><span class="o">/</span><span class="n">get</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="err">获取提示模板</span><span class="w">    </span><span class="err">│</span><span class="w">   </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">└────────────────────────────────┘</span><span class="w">   </span><span class="err">│</span>
+<span class="err">├──────────────────────────────────────┤</span>
+<span class="err">│</span><span class="w">  </span><span class="n">Transport</span><span class="w"> </span><span class="n">Layer</span><span class="w">                     </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">┌──────────┬──────────┬──────────┐</span><span class="w">  </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">│</span><span class="w">  </span><span class="n">stdio</span><span class="w">   </span><span class="err">│</span><span class="n">HTTP</span><span class="o">+</span><span class="n">SSE</span><span class="w">  </span><span class="err">│</span><span class="n">WebSocket</span><span class="w"> </span><span class="err">│</span><span class="w">  </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">│</span><span class="w"> </span><span class="p">(</span><span class="err">本地</span><span class="p">)</span><span class="w">   </span><span class="err">│</span><span class="w"> </span><span class="p">(</span><span class="err">远程</span><span class="p">)</span><span class="w">   </span><span class="err">│</span><span class="w"> </span><span class="p">(</span><span class="err">双向</span><span class="p">)</span><span class="w">   </span><span class="err">│</span><span class="w">  </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">└──────────┴──────────┴──────────┘</span><span class="w">  </span><span class="err">│</span>
+<span class="err">├──────────────────────────────────────┤</span>
+<span class="err">│</span><span class="w">  </span><span class="n">MCP</span><span class="w"> </span><span class="n">Server</span><span class="w">                          </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">┌────────────────────────────────┐</span><span class="w">   </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">│</span><span class="w">  </span><span class="err">工具实现</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="err">资源提供</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="err">安全管理</span><span class="w"> </span><span class="err">│</span><span class="w">   </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">└────────────────────────────────┘</span><span class="w">   </span><span class="err">│</span>
+<span class="err">└──────────────────────────────────────┘</span>
+</code></pre></div>
+
+<p><strong>三种 Transport 实现细节</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>Transport</th>
+<th>启动方式</th>
+<th>通信机制</th>
+<th>适用场景</th>
+<th>限制</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>stdio</strong></td>
+<td>Agent 启动子进程 (<code>npx</code>/<code>uvx</code>)</td>
+<td>父进程 stdin/stdout 通信</td>
+<td>本地工具（filesystem、git、database）</td>
+<td>仅限同机，需安装运行时依赖</td>
+</tr>
+<tr>
+<td><strong>HTTP+SSE</strong></td>
+<td>Agent 连接远程 URL</td>
+<td>HTTP POST 请求 + SSE 推送</td>
+<td>远程服务（企业 API、共享 MCP server）</td>
+<td>需要网络可达，需配置鉴权</td>
+</tr>
+<tr>
+<td><strong>WebSocket</strong></td>
+<td>Agent 建立 WebSocket 连接</td>
+<td>双向实时消息</td>
+<td>需要服务端推送的场景</td>
+<td>实现复杂度高，较少使用</td>
+</tr>
+</tbody>
+</table>
+<p><strong>工具发现与调用流程</strong>（以 stdio 为例）：</p>
+<div class="codehilite"><pre><span></span><code><span class="mf">1.</span><span class="w"> </span><span class="n">Agent</span><span class="w"> </span><span class="n">启动</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="n">spawn</span><span class="w"> </span><span class="n">MCP</span><span class="w"> </span><span class="n">Server</span><span class="w"> </span><span class="n">子进程</span>
+<span class="mf">2.</span><span class="w"> </span><span class="n">Initialize</span><span class="w"> </span><span class="n">握手</span><span class="err">：</span><span class="n">Client</span><span class="w"> </span><span class="err">↔</span><span class="w"> </span><span class="n">Server</span><span class="w"> </span><span class="n">交换能力声明</span>
+<span class="w">   </span><span class="err">→</span><span class="w"> </span><span class="n">Client</span><span class="p">:</span><span class="w"> </span><span class="err">{</span><span class="w"> </span><span class="s">&quot;capabilities&quot;</span><span class="p">:</span><span class="w"> </span><span class="err">{</span><span class="w"> </span><span class="s">&quot;roots&quot;</span><span class="p">:</span><span class="w"> </span><span class="err">{</span><span class="mf">...</span><span class="err">}</span><span class="w"> </span><span class="err">}</span><span class="w"> </span><span class="err">}</span>
+<span class="w">   </span><span class="err">→</span><span class="w"> </span><span class="n">Server</span><span class="p">:</span><span class="w"> </span><span class="err">{</span><span class="w"> </span><span class="s">&quot;capabilities&quot;</span><span class="p">:</span><span class="w"> </span><span class="err">{</span><span class="w"> </span><span class="s">&quot;tools&quot;</span><span class="p">:</span><span class="w"> </span><span class="err">{</span><span class="mf">...</span><span class="err">}</span><span class="w"> </span><span class="err">}</span><span class="w"> </span><span class="err">}</span>
+<span class="mf">3.</span><span class="w"> </span><span class="kr">to</span><span class="n">ols</span><span class="o">/</span><span class="kr">list</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="n">Server</span><span class="w"> </span><span class="n">返回工具列表</span><span class="err">：</span>
+<span class="w">   </span><span class="err">[{</span><span class="w"> </span><span class="s">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;read_file&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;description&quot;</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;...&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;inputSchema&quot;</span><span class="p">:</span><span class="w"> </span><span class="err">{</span><span class="mf">...</span><span class="err">}</span><span class="w"> </span><span class="err">}]</span>
+<span class="mf">4.</span><span class="w"> </span><span class="n">Agent</span><span class="w"> </span><span class="n">将工具注册到自己的工具注册表</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="n">名称加前缀</span><span class="w"> </span><span class="p">(</span><span class="n">mcp_</span><span class="err">{</span><span class="n">server</span><span class="err">}</span><span class="n">_</span><span class="err">{</span><span class="kr">to</span><span class="n">ol</span><span class="err">}</span><span class="p">)</span>
+<span class="mf">5.</span><span class="w"> </span><span class="n">用户请求</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="n">LLM</span><span class="w"> </span><span class="n">选择工具</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="kr">to</span><span class="n">ols</span><span class="o">/</span><span class="n">call</span><span class="p">:</span>
+<span class="w">   </span><span class="err">{</span><span class="w"> </span><span class="s">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;read_file&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;arguments&quot;</span><span class="p">:</span><span class="w"> </span><span class="err">{</span><span class="w"> </span><span class="s">&quot;path&quot;</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;/tmp/test.txt&quot;</span><span class="w"> </span><span class="err">}</span><span class="w"> </span><span class="err">}</span>
+<span class="mf">6.</span><span class="w"> </span><span class="n">Server</span><span class="w"> </span><span class="n">返回结果</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="n">Agent</span><span class="w"> </span><span class="n">将结果注入上下文</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="n">LLM</span><span class="w"> </span><span class="n">继续推理</span>
+</code></pre></div>
+
+<p><strong>Hermes Agent 的 MCP 实现</strong>（基于官方参考文档）：</p>
+<p>Hermes 内置原生 MCP Client，实现细节如下：</p>
+<ul>
+<li><strong>连接管理</strong>：每个 MCP Server 作为独立 asyncio Task 在后台 daemon 线程中运行，连接在 Agent 进程生命周期内持久保持</li>
+<li><strong>自动发现</strong>：启动时调用 <code>discover_mcp_tools()</code>，逐个连接配置的 server，调用 <code>list_tools()</code> 发现工具，注册到 Hermes 工具注册表</li>
+<li><strong>断线重连</strong>：连接断开后自动重连，指数退避（1s→2s→4s→8s→16s），最多 5 次重试，上限 60s</li>
+<li><strong>工具命名</strong>：<code>mcp_{server_name}_{tool_name}</code>——名称中的连字符/点自动替换为下划线（LLM API 兼容性）</li>
+<li><strong>安全设计</strong>：</li>
+<li>Stdio 服务器<strong>不继承 shell 环境变量</strong>——仅传递安全基线（<code>PATH</code>, <code>HOME</code>, <code>USER</code>, <code>LANG</code> 等），防止 credential 泄露</li>
+<li>工具调用失败的错误消息中的 credential 模式自动脱敏（<code>ghp_...</code>, <code>sk-...</code>, <code>token=</code> 等）</li>
+<li>支持 <code>sampling/createMessage</code>——MCP Server 可请求 LLM 推理（Agent-in-the-loop），配有速率限制（max_rpm）和工具循环上限（max_tool_rounds）</li>
+</ul>
+<p><strong>构建 MCP Server 的核心要点</strong>：</p>
+<ol>
+<li><strong>工具 Schema 就是 Prompt 工程</strong>——<code>description</code> 字段决定了 LLM 能否正确选择该工具。模糊描述导致工具调用错误</li>
+<li><strong>超时设计</strong>：每个工具调用需设置超时（Hermes 默认 120s），connect_timeout 独立（默认 60s）</li>
+<li><strong>错误处理</strong>：返回结构化错误 <code>{"error": "..."}</code> 而非抛异常——Agent 依赖错误信息做错误恢复</li>
+<li><strong>幂等性</strong>：工具调用可能被重试，需保证可重入安全</li>
+</ol>
+<p>（参考：MCP 官方规范 [modelcontextprotocol.io]；Hermes Agent 原生 MCP 参考文档）</p>
+<hr />
+<h2 id="107-agent">10.7 Agent 核心技术内幕</h2>
+<p>前三节从架构层面分析了三大 Agent 系统的设计哲学。本节下沉到实现层面，聚焦决定 Agent 可靠性和效率的核心技术——上下文管理、工具编排、多 Agent 协作。它们是各大 Agent 系统差异化的真正所在。</p>
+<h3 id="1071-token">10.7.1 上下文管理与 Token 预算策略</h3>
 <p>Agent 面临一个根本矛盾：<strong>上下文窗口有限，但 Agent 对话天然无界</strong>。一次典型的长任务可能产生数百轮 LLM 调用，累积数十万 token 的对话历史。如何管理这个矛盾是 Agent 工程的核心问题。</p>
 <p><strong>五类上下文管理策略</strong>：</p>
 <table>
@@ -7059,7 +6613,7 @@ A2A：Agent ↔ Agent 通信   （多个 agent 之间如何协作）
 - <strong>工具 Schema 瘦身</strong>：Hermes 的 toolsets 机制按需注册工具（而非全局加载），大幅减少 token 开销。例如 cronjob 工具集仅在需要调度任务时才注册
 - <strong>工具结果截断</strong>：工具返回的超大结果（如 <code>read_file</code> 返回 500 行代码）在注入上下文前会被截断——保留头尾，丢弃中间——防止一次工具调用耗尽全部预算
 - <strong>System Prompt 缓存</strong>：Anthropic/OpenAI 提供 prompt caching——固定前缀（system prompt + 前几轮对话）可被缓存，后续轮次仅发送增量，显著降低 token 消耗和延迟</p>
-<h3 id="1092">10.9.2 工具调用编排与权限系统</h3>
+<h3 id="1072">10.7.2 工具调用编排与权限系统</h3>
 <p>Agent 的本质是 LLM + 工具循环。工具调用的编排质量直接影响 Agent 的可靠性和效率。</p>
 <p><strong>工具 Schema 设计：隐含的 Prompt 工程</strong></p>
 <p>工具对 LLM 的可见形式是一段 JSON Schema 描述——<code>name</code>、<code>description</code>、<code>parameters</code>。这段描述的质量决定了 LLM 选择该工具的准确率。核心原则：</p>
@@ -7176,7 +6730,7 @@ A2A：Agent ↔ Agent 通信   （多个 agent 之间如何协作）
 </tbody>
 </table>
 <p>Claude Code 在错误恢复上的投入最多——有专门的 <code>Error Recovery</code> 层（执行层），自动检测失败模式并回退重试。Hermes 依赖 LLM 自身的错误解读能力 + 工具调用循环中的重试逻辑。</p>
-<h3 id="1093-agent">10.9.3 多 Agent 协作实现内幕</h3>
+<h3 id="1073-agent">10.7.3 多 Agent 协作实现内幕</h3>
 <p>从单一 Agent 到多 Agent 协作，核心挑战不是"让更多 Agent 一起工作"，而是以下几个工程问题。</p>
 <p><strong>通信拓扑与消息路由</strong></p>
 <p>多 Agent 系统的通信拓扑决定了系统的可扩展性和容错能力：</p>
@@ -7261,7 +6815,7 @@ A2A：Agent ↔ Agent 通信   （多个 agent 之间如何协作）
 </tr>
 </tbody>
 </table>
-<h3 id="1094-agent">10.9.4 三大 Agent 技术实现深度对比</h3>
+<h3 id="1074-agent">10.7.4 三大 Agent 技术实现深度对比</h3>
 <p>下表将 Claude Code、Hermes Agent、OpenClaw 三者的核心技术维度并排比较——聚焦"under the hood"而非产品功能：</p>
 <table>
 <thead>
@@ -7384,25 +6938,466 @@ A2A：Agent ↔ Agent 通信   （多个 agent 之间如何协作）
 </tbody>
 </table>
 <hr />
+<h2 id="108-agent">10.8 Agent 训练方法 🔥</h2>
+<p>Agent 能力的获取已从"靠更大的基座模型 + 更精巧的 prompt"转向<strong>专门的 Agent RL 训练</strong>。2025-2026 年，学术界和工业界在这条路径上取得了实质性突破。</p>
+<h3 id="1081-agent">10.8.1 为什么 Agent 需要专门训练？</h3>
+<p>SFT 教模型"按格式回答"，但 Agent 需要的能力远超格式跟随：</p>
+<table>
+<thead>
+<tr>
+<th>能力</th>
+<th style="text-align: center;">SFT 能教吗？</th>
+<th>为什么需要 RL？</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>多步规划</strong></td>
+<td style="text-align: center;">部分（给例子）</td>
+<td>RL 可以通过探索学习到比示例更优的规划策略</td>
+</tr>
+<tr>
+<td><strong>错误恢复</strong></td>
+<td style="text-align: center;">难以教</td>
+<td>SFT 数据通常是"成功路径"，RL 可以从失败中学习</td>
+</tr>
+<tr>
+<td><strong>工具选择</strong></td>
+<td style="text-align: center;">可以教基础</td>
+<td>RL 优化端到端成功率，自动发现更优的工具使用模式</td>
+</tr>
+<tr>
+<td><strong>长时域执行</strong></td>
+<td style="text-align: center;">不能</td>
+<td>50 步以上的任务，中间奖励信号必不可少</td>
+</tr>
+<tr>
+<td><strong>自我纠错</strong></td>
+<td style="text-align: center;">可以教</td>
+<td>RL 的试错机制天然适合纠错学习</td>
+</tr>
+</tbody>
+</table>
+<h3 id="1082-terminal-bench-rl-agent-grpo">10.8.2 terminal-bench-rl：终端 Agent 的 GRPO 训练</h3>
+<p><a href="https://github.com/Danau5tin/terminal-bench-rl">terminal-bench-rl</a> 是首个将 GRPO 大规模应用于终端 Agent 训练的完整 pipeline。</p>
+<p><strong>核心设计</strong>（Stanford Terminal-Bench #1）：</p>
+<ol>
+<li><strong>环境</strong>：89 个真实终端任务（系统管理、文件操作、脚本编写等）</li>
+<li><strong>奖励</strong>：65% 答案验证（exact match / pass@k）+ 35% LLM-as-Judge（评估过程质量）</li>
+<li><strong>训练</strong>：GRPO 扩展到 32×H100 跨 4 节点，基于 Qwen3 基座</li>
+<li><strong>结果</strong>：<strong>Terminal-Agent-Qwen3-32b</strong> 在 TerminalBench 上取得 Qwen3 类模型最高分</li>
+</ol>
+<p><strong>关键洞察</strong>：纯 SFT 的训练数据无法覆盖终端任务的多样性（command 组合爆炸），RL 的探索机制天然适合这个场景。GRPO 的无 critic 设计降低了训练复杂度。</p>
+<p>（参考：terminal-bench-rl GitHub, ⭐392）</p>
+<h3 id="1083-verl-agent-agent-rl">10.8.3 verl-agent：字节跳动的 Agent RL 框架</h3>
+<p><a href="https://github.com/langfengQ/verl-agent">verl-agent</a> 是 veRL 的 Agent 扩展（⭐1,991, NeurIPS 2025），国内团队的最佳起点。</p>
+<p><strong>核心算法</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>算法</th>
+<th>发表</th>
+<th>核心贡献</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>GiGPO</strong></td>
+<td>NeurIPS 2025</td>
+<td>Group-in-Group PPO：组内+组间双层 Advantage 估计</td>
+</tr>
+<tr>
+<td><strong>GraphGPO</strong></td>
+<td>ICML 2026</td>
+<td>图结构 PPO：对 agent 轨迹构建 DAG，结构化 credit assignment</td>
+</tr>
+<tr>
+<td><strong>HGPO</strong></td>
+<td>ICLR 2026</td>
+<td>分层 PPO：高层规划 + 低层执行的层次化 RL</td>
+</tr>
+</tbody>
+</table>
+<p><strong>关键特性</strong>：
+- 支持<strong>多步 rollout</strong>（step-independent），可扩展到 50+ 步 agent 任务
+- 支持<strong>视觉 + 文本</strong> agent 环境
+- 配套模型和训练数据在 HF 上开源
+- 已有大厂采用：阿里 ROLL、OpenManus-RL</p>
+<blockquote>
+<p>对于国内团队，verl-agent 是目前最成熟的 Agent RL 训练方案——不需要从零搭建 pipeline。</p>
+</blockquote>
+<h3 id="1084-ahe-harness">10.8.4 AHE：不训练模型，训练 Harness</h3>
+<p>Agentic Harness Engineering（AHE, ⭐542）提出了一条<strong>完全不同的路径</strong>：固定基座模型，自动进化包围模型的 harness 组件。</p>
+<p><strong>三层可观测性</strong>：
+1. <strong>Component Observability</strong>：将 harness 分解为 7 个正交组件（系统提示词、工具描述、中间件、skills 等），每个组件 git 版本管理
+2. <strong>Experience Observability</strong>：10M token 的原始轨迹 → 分层报告，优化器可钻取到任何 rollout
+3. <strong>Decision Observability</strong>：提出有证据支持的编辑，预测影响，下一轮自动证伪错误决策</p>
+<p><strong>效果</strong>：10 轮迭代后，Terminal-Bench 2 pass@1 从 <strong>69.7% → 77.0%</strong>（GPT-5.4）。超出了手写 Codex（71.9%）和 ACE/TF-GRPO 基线。</p>
+<blockquote>
+<p>AHE 的洞见：<strong>RL 优化的是模型，AHE 优化的是包围模型的壳。</strong> 两者可以叠加——先用 AHE 找到最优 harness 配置，再对配置下的模型做 RL。</p>
+</blockquote>
+<h3 id="1085">10.8.5 训练路径选择</h3>
+<table>
+<thead>
+<tr>
+<th>场景</th>
+<th>推荐方案</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>终端/Shell Agent</td>
+<td>terminal-bench-rl (GRPO)</td>
+<td>Stanford 验证，代码全开源</td>
+</tr>
+<tr>
+<td>通用 Agent RL</td>
+<td>verl-agent (GiGPO)</td>
+<td>字节跳动，国内无障碍，学术验证充分</td>
+</tr>
+<tr>
+<td>资源有限</td>
+<td>AHE（不训练模型）</td>
+<td>只需 API 调用，无需 GPU 集群</td>
+</tr>
+<tr>
+<td>SWE-bench 代码 Agent</td>
+<td>mini-swe-agent + SWE-smith</td>
+<td>Princeton/Stanford，专门为 FT/RL 研究设计</td>
+</tr>
+</tbody>
+</table>
+<h3 id="1086-swe-rl-agent-rl">10.8.6 SWE-RL：软件演化数据驱动的 Agent RL</h3>
+<p><a href="https://arxiv.org/abs/2502.18449">SWE-RL</a>（Meta/ByteDance, 2025.02）提出了一个核心洞察：<strong>开源软件的演化历史本身就是天然的 Agent RL 训练数据</strong>。</p>
+<p>方法：从真实 GitHub 仓库中挖掘 bug-fix pairs——buggy code 作为 state，correct fix 作为 target action——模型学习「从问题状态推理到正确修复」的完整过程，而非简单的 pattern matching。</p>
+<table>
+<thead>
+<tr>
+<th>发现</th>
+<th>细节</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>数据规模化</td>
+<td>从 GitHub 自动挖掘，无需人工标注，可构建百万级训练样本</td>
+</tr>
+<tr>
+<td>上下文关键性</td>
+<td>仅给 diff 不足以学会修复，必须提供完整 repo structure 作为上下文</td>
+</tr>
+<tr>
+<td>效果</td>
+<td>RL 训练的模型比纯 SFT 模型在 SWE-bench Verified 上修复率提升 10-15%</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>SWE-RL 的启示：Agent 训练数据不一定需要人工构造——真实世界的软件演化就是最好的「专家演示」。</p>
+</blockquote>
+<h3 id="1087-agent-rl">10.8.7 其他重要 Agent RL 方法</h3>
+<p>除了 terminal-bench-rl 和 verl-agent 两条主线，2025 年还涌现了多项关键技术：</p>
+<p><strong>DeepSWE：Online RL on SWE-bench（2025.04）</strong>
+让模型<strong>实时</strong>与代码仓库交互并接收反馈——不同于 offline RL 从固定数据集学习。online RL 的探索机制使模型可以主动尝试不同的修复路径并从失败中恢复，在 SWE-bench Verified 上达到 ~45%（中等规模模型）。核心发现：online RL 显著优于 offline——因为模型可以在训练中主动探索 fail→recover 的完整路径。</p>
+<p><strong>DAPO：Dynamic sAmpling Policy Optimization（清华/字节, 2025.03）</strong>
+针对 agent 场景中 reward sparsity 问题设计：(a) 当 agent 在某个 task 上持续失败时，自动提高采样温度增加探索性；(b) 引入 hindsight experience replay——将失败的 trajectory 重新标注为正确路径的一部分。在多个 agent benchmark 上（coding、web navigation）取得一致提升。</p>
+<p><strong>AgentRx：Execution Feedback 嵌入 RL Loop（2025.06）</strong>
+核心创新是将 execution sandbox 直接嵌入 RL training loop——模型生成代码 → 沙箱执行 → 获取 stdout/stderr + exit code 作为 reward 信号。这是客观且 scalable 的 reward：结合 test-passing reward + code-quality reward（linting、formatting）的多目标 RL，防止模型产生「通过测试但代码质量差」的 reward hacking。仅需 ~1000 条训练任务即可产生显著改进。</p>
+<h3 id="1088-agentless">10.8.8 Agentless 的启示：训练模型还是训练框架？</h3>
+<p><a href="https://arxiv.org/abs/2407.01489">Agentless</a>（UIUC/CMU, 2024.07）用一个反直觉实验影响了整个 Agent RL 方向：</p>
+<blockquote>
+<p><strong>仅使用简单的两阶段流程（localization + patching），不依赖任何 agent scaffold，在 SWE-bench Lite 上达到 27.33%。</strong> 这个成绩超越了当时许多复杂的 agent 系统。</p>
+</blockquote>
+<p>核心启示：
+1. <strong>强模型 + 简单 pipeline &gt; 复杂 agent + 弱模型</strong>——模型原生能力是上限
+2. 这直接催生了「RL 训练模型本身而非优化 agent harness」的思路
+3. 2025 年下半年共识：<strong>RL 训练 + harness 优化不是二选一，而是叠加——RL 提升模型上限，harness 确保下限</strong></p>
+<hr />
+<h2 id="109">10.9 前沿应用与趋势</h2>
+<p>掌握了 Agent 的架构、内幕技术和训练方法后，最后来看 2025-2026 年 Agent 技术的产业化进展和核心辩论。</p>
+<h3 id="1091-agent">10.9.1 自主编程 Agent 的军备竞赛</h3>
+<p>SWE-bench Verified 已成为 Agent 编程能力的"奥运会"。它的演进史本身就是 Agent 技术发展的缩影：</p>
+<table>
+<thead>
+<tr>
+<th>时间</th>
+<th>系统/模型</th>
+<th style="text-align: center;">SWE-bench Verified</th>
+<th>关键方法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2024.03</td>
+<td>Devin 1.0</td>
+<td style="text-align: center;">~13.86%</td>
+<td>首个端到端 coding agent</td>
+</tr>
+<tr>
+<td>2024.05</td>
+<td>SWE-agent + GPT-4o</td>
+<td style="text-align: center;">~20%</td>
+<td>ACI (Agent-Computer Interface) 设计</td>
+</tr>
+<tr>
+<td>2024.11</td>
+<td>Claude 3.5 + 改进 scaffold</td>
+<td style="text-align: center;">~33%</td>
+<td>强模型 + 自定义 harness</td>
+</tr>
+<tr>
+<td>2024.12</td>
+<td>Agentless</td>
+<td style="text-align: center;">~27%</td>
+<td>简单两阶段 pipeline，去 agent 化</td>
+</tr>
+<tr>
+<td>2025.02</td>
+<td>Claude 3.7 Sonnet 原生</td>
+<td style="text-align: center;">~50%</td>
+<td>模型原生能力跃升</td>
+</tr>
+<tr>
+<td>2025.04</td>
+<td>Devin 2.0</td>
+<td style="text-align: center;">~50%+</td>
+<td>Hierarchical planning + visual understanding</td>
+</tr>
+<tr>
+<td>2025.06</td>
+<td>Factory AI / CodeGen</td>
+<td style="text-align: center;">~60%</td>
+<td>专用 coding agent 创业公司，自研模型</td>
+</tr>
+<tr>
+<td>2026 Q1</td>
+<td>multi-agent + voting</td>
+<td style="text-align: center;"><strong>&gt;80%</strong></td>
+<td>多 agent 投票 + 验证循环 + o4 推理</td>
+</tr>
+</tbody>
+</table>
+<p><strong>关键参与者的技术路线</strong>：</p>
+<ul>
+<li>
+<p><strong>SWE-agent + ACI（Princeton）</strong>：证明了「好的 interface 设计」本身就能大幅提升 agent 表现——即使模型不是最强。ACI 的核心原则：简洁命令格式、只展示相关文件上下文、linter/compiler 反馈直接嵌入 agent 视图。</p>
+</li>
+<li>
+<p><strong>Factory AI</strong>（创业公司，2025.06 公布成绩）：自研 coding-specialized 模型而非通用 LLM；引入「code understanding graph」对代码库建图来理解跨文件依赖；test generation + self-repair loop（自动生成测试 → 运行 → 根据结果自我修复）。</p>
+</li>
+<li>
+<p><strong>OpenAI Codex CLI + o3</strong>（2025.03-06）：开源终端 coding agent（Apache 2.0），结合 o3 推理模型的 chain-of-thought + test-time compute scaling，在复杂 bug 修复上显著超越传统模型，支持 sandbox execution。</p>
+</li>
+</ul>
+<blockquote>
+<p>⚠️ SWE-MERA 报告指出 SWE-bench Verified 已有约 33% 的数据污染率，SOTA 得分含水分。详见 §10.9.8。</p>
+</blockquote>
+<h3 id="1092-agent">10.9.2 多 Agent 协作系统</h3>
+<p>2025-2026 年，从"一个 super-agent 做所有事"转向<strong>专业化多 agent 协作</strong>。核心框架包括：</p>
+<table>
+<thead>
+<tr>
+<th>框架</th>
+<th>开发者</th>
+<th>2025 年进展</th>
+<th>核心特点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>MetaGPT v2</strong></td>
+<td>学术界</td>
+<td>加入 SOP 规范化 + RAG code gen</td>
+<td>模拟软件公司：PM→Architect→Engineer→QA</td>
+</tr>
+<tr>
+<td><strong>AutoGen v0.5</strong></td>
+<td>Microsoft</td>
+<td>Magentic-One 通用系统</td>
+<td>5 个 agent（Orchestrator + WebSurfer + FileSurfer + Coder + Terminal）</td>
+</tr>
+<tr>
+<td><strong>ChatDev</strong></td>
+<td>学术界</td>
+<td>支持瀑布/敏捷多流程</td>
+<td>自然语言对话驱动的多 agent 协作</td>
+</tr>
+<tr>
+<td><strong>CrewAI v1.0</strong></td>
+<td>社区</td>
+<td>conditional routing + inter-agent memory</td>
+<td>基于角色的 Agent→Task→Crew 层次</td>
+</tr>
+<tr>
+<td><strong>LangGraph</strong></td>
+<td>LangChain</td>
+<td>2025 最流行选择之一</td>
+<td>有向图定义 agent 工作流，支持循环/检查点/human interrupt</td>
+</tr>
+</tbody>
+</table>
+<p>多 agent 系统的核心挑战：
+1. <strong>通信开销</strong>：agent 间对话随数量平方增长，需设计高效的通信协议
+2. <strong>共识机制</strong>：多个 agent 对同一问题产生分歧时——投票、辩论、还是仲裁？
+3. <strong>任务分解</strong>：如何自动将复杂任务拆分为适合独立 agent 的子任务
+4. <strong>故障隔离</strong>：一个 agent 的失败不应级联影响整个系统</p>
+<h3 id="1093-agentcomputer-use">10.9.3 计算机使用 Agent（Computer Use）</h3>
+<p>2025 年是"Computer Use Agent"元年，两大主要玩家：</p>
+<p><strong>Claude Computer Use（Anthropic, 2024.10→2025.05 正式版）</strong>：
+首个商用 CUA API——发送截图给模型，模型返回鼠标/键盘操作指令。使用专门的视觉训练数据（大量截图 + 对应操作 pairs），在 OSWorld 上保持领先（正式版 ~30%+）。2025.05 更新支持更精细的鼠标控制（拖动、右键菜单）。促使 OpenAI 加速推出 Operator。</p>
+<p><strong>OpenAI Operator（2025.01）</strong>：
+基于 GPT-4o 视觉能力 + 专门 CUA 训练，能自主操作浏览器完成任务（订餐、购物、填表、订票等）。采用「observe → plan → act」循环，使用 accessibility tree + screenshot 双模态感知网页状态。安全设计：敏感操作（支付、登录）需要用户接管（takeover mode）。</p>
+<p><strong>基准 OSWorld（NeurIPS 2024）</strong>：
+369 个真实 OS 操作任务（安装软件、配置系统、编辑文档、处理邮件等），在 Ubuntu/Windows/macOS 虚拟机中运行。2025 年初最好模型成功率也仅 ~20-30%——说明真实计算机操作仍是 Agent 的巨大挑战。</p>
+<p>技术栈：<code>视觉理解 (截图/VNC) → 动作生成 (点击/输入/滚动) → 状态验证 → 循环</code></p>
+<p>最大挑战是<strong>跨应用泛化</strong>——在一个 UI 上学到的操作模式难以迁移到另一个 UI。</p>
+<h3 id="1094">10.9.4 长期自主执行</h3>
+<p>Agent 正在从"几分钟"向"数小时甚至数天"自主执行演进：</p>
+<ul>
+<li>
+<p><strong>OpenAI Deep Research</strong>（2025.02）：搜索数十到数百个网页、阅读 PDF、分析数据、生成带引用的研究报告，单次 5-30 分钟。使用专门 o3 推理模型作为后端。</p>
+</li>
+<li>
+<p><strong>MemGPT / Letta</strong>（UC Berkeley, 2023-2025）：引入虚拟内存管理——agent 自主决定哪些信息保留在主上下文、哪些存档到外部存储。2025 年发布 Letta Cloud 商业产品。核心创新：让 agent 像操作系统一样管理自己的上下文内存。</p>
+</li>
+<li>
+<p><strong>AutoGuide</strong>：从历史成功经验中自动提取「agent 指南」。对失败的任务 case 进行反思，提炼总结成未来类似任务的指导原则。</p>
+</li>
+</ul>
+<p>长期执行的核心技术：
+1. <strong>上下文压缩</strong>：自动摘要历史，保持关键记忆（MemGPT 的虚拟内存管理是代表方案）
+2. <strong>检查点机制</strong>：保存中间状态，支持断点续跑和错误恢复
+3. <strong>资源管理</strong>：限制 token 预算、工具调用次数和 wall-clock 时间
+4. <strong>错误累积防御</strong>：长时间运行中 agent 容易逐渐偏离正轨，需定期重新锚定原始目标</p>
+<h3 id="1095-2025">10.9.5 产品化浪潮：2025 年的关键产品</h3>
+<p>2025 年是 Agent 从 research demo 变成 real product 的转折年。本节聚焦几个里程碑产品。</p>
+<p><strong>Manus（Monica.im, 2025.01-03）</strong>：
+中国首个引起全球关注的通用型 AI Agent 产品。与传统 chatbot 不同，Manus 能自主完成复杂多步任务——从「订机票酒店 + 做旅行攻略」到「分析股票 + 生成投资报告」到「爬取数据 + 写研究论文」。技术架构：(a) 多模型调度（Claude + GPT + 自研），根据任务类型选择最合适的后端；(b) 内置 browser + code executor + file system 三大工具；(c) todo list + plan-execute-review 任务管理范式；(d) 云端异步执行——用户提交任务后可关闭浏览器，完成后通知。Manus 引发的「harness vs model capability」争论是 2025 年最重要的技术辩论之一（详见 §10.9.6）。</p>
+<p><strong>Devin（Cognition AI, 2024.03→2025.04）</strong>：
+2025 年最大的更新是 Devin 2.0——全面重构 agent architecture：(a) 引入 hierarchical planning（高层 plan + 低层 action executor）；(b) 新增 visual understanding（能看 UI 截图）；(c) 支持 multi-repo 跨仓库任务；(d) IDE 集成（VS Code 插件）+ Slack integration。SWE-bench Verified 达到 ~50%+。从 $500/月/席位 的定价引发的「agent 是否值得这个价格」讨论，到 2025 年企业用户增长验证了需求。</p>
+<p><strong>Claude Code（Anthropic, 2025.02→2025.04 GA）</strong>：
+具体架构已在 §10.3 详述。产品层面的里程碑意义：第一家模型厂商亲自下场做 agent 产品，对 Cursor、Copilot 等第三方工具形成直接竞争。其 MCP 协议深度集成推动了 MCP 在行业中的广泛采用。</p>
+<p><strong>Google ADK（2025.04 Google Cloud Next）</strong>：
+Google 的 Agent 开发框架，与 Gemini 模型生态深度集成：(a) 基于 A2A 协议——允许多个 agent 间通信和协作（详见 §10.9.9）；(b) 内置 Google Search/Maps/Calendar/Gmail 等生态工具；(c) Vertex AI Agent Builder 可视化构建；(d) 开源（Apache 2.0）。</p>
+<h3 id="1096-harness-vs-model-capability2025">10.9.6 Harness vs Model Capability：2025 年的核心辩论</h3>
+<p>这是 2025 年 AI Agent 领域最重要的一场辩论——Agent 的能力到底来自哪里？</p>
+<p><strong>Harness 派（架构驱动）</strong>：
+代表：Manus、LangChain 社区、多 agent 框架（CrewAI、AutoGen）支持者。</p>
+<p>核心论点：精巧的 agent 编排（planning、task decomposition、tool orchestration、memory management）是 agent 成功的关键，甚至可以使用较弱的模型 + 好的 harness 取得不错效果。</p>
+<p>证据：(a) Manus 使用第三方模型 API 实现了令人印象深刻的任务自主性；(b) SWE-agent 的 ACI 设计使 GPT-4o 超越原生能力；(c) AHE 在不改动模型的情况下仅通过 harness 优化将 Terminal-Bench 2 从 69.7% 提升到 77.0%。</p>
+<p><strong>Model 派（模型驱动）</strong>：
+代表：Anthropic（Claude Code 强调模型原生能力）、OpenAI（o3 推理突破）、Agentless 作者。</p>
+<p>核心论点：模型能力是上限，好的 harness 只是锦上添花——强模型 + 简单 harness &gt; 复杂 harness + 弱模型。</p>
+<p>证据：(a) Agentless 证明简单 pipeline 就能接近复杂 agent 系统；(b) Claude 3.7 Sonnet 的原生 SWE-bench 能力远超需要精细调优 harness 的旧系统；(c) o3 推理模型配合简单 Codex CLI 就能达到 SOTA。</p>
+<p><strong>趋同的共识（2025 年中）</strong>：
+1. <strong>模型能力是上限，harness 是实现路径</strong>——最强模型 + 好的 harness 是最终方案
+2. <strong>RL 训练结合了二者</strong>——通过 agent-environment interaction 来提升模型原生能力，同时隐式学习了 harness 的逻辑
+3. <strong>不同任务需要不同平衡</strong>——简单定义清晰的任务（如 bug fix），模型能力主导；复杂模糊的开放任务（如「帮我做一个电商网站」），harness 更重要
+4. <strong>端到端 RL 是融合之路</strong>——2025 下半年的趋势是使用 RL 训练模型本身来承担更多 harness 的角色</p>
+<h3 id="1097-mcp">10.9.7 MCP 协议的行业采用</h3>
+<p>MCP（Model Context Protocol）由 Anthropic 在 2024.11 开源，定位为 Agent-to-Tool 通信标准（协议细节已在 §10.6.2 详述）。</p>
+<p>2025 年 MCP 经历了爆发式增长：
+- <strong>模型厂商</strong>：Anthropic 原生支持 → OpenAI（2025.04 ChatGPT 支持 MCP）→ Google（ADK 兼容 MCP）
+- <strong>工具/平台</strong>：Cursor、Windsurf、Sourcegraph Cody、Continue.dev 等 AI coding 工具集体支持
+- <strong>MCP Server 生态</strong>：2025 年中已有 <strong>2000+</strong> 社区维护的 MCP Server，覆盖数据库、GitHub API、文件系统、浏览器等
+- <strong>企业采用</strong>：2025 Q2 起金融、医疗、法律企业开始将 MCP 部署为内部 agent 架构标准</p>
+<p>竞争对手：OpenAI 的 Function Calling / GPT Actions 仍是 MCP 的主要竞争对手，但 MCP 的开源和跨模型特性使其在开发者社区中更受欢迎。</p>
+<h3 id="1098">10.9.8 评估污染与基准危机</h3>
+<p>2025 年初爆发了一场影响深远的信任危机：<strong>SWE-bench 等主流 agent benchmark 存在严重的数据污染问题</strong>。</p>
+<p><strong>问题的根源</strong>：
+SWE-bench 的测试用例来自开源 GitHub 仓库的 issue+PR pairs，这些数据在 Internet 上公开可用。大型模型的预训练数据（Common Crawl）几乎肯定包含了这些 GitHub 数据。引发核心质疑：「模型是否真正学会了 coding agent 能力，还是仅仅记忆了 correct fix？」</p>
+<p><strong>缓解措施</strong>：
+| 措施 | 说明 |
+|------|------|
+| SWE-bench Verified | 移除可能在预训练数据中出现的实例，保留 500 个高质量子集 |
+| SWE-bench Multimodal | 加入需要视觉理解的新任务，降低纯文本记忆可能性 |
+| Hidden test sets | 定期发布不公开的新测试集 |
+| 动态任务生成 | 每次测试时自动生成新的任务变体 |</p>
+<p><strong>行业影响</strong>：
+- 「benchmark SOTA」的含金量下降，社区越来越重视「生产环境实际表现」而非 benchmark 得分
+- <strong>Evaluation-as-a-Service</strong> 兴起：Scale AI、Braintrust、LangSmith 提供 private evaluation dataset；Meta 的 GAIA 2.0 计划发布完全非公开的 benchmark
+- SWE-MERA 报告指出 SWE-bench Verified 已有约 33% 的数据污染率——这意味着目前所有声称的 SOTA 分数都需要打折看待</p>
+<h3 id="1099-a2a-agent">10.9.9 A2A 协议与 Agent 通信标准</h3>
+<p>Google 在 2025.04（Cloud Next '25）发布了 <strong>A2A（Agent-to-Agent）协议</strong>——与 Anthropic MCP 形成互补而非竞争的关系：</p>
+<div class="codehilite"><pre><span></span><code>MCP：Agent ↔ Tool 通信    （agent 如何调用外部工具/数据源）
+A2A：Agent ↔ Agent 通信   （多个 agent 之间如何协作）
+</code></pre></div>
+
+<p>A2A 的核心设计：
+- 基于 HTTP/gRPC + JSON，使用 Agent Card（agent 能力声明文件，类似 OpenAPI spec）
+- 支持任务发现——一个 agent 可以查询另一个 agent 的能力并委派任务
+- 支持流式传输任务进度和多模态内容（文本、图片、音频）</p>
+<p>2025 年的协议格局是三足鼎立：
+| 协议 | 发布方 | 定位 | 状态 |
+|------|--------|------|------|
+| <strong>MCP</strong> | Anthropic | Agent-Tool | 生态最大（2000+ Server），跨模型支持 |
+| <strong>A2A</strong> | Google | Agent-Agent | 刚起步，Google 生态绑定 |
+| <strong>OpenAI Actions</strong> | OpenAI | Agent-Tool | GPT 生态内使用，闭源 |
+| <strong>ACP</strong> | 开源社区 | 通用协议 | 试图统一上述标准的倡议，尚早期 |</p>
+<p>预计还需要 1-2 年才能收敛到 1-2 个主流标准。胜利策略：谁能提供最好的开发者体验 + 最广泛的模型支持，谁就赢。</p>
+<h3 id="10910">10.9.10 关键趋势总结</h3>
+<table>
+<thead>
+<tr>
+<th>趋势</th>
+<th>现状</th>
+<th>影响</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>RL 训练 Agent</strong></td>
+<td>2025 年爆发，2026 年成为标配</td>
+<td>从「prompt 工程」到「训练工程」的范式转换</td>
+</tr>
+<tr>
+<td><strong>Harness vs Model</strong></td>
+<td>共识趋同：RL 训练是融合之路</td>
+<td>小团队优先优化 harness + AHE，大厂模型+harness 双修</td>
+</tr>
+<tr>
+<td><strong>MCP/A2A 协议</strong></td>
+<td>MCP 领先，A2A 补充</td>
+<td>工具互操作标准化，降低 agent 开发门槛</td>
+</tr>
+<tr>
+<td><strong>评测危机</strong></td>
+<td>SWE-bench Verified ~33% 污染</td>
+<td>需关注 SWE-MERA/Terminal-Bench 2.0/动态基准</td>
+</tr>
+<tr>
+<td><strong>产品化加速</strong></td>
+<td>Claude Code / Devin / Manus / Operator</td>
+<td>Agent 从 research demo 变成 real product</td>
+</tr>
+<tr>
+<td><strong>端到端 Agent 模型</strong></td>
+<td>RL 训练的 agent-native 模型兴起</td>
+<td>未来可能不需要外部 harness，模型即 agent</td>
+</tr>
+</tbody>
+</table>
+<hr />
 <h2 id="_1">参考来源</h2>
 <ul>
-<li><a href="https://arxiv.org/abs/2604.14228">Dive into Claude Code: The Design Space of Today's and Future AI Agent Systems</a> — VILA-Lab, 2026. [Used for: §10.2]</li>
-<li><a href="https://hermes-agent.nousresearch.com/docs/">Hermes Agent Documentation</a> — Nous Research. [Used for: §10.3]</li>
-<li><a href="https://modelcontextprotocol.io">Model Context Protocol Specification</a> — Anthropic. [Used for: §10.4.3]</li>
-<li><a href="https://arxiv.org/abs/2310.06770">SWE-bench: Can Language Models Resolve Real-world GitHub Issues?</a> — Jimenez et al., ICLR 2024. [Used for: §10.5.2]</li>
-<li><a href="https://arxiv.org/abs/2601.11868">Terminal-Bench: Benchmarking Agents on Hard, Realistic Tasks in the Terminal</a> — 2025. [Used for: §10.5.3]</li>
-<li><a href="https://arxiv.org/abs/2311.12983">GAIA: A General AI Assistant Benchmark</a> — Mialon et al., 2023. [Used for: §10.5.1]</li>
-<li><a href="https://arxiv.org/abs/2307.13854">WebArena: A Realistic Web Environment for Building Autonomous Agents</a> — Zhou et al., ICLR 2024. [Used for: §10.5.1]</li>
-<li><a href="https://arxiv.org/abs/2404.07972">OSWorld: Benchmarking Multimodal Agents for Open-Ended Tasks in Real Computer Environments</a> — Xie et al., NeurIPS 2024. [Used for: §10.5.1]</li>
-<li><a href="https://moogician.github.io/blog/2026/trustworthy-benchmarks-cont/">How We Broke Top AI Agent Benchmarks: And What Comes Next</a> — 2026. [Used for: §10.5.2]</li>
-<li><a href="https://kenhuangus.substack.com/p/the-claude-code-leak-10-agentic-ai">The Claude Code Leak: 10 Agentic AI Harness Patterns</a> — Ken Huang, 2026. [Used for: §10.2]</li>
-<li><a href="https://www.swebench.com/">SWE-bench Leaderboard</a> — SWE-bench Team. [Used for: §10.5.2]</li>
-<li><a href="https://arxiv.org/abs/2502.18449">SWE-RL: Advancing LLM Reasoning via Reinforcement Learning on Software Evolution</a> — Meta/ByteDance, 2025.02. [Used for: §10.7.6]</li>
-<li><a href="https://arxiv.org/abs/2407.01489">Agentless: Demystifying LLM-based Software Engineering Agents</a> — UIUC/CMU, 2024.07. [Used for: §10.7.8]</li>
-<li><a href="https://arxiv.org/abs/2405.15793">SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering</a> — Princeton, 2024.05. [Used for: §10.8.1]</li>
-<li><a href="https://developers.googleblog.com/en/a2a-a-new-era-of-agent-interoperability/">A2A Protocol Specification</a> — Google, 2025.04. [Used for: §10.8.9]</li>
-<li><a href="https://arxiv.org/abs/2310.08560">MemGPT: Towards LLMs as Operating Systems</a> — UC Berkeley, 2023-2025. [Used for: §10.9.1]</li>
-<li><a href="https://hermes-agent.nousresearch.com/docs/">Hermes Agent Native MCP Client Reference</a> — Nous Research. [Used for: §10.4.3, §10.9]</li>
+<li><a href="https://arxiv.org/abs/2604.14228">Dive into Claude Code: The Design Space of Today's and Future AI Agent Systems</a> — VILA-Lab, 2026. [Used for: §10.3]</li>
+<li><a href="https://hermes-agent.nousresearch.com/docs/">Hermes Agent Documentation</a> — Nous Research. [Used for: §10.4, §10.6.2, §10.7]</li>
+<li><a href="https://modelcontextprotocol.io">Model Context Protocol Specification</a> — Anthropic. [Used for: §10.6.2]</li>
+<li><a href="https://arxiv.org/abs/2310.06770">SWE-bench: Can Language Models Resolve Real-world GitHub Issues?</a> — Jimenez et al., ICLR 2024. [Used for: §10.2.2]</li>
+<li><a href="https://arxiv.org/abs/2601.11868">Terminal-Bench: Benchmarking Agents on Hard, Realistic Tasks in the Terminal</a> — 2025. [Used for: §10.2.3]</li>
+<li><a href="https://arxiv.org/abs/2311.12983">GAIA: A General AI Assistant Benchmark</a> — Mialon et al., 2023. [Used for: §10.2.1]</li>
+<li><a href="https://arxiv.org/abs/2307.13854">WebArena: A Realistic Web Environment for Building Autonomous Agents</a> — Zhou et al., ICLR 2024. [Used for: §10.2.1]</li>
+<li><a href="https://arxiv.org/abs/2404.07972">OSWorld: Benchmarking Multimodal Agents for Open-Ended Tasks in Real Computer Environments</a> — Xie et al., NeurIPS 2024. [Used for: §10.2.1]</li>
+<li><a href="https://moogician.github.io/blog/2026/trustworthy-benchmarks-cont/">How We Broke Top AI Agent Benchmarks: And What Comes Next</a> — 2026. [Used for: §10.2.2]</li>
+<li><a href="https://kenhuangus.substack.com/p/the-claude-code-leak-10-agentic-ai">The Claude Code Leak: 10 Agentic AI Harness Patterns</a> — Ken Huang, 2026. [Used for: §10.3]</li>
+<li><a href="https://www.swebench.com/">SWE-bench Leaderboard</a> — SWE-bench Team. [Used for: §10.2.2]</li>
+<li><a href="https://arxiv.org/abs/2502.18449">SWE-RL: Advancing LLM Reasoning via Reinforcement Learning on Software Evolution</a> — Meta/ByteDance, 2025.02. [Used for: §10.8.6]</li>
+<li><a href="https://arxiv.org/abs/2407.01489">Agentless: Demystifying LLM-based Software Engineering Agents</a> — UIUC/CMU, 2024.07. [Used for: §10.8.8]</li>
+<li><a href="https://arxiv.org/abs/2405.15793">SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering</a> — Princeton, 2024.05. [Used for: §10.9.1]</li>
+<li><a href="https://developers.googleblog.com/en/a2a-a-new-era-of-agent-interoperability/">A2A Protocol Specification</a> — Google, 2025.04. [Used for: §10.9.9]</li>
+<li><a href="https://arxiv.org/abs/2310.08560">MemGPT: Towards LLMs as Operating Systems</a> — UC Berkeley, 2023-2025. [Used for: §10.7.1]</li>
+<li><a href="https://hermes-agent.nousresearch.com/docs/">Hermes Agent Native MCP Client Reference</a> — Nous Research. [Used for: §10.6.2, §10.7]</li>
 </ul></div>
         </section>
         <section id="11-常用算法细讲" class="chapter">
