@@ -1,19 +1,22 @@
 #!/usr/bin/env python3.8
 """Build the handbook as a single output artifact.
 
+Uses Node.js + KaTeX (npm) for server-side math rendering.
+
 Usage:
     python3.8 scripts/build-handbook.py [format]
 
     format: html  — single self-contained HTML (default)
             pdf   — HTML + PDF via weasyprint
 
-Output files go to the repo root:
-    handbook.html / handbook.pdf
+Output: handbook.html / handbook.pdf (in repo root)
 
-Dependencies: katex, markdown, weasyprint (python3.8)
+Dependencies:
+    npm:  katex (npm install katex)
+    pip:  markdown, weasyprint (python3.8 -m pip install markdown weasyprint)
 """
 
-import re, os, sys
+import re, os, sys, subprocess
 from datetime import datetime
 
 try:
@@ -22,16 +25,10 @@ except ImportError:
     print("⚠️  Install: python3.8 -m pip install markdown")
     sys.exit(1)
 
-try:
-    import katex
-except ImportError:
-    print("⚠️  Install: python3.8 -m pip install katex")
-    sys.exit(1)
-
 BASE = os.path.join(os.path.dirname(__file__), '..', 'docs')
 OUT = os.path.join(os.path.dirname(__file__), '..')
+RENDER_JS = os.path.join(os.path.dirname(__file__), 'render-math.js')
 
-# Chapter order matching SUMMARY.md
 CHAPTERS = [
     ('01-数学基础', '01 数学基础'),
     ('02-大模型基础结构', '02 大模型基础结构'),
@@ -49,27 +46,37 @@ CHAPTERS = [
 ]
 
 
+def katex_render(latex, display=False):
+    """Render LaTeX to HTML via Node.js KaTeX."""
+    args = ['node', RENDER_JS]
+    if display:
+        args.append('--display')
+    try:
+        r = subprocess.run(args, input=latex, capture_output=True, text=True, timeout=10)
+        if r.returncode == 0:
+            return r.stdout
+        else:
+            return f'<span class="katex-error">[KaTeX: {r.stderr.strip()[:80]}]</span>'
+    except Exception as e:
+        return f'<span class="katex-error">[KaTeX: {str(e)[:80]}]</span>'
+
+
 def render_math(text):
-    """Render inline $...$ and block $$...$$ with server-side KaTeX."""
+    """Render inline $...$ and block $$...$$ with server-side KaTeX (Node.js)."""
     # Block formulas: $$...$$
     def repl_block(m):
-        try:
-            return katex.render_to_html(m.group(1), display_mode=True)
-        except Exception:
-            return f'<span class="katex-error">[KaTeX: {m.group(1)[:60]}...]</span>'
+        return katex_render(m.group(1), display=True)
+
     text = re.sub(r'\$\$(.+?)\$\$', repl_block, text, flags=re.DOTALL)
 
     # Inline formulas: $...$
     def repl_inline(m):
         inner = m.group(1)
-        if len(inner) < 2 or any(k in inner.lower() for k in ['http', 'cdn']):
+        if len(inner) < 2 or any(k in inner.lower() for k in ['http', 'cdn', '.py', '.md']):
             return m.group(0)
-        try:
-            return katex.render_to_html(inner, display_mode=False)
-        except Exception:
-            return f'<span class="katex-error">[KaTeX]</span>'
-    text = re.sub(r'(?<!\$)\$(?!\$)(.+?)\$(?!\$)', repl_inline, text)
+        return katex_render(inner, display=False)
 
+    text = re.sub(r'(?<!\$)\$(?!\$)(.+?)\$(?!\$)', repl_inline, text)
     return text
 
 
@@ -82,7 +89,7 @@ def convert_chapter(ch_dir, ch_title):
     with open(path) as f:
         md_content = f.read()
 
-    # Remove the front-matter title (first # heading — we add our own)
+    # Remove the front-matter title (first # heading)
     md_content = re.sub(r'^# .+\n\n', '', md_content, count=1)
 
     # Render KaTeX formulas before markdown conversion
@@ -93,10 +100,6 @@ def convert_chapter(ch_dir, ch_title):
         md_content,
         extensions=['fenced_code', 'tables', 'codehilite', 'toc']
     )
-
-    # Fix: KaTeX-rendered HTML contains $$...$$ wrappers that markdown might have
-    # already processed; we handle this by pre-rendering math before conversion
-
     return html
 
 
@@ -134,9 +137,9 @@ def build_html():
 * {{ box-sizing: border-box; }}
 body {{
     font-family: system-ui, -apple-system, sans-serif;
-    max-width: 900px;
+    max-width: 960px;
     margin: 0 auto;
-    padding: 2rem;
+    padding: 2rem 1.5rem;
     background: var(--bg);
     color: var(--text);
     line-height: 1.7;
@@ -216,6 +219,7 @@ img {{ max-width: 100%; }}
     body {{ max-width: none; padding: 0; background: white; color: black; }}
     .chapter {{ page-break-before: always; }}
     pre, code {{ background: #f6f8fa; color: #24292f; }}
+    .toc {{ page-break-after: always; }}
     :root {{ --bg: white; --bg-card: #f6f8fa; --border: #d0d7de; --text: #24292f; }}
 }}
 </style>
@@ -241,6 +245,19 @@ img {{ max-width: 100%; }}
 def main():
     fmt = sys.argv[1] if len(sys.argv) > 1 else 'html'
 
+    # Verify Node.js + KaTeX available
+    try:
+        r = subprocess.run(['node', RENDER_JS], input='x^2', capture_output=True, text=True, timeout=5)
+        if r.returncode != 0:
+            print("⚠️  Node.js KaTeX not working — install with: npm install katex")
+            print(f"    Error: {r.stderr.strip()}")
+    except FileNotFoundError:
+        print("⚠️  Node.js not found — install Node.js first")
+        sys.exit(1)
+    except Exception as e:
+        print(f"⚠️  Node.js test failed: {e}")
+        sys.exit(1)
+
     print(f'Building handbook ({fmt})...')
     html = build_html()
 
@@ -250,7 +267,7 @@ def main():
         f.write(html)
     print(f'✅ {html_path} ({len(html):,} bytes)')
 
-    # Generate PDF if requested
+    # Generate PDF
     if fmt == 'pdf':
         try:
             from weasyprint import HTML
@@ -261,7 +278,12 @@ def main():
         except ImportError:
             print('⚠️  weasyprint not installed — PDF skipped')
         except Exception as e:
-            print(f'⚠️  PDF generation failed: {e}')
+            print(f'⚠️  PDF failed: {e}')
+
+    # Count rendered formulas
+    ok = html.count('class="katex"')
+    err = html.count('class="katex-error"')
+    print(f'📐 {ok} formulas rendered, {err} errors')
 
     print('Done.')
 
