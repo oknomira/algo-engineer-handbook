@@ -139,7 +139,7 @@ flowchart TB
         L3["③ 安全层 (Safety Layer)<br/>Tool Permission→每次工具调用权限确认<br/>Undercover Mode→防止泄露内部代号<br/>Approval Gate→高风险操作二次确认"]
         L4["④ 上下文管理层 (Context Manager)<br/>自动读取CLAUDE.md/.claude/项目上下文<br/>CLAN→持久化项目知识<br/>三層记忆: inline→memory.md→持久化"]
         L5["⑤ 执行层 (Execution Layer)<br/>后台子代理（idle时自动更新文档）<br/>Git操作管理→自动commit规划<br/>错误恢复→检测失败后自动回退重试"]
-        L1 --> L2 --> L3 --> L4 --> L5
+        L1 ~~~ L2 ~~~ L3 ~~~ L4 ~~~ L5
     end
 ```
 
@@ -184,7 +184,7 @@ flowchart TB
         A3["③ 多平台桥接 (Multi-platform)<br/>同一agent逻辑 → Telegram/WeChat/Discord<br/>CLI/SSH/桌面多种运行模式<br/>消息路由 → 跨平台收发"]
         A4["④ 工具系统 (Tool System)<br/>内置工具: 文件/终端/搜索/浏览器/委托<br/>MCP协议支持 → 接入外部MCP server<br/>工具按需注册 → 减少token开销"]
         A5["⑤ 记忆系统 (Memory System)<br/>持久化memory → user profile + task notes<br/>会话搜索 → FTS5全文检索历史对话<br/>自动裁剪 → 60秒超时清理"]
-        A1 --> A2 --> A3 --> A4 --> A5
+        A1 ~~~ A2 ~~~ A3 ~~~ A4 ~~~ A5
     end
 ```
 
@@ -224,7 +224,7 @@ flowchart TB
         P1["Planner (可替换)<br/>ReAct / Plan-Execute / Tree-of-Thought<br/>运行时选择策略，不同任务用不同planner"]
         E1["Executor (可替换)<br/>工具调用引擎 → 统一执行接口<br/>并行/串行调度 → 依赖分析自动决策"]
         M1["Memory (可替换)<br/>短期记忆 → 对话窗口管理<br/>长期记忆 → 文件持久化，跨会话保留<br/>可插拔后端 → 本地文件/向量数据库"]
-        P1 --> E1 --> M1
+        P1 ~~~ E1 ~~~ M1
     end
 ```
 
@@ -499,8 +499,6 @@ flowchart LR
     end
 ```
 > A: Claude Code idle sub-agents、Hermes delegate | B: MetaGPT | C: Hermes Kanban (SQLite)
-
-```
 
 **Hermes Kanban 系统——持久化多 Agent 协作**
 

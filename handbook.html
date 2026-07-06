@@ -6197,7 +6197,7 @@ c100.7 8.3 195.3 44 280 108 55.3 42 101.7 93 139 153l9 14c2.7-4 5.7-8.7 9-14
         L3["③ 安全层 (Safety Layer)<br/>Tool Permission→每次工具调用权限确认<br/>Undercover Mode→防止泄露内部代号<br/>Approval Gate→高风险操作二次确认"]
         L4["④ 上下文管理层 (Context Manager)<br/>自动读取CLAUDE.md/.claude/项目上下文<br/>CLAN→持久化项目知识<br/>三層记忆: inline→memory.md→持久化"]
         L5["⑤ 执行层 (Execution Layer)<br/>后台子代理（idle时自动更新文档）<br/>Git操作管理→自动commit规划<br/>错误恢复→检测失败后自动回退重试"]
-        L1 --> L2 --> L3 --> L4 --> L5
+        L1 ~~~ L2 ~~~ L3 ~~~ L4 ~~~ L5
     end
 </pre></p>
 <h3 id="1032">10.3.2 十三项设计原则</h3>
@@ -6253,7 +6253,7 @@ c100.7 8.3 195.3 44 280 108 55.3 42 101.7 93 139 153l9 14c2.7-4 5.7-8.7 9-14
         A3["③ 多平台桥接 (Multi-platform)<br/>同一agent逻辑 → Telegram/WeChat/Discord<br/>CLI/SSH/桌面多种运行模式<br/>消息路由 → 跨平台收发"]
         A4["④ 工具系统 (Tool System)<br/>内置工具: 文件/终端/搜索/浏览器/委托<br/>MCP协议支持 → 接入外部MCP server<br/>工具按需注册 → 减少token开销"]
         A5["⑤ 记忆系统 (Memory System)<br/>持久化memory → user profile + task notes<br/>会话搜索 → FTS5全文检索历史对话<br/>自动裁剪 → 60秒超时清理"]
-        A1 --> A2 --> A3 --> A4 --> A5
+        A1 ~~~ A2 ~~~ A3 ~~~ A4 ~~~ A5
     end
 </pre></p>
 <h3 id="1042-hermes">10.4.2 Hermes 的核心创新：学习循环</h3>
@@ -6280,7 +6280,7 @@ c100.7 8.3 195.3 44 280 108 55.3 42 101.7 93 139 153l9 14c2.7-4 5.7-8.7 9-14
         P1["Planner (可替换)<br/>ReAct / Plan-Execute / Tree-of-Thought<br/>运行时选择策略，不同任务用不同planner"]
         E1["Executor (可替换)<br/>工具调用引擎 → 统一执行接口<br/>并行/串行调度 → 依赖分析自动决策"]
         M1["Memory (可替换)<br/>短期记忆 → 对话窗口管理<br/>长期记忆 → 文件持久化，跨会话保留<br/>可插拔后端 → 本地文件/向量数据库"]
-        P1 --> E1 --> M1
+        P1 ~~~ E1 ~~~ M1
     end
 </pre></p>
 <p>这种模块化设计使得：
@@ -6690,346 +6690,574 @@ c100.7 8.3 195.3 44 280 108 55.3 42 101.7 93 139 153l9 14c2.7-4 5.7-8.7 9-14
 <blockquote>
 <p>A: Claude Code idle sub-agents、Hermes delegate | B: MetaGPT | C: Hermes Kanban (SQLite)</p>
 </blockquote>
-<div class="codehilite"><pre><span></span><code><span class="o">**</span><span class="n">Hermes</span><span class="w"> </span><span class="n">Kanban</span><span class="w"> </span><span class="n">系统</span><span class="err">——</span><span class="n">持久化多</span><span class="w"> </span><span class="n">Agent</span><span class="w"> </span><span class="n">协作</span><span class="o">**</span>
-
-<span class="n">Hermes</span><span class="w"> </span><span class="n">内置了一个完整的持久化多</span><span class="w"> </span><span class="n">Agent</span><span class="w"> </span><span class="n">协作系统</span><span class="err">（</span><span class="n">Kanban</span><span class="err">）：</span>
-
-<span class="o">-</span><span class="w"> </span><span class="o">**</span><span class="n">持久化黑板</span><span class="o">**</span><span class="err">：</span><span class="n">基于</span><span class="w"> </span><span class="n">SQLite</span><span class="w"> </span><span class="n">的共享任务看板</span><span class="err">，</span><span class="n">非易失存储</span><span class="err">，</span><span class="n">进程崩溃后状态不丢失</span>
-<span class="o">-</span><span class="w"> </span><span class="o">**</span><span class="n">Dispatcher</span><span class="err">（</span><span class="n">调度器</span><span class="err">）</span><span class="o">**</span><span class="err">：</span><span class="n">运行在</span><span class="w"> </span><span class="n">Gateway</span><span class="w"> </span><span class="n">内的调度进程</span><span class="err">，</span><span class="n">负责回收过期声明</span><span class="err">、</span><span class="n">提升就绪任务</span><span class="err">、</span><span class="n">原子分配任务给</span><span class="w"> </span><span class="n">worker</span><span class="w"> </span><span class="n">profile</span>
-<span class="o">-</span><span class="w"> </span><span class="o">**</span><span class="n">Worker</span><span class="w"> </span><span class="n">隔离</span><span class="o">**</span><span class="err">：</span><span class="n">每个</span><span class="w"> </span><span class="n">worker</span><span class="w"> </span><span class="n">是一个独立的</span><span class="w"> </span><span class="n">Hermes</span><span class="w"> </span><span class="n">profile</span><span class="err">，</span><span class="n">拥有自己的配置</span><span class="err">、</span><span class="n">技能</span><span class="err">、</span><span class="n">记忆</span><span class="err">。</span><span class="n">Worker</span><span class="w"> </span><span class="n">通过</span><span class="w"> </span><span class="err">`</span><span class="n">HERMES_KANBAN_TASK</span><span class="err">`</span><span class="w"> </span><span class="n">环境变量接收任务上下文</span><span class="err">，</span><span class="n">使用受限的</span><span class="w"> </span><span class="err">`</span><span class="n">kanban_</span><span class="o">*</span><span class="err">`</span><span class="w"> </span><span class="n">工具集</span>
-<span class="o">-</span><span class="w"> </span><span class="o">**</span><span class="n">故障处理</span><span class="o">**</span><span class="err">：</span><span class="n">任务超时后自动回收</span><span class="err">（</span><span class="n">claim</span><span class="w"> </span><span class="n">过期</span><span class="err">），</span><span class="n">达到</span><span class="w"> </span><span class="err">`</span><span class="n">failure_limit</span><span class="err">`（</span><span class="n">默认</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="n">次</span><span class="err">）</span><span class="n">后自动阻塞任务</span>
-<span class="o">-</span><span class="w"> </span><span class="o">**</span><span class="n">Tenant</span><span class="w"> </span><span class="n">隔离</span><span class="o">**</span><span class="err">：</span><span class="n">Board</span><span class="w"> </span><span class="n">是硬边界</span><span class="err">，</span><span class="n">Tenant</span><span class="w"> </span><span class="n">是</span><span class="w"> </span><span class="n">Board</span><span class="w"> </span><span class="n">内的软命名空间</span>
-
-<span class="o">**</span><span class="n">Hermes</span><span class="w"> </span><span class="n">delegate_task</span><span class="err">——</span><span class="n">轻量级子代理</span><span class="o">**</span>
-
-<span class="n">与</span><span class="w"> </span><span class="n">Kanban</span><span class="err">（</span><span class="n">持久化</span><span class="err">、</span><span class="n">跨进程</span><span class="err">）</span><span class="n">不同</span><span class="err">，`</span><span class="n">delegate_task</span><span class="err">`</span><span class="w"> </span><span class="n">是进程内的轻量级委托</span><span class="err">：</span>
-
-<span class="o">-</span><span class="w"> </span><span class="o">**</span><span class="n">上下文隔离</span><span class="o">**</span><span class="err">：</span><span class="n">子代理运行在独立的对话上下文中</span><span class="err">，</span><span class="n">不继承父代理的对话历史</span><span class="err">——</span><span class="n">只接收</span><span class="w"> </span><span class="err">`</span><span class="n">goal</span><span class="err">`</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="err">`</span><span class="n">context</span><span class="err">`</span><span class="w"> </span><span class="n">参数</span>
-<span class="o">-</span><span class="w"> </span><span class="o">**</span><span class="n">并行批处理</span><span class="o">**</span><span class="err">：`</span><span class="n">tasks</span><span class="err">`</span><span class="w"> </span><span class="n">数组模式可同时派发多个子任务</span><span class="err">（</span><span class="n">上限</span><span class="w"> </span><span class="err">`</span><span class="n">delegation</span><span class="p">.</span><span class="n">max_concurrent_children</span><span class="err">`，</span><span class="n">默认</span><span class="w"> </span><span class="mi">3</span><span class="err">）</span>
-<span class="o">-</span><span class="w"> </span><span class="o">**</span><span class="n">角色限制</span><span class="o">**</span><span class="err">：`</span><span class="n">leaf</span><span class="err">`（</span><span class="n">默认</span><span class="err">，</span><span class="n">不可再委托</span><span class="err">）</span><span class="n">vs</span><span class="w"> </span><span class="err">`</span><span class="n">orchestrator</span><span class="err">`（</span><span class="n">可再委托</span><span class="err">，</span><span class="n">受</span><span class="w"> </span><span class="err">`</span><span class="n">max_spawn_depth</span><span class="err">`</span><span class="w"> </span><span class="n">限制</span><span class="err">）</span>
-<span class="o">-</span><span class="w"> </span><span class="o">**</span><span class="n">非持久化</span><span class="o">**</span><span class="err">：</span><span class="n">子代理结果在父代理进程结束后丢失</span><span class="err">——</span><span class="n">适合快速并行子任务</span><span class="err">，</span><span class="n">不适合长时间自主任务</span>
-
-<span class="o">**</span><span class="n">Claude</span><span class="w"> </span><span class="n">Code</span><span class="w"> </span><span class="n">子代理</span><span class="err">——</span><span class="n">后台持续优化</span><span class="o">**</span>
-
-<span class="n">Claude</span><span class="w"> </span><span class="n">Code</span><span class="w"> </span><span class="n">的子代理机制与</span><span class="w"> </span><span class="n">Hermes</span><span class="w"> </span><span class="n">不同</span><span class="err">：</span>
-<span class="o">-</span><span class="w"> </span><span class="n">子代理在</span><span class="w"> </span><span class="n">Agent</span><span class="w"> </span><span class="o">**</span><span class="n">空闲时自动触发</span><span class="o">**</span><span class="err">——</span><span class="n">不需要用户显式派发</span>
-<span class="o">-</span><span class="w"> </span><span class="n">用途是</span><span class="s">&quot;维护&quot;</span><span class="n">而非</span><span class="s">&quot;执行任务&quot;</span><span class="err">——</span><span class="n">自动读取文件</span><span class="err">、</span><span class="n">更新文档</span><span class="err">、</span><span class="n">补充缺失信息</span>
-<span class="o">-</span><span class="w"> </span><span class="n">子代理的工作方式是对</span><span class="w"> </span><span class="n">agent</span><span class="w"> </span><span class="n">loop</span><span class="w"> </span><span class="n">的递归调用</span><span class="err">，</span><span class="n">共享同一套工具系统</span>
-
-<span class="o">**</span><span class="n">多</span><span class="w"> </span><span class="n">Agent</span><span class="w"> </span><span class="n">系统的实际挑战</span><span class="o">**</span>
-
-<span class="o">|</span><span class="w"> </span><span class="n">挑战</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">表现</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">缓解方案</span><span class="w"> </span><span class="o">|</span>
-<span class="o">|------|------|---------|</span>
-<span class="o">|</span><span class="w"> </span><span class="o">**</span><span class="n">通信成本</span><span class="o">**</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">Agent</span><span class="w"> </span><span class="n">间对话随数量</span><span class="w"> </span><span class="n">O</span><span class="p">(</span><span class="n">n²</span><span class="p">)</span><span class="w"> </span><span class="n">增长</span><span class="err">，</span><span class="n">token</span><span class="w"> </span><span class="n">消耗激增</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">结构化消息</span><span class="err">（</span><span class="n">JSON</span><span class="err">）、</span><span class="n">摘要传递</span><span class="err">、</span><span class="n">层级拓扑减少直连</span><span class="w"> </span><span class="o">|</span>
-<span class="o">|</span><span class="w"> </span><span class="o">**</span><span class="n">上下文污染</span><span class="o">**</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">一个</span><span class="w"> </span><span class="n">Agent</span><span class="w"> </span><span class="n">的噪声和错误传递给其他</span><span class="w"> </span><span class="n">Agent</span><span class="err">，</span><span class="n">级联放大</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">消息过滤</span><span class="err">、</span><span class="n">置信度标注</span><span class="err">、</span><span class="n">独立上下文</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">显式信息传递</span><span class="w"> </span><span class="o">|</span>
-<span class="o">|</span><span class="w"> </span><span class="o">**</span><span class="n">共识分歧</span><span class="o">**</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">多个</span><span class="w"> </span><span class="n">Agent</span><span class="w"> </span><span class="n">对同一问题给出冲突答案</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">投票</span><span class="err">、</span><span class="n">辩论</span><span class="err">（</span><span class="n">Agent</span><span class="w"> </span><span class="n">间互审</span><span class="err">）、</span><span class="n">仲裁</span><span class="err">（</span><span class="n">上层</span><span class="w"> </span><span class="n">Agent</span><span class="w"> </span><span class="n">裁决</span><span class="err">）</span><span class="w"> </span><span class="o">|</span>
-<span class="o">|</span><span class="w"> </span><span class="o">**</span><span class="n">资源竞争</span><span class="o">**</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">多个</span><span class="w"> </span><span class="n">Agent</span><span class="w"> </span><span class="n">同时修改同一文件</span><span class="o">/</span><span class="n">资源</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">文件锁</span><span class="err">、</span><span class="n">Git</span><span class="w"> </span><span class="n">worktree</span><span class="w"> </span><span class="n">隔离</span><span class="err">（`</span><span class="n">hermes</span><span class="w"> </span><span class="o">-</span><span class="n">w</span><span class="err">`）、</span><span class="n">看板任务分配</span><span class="w"> </span><span class="o">|</span>
-<span class="o">|</span><span class="w"> </span><span class="o">**</span><span class="n">观测性</span><span class="o">**</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">多</span><span class="w"> </span><span class="n">Agent</span><span class="w"> </span><span class="n">系统的调试远难於单</span><span class="w"> </span><span class="n">Agent</span><span class="err">——</span><span class="n">需追踪消息流</span><span class="err">、</span><span class="n">状态变更</span><span class="err">、</span><span class="n">故障源</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">结构化日志</span><span class="err">、</span><span class="n">trace</span><span class="w"> </span><span class="n">ID</span><span class="w"> </span><span class="n">贯穿</span><span class="err">、</span><span class="n">Kanban</span><span class="w"> </span><span class="n">的</span><span class="w"> </span><span class="n">runs</span><span class="o">/</span><span class="n">log</span><span class="w"> </span><span class="n">审计</span><span class="w"> </span><span class="o">|</span>
-
-<span class="cp">### 10.7.4 三大 Agent 技术实现深度对比</span>
-
-<span class="n">下表将</span><span class="w"> </span><span class="n">Claude</span><span class="w"> </span><span class="n">Code</span><span class="err">、</span><span class="n">Hermes</span><span class="w"> </span><span class="n">Agent</span><span class="err">、</span><span class="n">OpenClaw</span><span class="w"> </span><span class="n">三者的核心技术维度并排比较</span><span class="err">——</span><span class="n">聚焦</span><span class="s">&quot;under the hood&quot;</span><span class="n">而非产品功能</span><span class="err">：</span>
-
-<span class="o">|</span><span class="w"> </span><span class="n">技术维度</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">Claude</span><span class="w"> </span><span class="n">Code</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">Hermes</span><span class="w"> </span><span class="n">Agent</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">OpenClaw</span><span class="w"> </span><span class="o">|</span>
-<span class="o">|---------|-------------|-------------|----------|</span>
-<span class="o">|</span><span class="w"> </span><span class="o">**</span><span class="n">Agent</span><span class="w"> </span><span class="n">Loop</span><span class="o">**</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">五层</span><span class="w"> </span><span class="n">harness</span><span class="err">，</span><span class="n">固定架构</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">单层</span><span class="w"> </span><span class="k">while</span><span class="err">，</span><span class="n">极简设计</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">模块化可替换</span><span class="err">（</span><span class="n">Planner</span><span class="o">/</span><span class="n">Executor</span><span class="o">/</span><span class="n">Memory</span><span class="err">）</span><span class="w"> </span><span class="o">|</span>
-<span class="o">|</span><span class="w"> </span><span class="o">**</span><span class="n">上下文管理</span><span class="o">**</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">三層记忆</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">自适应窗口</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">idle</span><span class="w"> </span><span class="n">自更新</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">压缩触发</span><span class="err">（</span><span class="mi">50</span><span class="o">%</span><span class="w"> </span><span class="n">阈值</span><span class="err">，</span><span class="mi">20</span><span class="o">%</span><span class="w"> </span><span class="n">目标比</span><span class="err">）</span><span class="o">+</span><span class="w"> </span><span class="n">FTS5</span><span class="w"> </span><span class="n">会话搜索</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">Memory</span><span class="w"> </span><span class="n">注入</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">可插拔</span><span class="w"> </span><span class="n">memory</span><span class="w"> </span><span class="n">后端</span><span class="err">（</span><span class="n">文件</span><span class="o">/</span><span class="n">向量库</span><span class="err">），</span><span class="n">静态窗口</span><span class="w"> </span><span class="o">|</span>
-<span class="o">|</span><span class="w"> </span><span class="o">**</span><span class="n">Token</span><span class="w"> </span><span class="n">预算</span><span class="o">**</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">弹确认消耗</span><span class="w"> </span><span class="n">token</span><span class="err">，</span><span class="n">需人工授权</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">toolsets</span><span class="w"> </span><span class="n">按需注册</span><span class="err">（</span><span class="mi">30</span><span class="o">+</span><span class="w"> </span><span class="n">工具集可选</span><span class="err">），</span><span class="n">最小化</span><span class="w"> </span><span class="n">schema</span><span class="w"> </span><span class="n">开销</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">装饰器注册</span><span class="err">，</span><span class="n">工具分组</span><span class="w"> </span><span class="o">|</span>
-<span class="o">|</span><span class="w"> </span><span class="o">**</span><span class="n">工具编排</span><span class="o">**</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="o">~</span><span class="mi">20</span><span class="w"> </span><span class="n">预定义工具</span><span class="err">，</span><span class="n">精确</span><span class="w"> </span><span class="n">action</span><span class="w"> </span><span class="n">space</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">toolsets</span><span class="w"> </span><span class="n">分组</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">并行执行</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">MCP</span><span class="w"> </span><span class="n">原生支持</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">装饰器注册</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">并行</span><span class="o">/</span><span class="n">串行调度</span><span class="w"> </span><span class="o">|</span>
-<span class="o">|</span><span class="w"> </span><span class="o">**</span><span class="n">权限模型</span><span class="o">**</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">白名单</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">逐次确认</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">二次确认门</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">manual</span><span class="o">/</span><span class="n">smart</span><span class="o">/</span><span class="n">off</span><span class="w"> </span><span class="n">三级</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">环境变量隔离</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">secret</span><span class="o">/</span><span class="n">PII</span><span class="w"> </span><span class="n">脱敏</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">信任模型</span><span class="err">，</span><span class="n">无运行时确认</span><span class="w"> </span><span class="o">|</span>
-<span class="o">|</span><span class="w"> </span><span class="o">**</span><span class="n">错误恢复</span><span class="o">**</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">专用恢复层</span><span class="err">：</span><span class="n">检测失败</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="n">自动回退重试</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">LLM</span><span class="w"> </span><span class="n">错误解读</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">工具循环重试</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">超时回退</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">基本重试逻辑</span><span class="w"> </span><span class="o">|</span>
-<span class="o">|</span><span class="w"> </span><span class="o">**</span><span class="n">子代理</span><span class="o">**</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">后台</span><span class="w"> </span><span class="n">idle</span><span class="w"> </span><span class="n">子代理</span><span class="err">（</span><span class="n">自动维护文档</span><span class="err">）</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">delegate_task</span><span class="err">（</span><span class="n">leaf</span><span class="o">/</span><span class="n">orchestrator</span><span class="err">）</span><span class="o">+</span><span class="w"> </span><span class="n">Kanban</span><span class="err">（</span><span class="n">持久化多</span><span class="w"> </span><span class="n">Agent</span><span class="err">）</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">模块化委托</span><span class="w"> </span><span class="o">|</span>
-<span class="o">|</span><span class="w"> </span><span class="o">**</span><span class="n">记忆系统</span><span class="o">**</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">Inline</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="n">memory</span><span class="p">.</span><span class="n">md</span><span class="w"> </span><span class="n">指针</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="n">文件持久化</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">Memory</span><span class="w"> </span><span class="n">工具</span><span class="err">（</span><span class="n">持久化注入</span><span class="err">）</span><span class="o">+</span><span class="w"> </span><span class="n">FTS5</span><span class="w"> </span><span class="n">全文搜索</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">可插拔后端</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">文件存储</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">可插拔后端</span><span class="w"> </span><span class="o">|</span>
-<span class="o">|</span><span class="w"> </span><span class="o">**</span><span class="n">跨会话学习</span><span class="o">**</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">项目级</span><span class="w"> </span><span class="n">context</span><span class="w"> </span><span class="n">适应</span><span class="err">（</span><span class="n">CLAUDE</span><span class="p">.</span><span class="n">md</span><span class="w"> </span><span class="n">等</span><span class="err">）</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="err">⭐</span><span class="w"> </span><span class="n">自动</span><span class="w"> </span><span class="n">skill</span><span class="w"> </span><span class="n">创建</span><span class="o">/</span><span class="n">优化</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">curator</span><span class="w"> </span><span class="n">生命周期管理</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">无自动学习</span><span class="w"> </span><span class="o">|</span>
-<span class="o">|</span><span class="w"> </span><span class="o">**</span><span class="n">MCP</span><span class="w"> </span><span class="n">集成</span><span class="o">**</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">原生深度集成</span><span class="err">（</span><span class="n">所有工具基于</span><span class="w"> </span><span class="n">MCP</span><span class="w"> </span><span class="n">架构</span><span class="err">）</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">原生</span><span class="w"> </span><span class="n">MCP</span><span class="w"> </span><span class="n">client</span><span class="err">（</span><span class="n">stdio</span><span class="o">/</span><span class="n">HTTP</span><span class="w"> </span><span class="n">双</span><span class="w"> </span><span class="n">transport</span><span class="err">，</span><span class="n">断线重连</span><span class="err">，</span><span class="n">安全隔离</span><span class="err">）</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">兼容</span><span class="w"> </span><span class="n">MCP</span><span class="w"> </span><span class="o">|</span>
-<span class="o">|</span><span class="w"> </span><span class="o">**</span><span class="n">安全模型</span><span class="o">**</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">五层安全</span><span class="w"> </span><span class="n">harness</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">每次确认</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">环境隔离</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">脱敏</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">提示注入扫描</span><span class="err">（</span><span class="n">context</span><span class="w"> </span><span class="n">files</span><span class="err">）</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">基本</span><span class="w"> </span><span class="o">|</span>
-
-<span class="o">**</span><span class="n">选型指南</span><span class="o">**</span><span class="err">：</span>
-
-<span class="o">|</span><span class="w"> </span><span class="n">场景</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">推荐</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">理由</span><span class="w"> </span><span class="o">|</span>
-<span class="o">|------|------|------|</span>
-<span class="o">|</span><span class="w"> </span><span class="n">需要最高安全性和可靠性</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">Claude</span><span class="w"> </span><span class="n">Code</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">安全</span><span class="w"> </span><span class="n">harness</span><span class="w"> </span><span class="n">最成熟</span><span class="err">，</span><span class="n">错误恢复最完善</span><span class="w"> </span><span class="o">|</span>
-<span class="o">|</span><span class="w"> </span><span class="n">需要跨会话持续进化</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">Hermes</span><span class="w"> </span><span class="n">Agent</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">唯一具备</span><span class="w"> </span><span class="n">Learning</span><span class="w"> </span><span class="n">Loop</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">自动</span><span class="w"> </span><span class="n">skill</span><span class="w"> </span><span class="n">创建的系统</span><span class="w"> </span><span class="o">|</span>
-<span class="o">|</span><span class="w"> </span><span class="n">需要多平台部署</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">Hermes</span><span class="w"> </span><span class="n">Agent</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">原生支持</span><span class="w"> </span><span class="mi">20</span><span class="o">+</span><span class="w"> </span><span class="n">通讯平台</span><span class="err">，</span><span class="n">单</span><span class="w"> </span><span class="n">agent</span><span class="w"> </span><span class="n">核心多表面</span><span class="w"> </span><span class="o">|</span>
-<span class="o">|</span><span class="w"> </span><span class="n">研究</span><span class="o">/</span><span class="n">实验</span><span class="w"> </span><span class="n">Agent</span><span class="w"> </span><span class="n">架构</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">OpenClaw</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">模块化设计允许独立测试不同组件组合</span><span class="w"> </span><span class="o">|</span>
-<span class="o">|</span><span class="w"> </span><span class="n">企业多</span><span class="w"> </span><span class="n">Agent</span><span class="w"> </span><span class="n">工作流</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">Hermes</span><span class="w"> </span><span class="n">Agent</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">Kanban</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">delegate_task</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">cronjob</span><span class="w"> </span><span class="n">提供完整协作基础设施</span><span class="w"> </span><span class="o">|</span>
-<span class="o">|</span><span class="w"> </span><span class="n">大厂第一方工具链整合</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">Claude</span><span class="w"> </span><span class="n">Code</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">Anthropic</span><span class="w"> </span><span class="n">模型原生优化</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">MCP</span><span class="w"> </span><span class="n">生态最深</span><span class="w"> </span><span class="o">|</span>
-
-<span class="o">---</span>
-
-<span class="cp">## 10.8 Agent 训练方法 🔥</span>
-
-<span class="n">Agent</span><span class="w"> </span><span class="n">能力的获取已从</span><span class="s">&quot;靠更大的基座模型 + 更精巧的 prompt&quot;</span><span class="n">转向</span><span class="o">**</span><span class="n">专门的</span><span class="w"> </span><span class="n">Agent</span><span class="w"> </span><span class="n">RL</span><span class="w"> </span><span class="n">训练</span><span class="o">**</span><span class="err">。</span><span class="mi">2025-2026</span><span class="w"> </span><span class="n">年</span><span class="err">，</span><span class="n">学术界和工业界在这条路径上取得了实质性突破</span><span class="err">。</span>
-
-<span class="cp">### 10.8.1 为什么 Agent 需要专门训练？</span>
-
-<span class="n">SFT</span><span class="w"> </span><span class="n">教模型</span><span class="s">&quot;按格式回答&quot;</span><span class="err">，</span><span class="n">但</span><span class="w"> </span><span class="n">Agent</span><span class="w"> </span><span class="n">需要的能力远超格式跟随</span><span class="err">：</span>
-
-<span class="o">|</span><span class="w"> </span><span class="n">能力</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">SFT</span><span class="w"> </span><span class="n">能教吗</span><span class="err">？</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">为什么需要</span><span class="w"> </span><span class="n">RL</span><span class="err">？</span><span class="w"> </span><span class="o">|</span>
-<span class="o">|------|:----------:|-----------------|</span>
-<span class="o">|</span><span class="w"> </span><span class="o">**</span><span class="n">多步规划</span><span class="o">**</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">部分</span><span class="err">（</span><span class="n">给例子</span><span class="err">）</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">RL</span><span class="w"> </span><span class="n">可以通过探索学习到比示例更优的规划策略</span><span class="w"> </span><span class="o">|</span>
-<span class="o">|</span><span class="w"> </span><span class="o">**</span><span class="n">错误恢复</span><span class="o">**</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">难以教</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">SFT</span><span class="w"> </span><span class="n">数据通常是</span><span class="s">&quot;成功路径&quot;</span><span class="err">，</span><span class="n">RL</span><span class="w"> </span><span class="n">可以从失败中学习</span><span class="w"> </span><span class="o">|</span>
-<span class="o">|</span><span class="w"> </span><span class="o">**</span><span class="n">工具选择</span><span class="o">**</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">可以教基础</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">RL</span><span class="w"> </span><span class="n">优化端到端成功率</span><span class="err">，</span><span class="n">自动发现更优的工具使用模式</span><span class="w"> </span><span class="o">|</span>
-<span class="o">|</span><span class="w"> </span><span class="o">**</span><span class="n">长时域执行</span><span class="o">**</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">不能</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="mi">50</span><span class="w"> </span><span class="n">步以上的任务</span><span class="err">，</span><span class="n">中间奖励信号必不可少</span><span class="w"> </span><span class="o">|</span>
-<span class="o">|</span><span class="w"> </span><span class="o">**</span><span class="n">自我纠错</span><span class="o">**</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">可以教</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">RL</span><span class="w"> </span><span class="n">的试错机制天然适合纠错学习</span><span class="w"> </span><span class="o">|</span>
-
-<span class="cp">### 10.8.2 terminal-bench-rl：终端 Agent 的 GRPO 训练</span>
-
-<span class="p">[</span><span class="n">terminal</span><span class="o">-</span><span class="n">bench</span><span class="o">-</span><span class="n">rl</span><span class="p">](</span><span class="n">https</span><span class="o">:</span><span class="c1">//github.com/Danau5tin/terminal-bench-rl) 是首个将 GRPO 大规模应用于终端 Agent 训练的完整 pipeline。</span>
-
-<span class="o">**</span><span class="n">核心设计</span><span class="o">**</span><span class="err">（</span><span class="n">Stanford</span><span class="w"> </span><span class="n">Terminal</span><span class="o">-</span><span class="n">Bench</span><span class="w"> </span><span class="err">#</span><span class="mi">1</span><span class="err">）：</span>
-
-<span class="mf">1.</span><span class="w"> </span><span class="o">**</span><span class="n">环境</span><span class="o">**</span><span class="err">：</span><span class="mi">89</span><span class="w"> </span><span class="n">个真实终端任务</span><span class="err">（</span><span class="n">系统管理</span><span class="err">、</span><span class="n">文件操作</span><span class="err">、</span><span class="n">脚本编写等</span><span class="err">）</span>
-<span class="mf">2.</span><span class="w"> </span><span class="o">**</span><span class="n">奖励</span><span class="o">**</span><span class="err">：</span><span class="mi">65</span><span class="o">%</span><span class="w"> </span><span class="n">答案验证</span><span class="err">（</span><span class="n">exact</span><span class="w"> </span><span class="n">match</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">pass</span><span class="p">@</span><span class="n">k</span><span class="err">）</span><span class="o">+</span><span class="w"> </span><span class="mi">35</span><span class="o">%</span><span class="w"> </span><span class="n">LLM</span><span class="o">-</span><span class="n">as</span><span class="o">-</span><span class="n">Judge</span><span class="err">（</span><span class="n">评估过程质量</span><span class="err">）</span>
-<span class="mf">3.</span><span class="w"> </span><span class="o">**</span><span class="n">训练</span><span class="o">**</span><span class="err">：</span><span class="n">GRPO</span><span class="w"> </span><span class="n">扩展到</span><span class="w"> </span><span class="mi">32</span><span class="err">×</span><span class="n">H100</span><span class="w"> </span><span class="n">跨</span><span class="w"> </span><span class="mi">4</span><span class="w"> </span><span class="n">节点</span><span class="err">，</span><span class="n">基于</span><span class="w"> </span><span class="n">Qwen3</span><span class="w"> </span><span class="n">基座</span>
-<span class="mf">4.</span><span class="w"> </span><span class="o">**</span><span class="n">结果</span><span class="o">**</span><span class="err">：</span><span class="o">**</span><span class="n">Terminal</span><span class="o">-</span><span class="n">Agent</span><span class="o">-</span><span class="n">Qwen3</span><span class="mi">-32</span><span class="n">b</span><span class="o">**</span><span class="w"> </span><span class="n">在</span><span class="w"> </span><span class="n">TerminalBench</span><span class="w"> </span><span class="n">上取得</span><span class="w"> </span><span class="n">Qwen3</span><span class="w"> </span><span class="n">类模型最高分</span>
-
-<span class="o">**</span><span class="n">关键洞察</span><span class="o">**</span><span class="err">：</span><span class="n">纯</span><span class="w"> </span><span class="n">SFT</span><span class="w"> </span><span class="n">的训练数据无法覆盖终端任务的多样性</span><span class="err">（</span><span class="n">command</span><span class="w"> </span><span class="n">组合爆炸</span><span class="err">），</span><span class="n">RL</span><span class="w"> </span><span class="n">的探索机制天然适合这个场景</span><span class="err">。</span><span class="n">GRPO</span><span class="w"> </span><span class="n">的无</span><span class="w"> </span><span class="n">critic</span><span class="w"> </span><span class="n">设计降低了训练复杂度</span><span class="err">。</span>
-
-<span class="err">（</span><span class="n">参考</span><span class="err">：</span><span class="n">terminal</span><span class="o">-</span><span class="n">bench</span><span class="o">-</span><span class="n">rl</span><span class="w"> </span><span class="n">GitHub</span><span class="p">,</span><span class="w"> </span><span class="err">⭐</span><span class="mi">392</span><span class="err">）</span>
-
-<span class="cp">### 10.8.3 verl-agent：字节跳动的 Agent RL 框架</span>
-
-<span class="p">[</span><span class="n">verl</span><span class="o">-</span><span class="n">agent</span><span class="p">](</span><span class="n">https</span><span class="o">:</span><span class="c1">//github.com/langfengQ/verl-agent) 是 veRL 的 Agent 扩展（⭐1,991, NeurIPS 2025），国内团队的最佳起点。</span>
-
-<span class="o">**</span><span class="n">核心算法</span><span class="o">**</span><span class="err">：</span>
-
-<span class="o">|</span><span class="w"> </span><span class="n">算法</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">发表</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">核心贡献</span><span class="w"> </span><span class="o">|</span>
-<span class="o">|------|------|---------|</span>
-<span class="o">|</span><span class="w"> </span><span class="o">**</span><span class="n">GiGPO</span><span class="o">**</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">NeurIPS</span><span class="w"> </span><span class="mi">2025</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">Group</span><span class="o">-</span><span class="k">in</span><span class="o">-</span><span class="n">Group</span><span class="w"> </span><span class="n">PPO</span><span class="err">：</span><span class="n">组内</span><span class="o">+</span><span class="n">组间双层</span><span class="w"> </span><span class="n">Advantage</span><span class="w"> </span><span class="n">估计</span><span class="w"> </span><span class="o">|</span>
-<span class="o">|</span><span class="w"> </span><span class="o">**</span><span class="n">GraphGPO</span><span class="o">**</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">ICML</span><span class="w"> </span><span class="mi">2026</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">图结构</span><span class="w"> </span><span class="n">PPO</span><span class="err">：</span><span class="n">对</span><span class="w"> </span><span class="n">agent</span><span class="w"> </span><span class="n">轨迹构建</span><span class="w"> </span><span class="n">DAG</span><span class="err">，</span><span class="n">结构化</span><span class="w"> </span><span class="n">credit</span><span class="w"> </span><span class="n">assignment</span><span class="w"> </span><span class="o">|</span>
-<span class="o">|</span><span class="w"> </span><span class="o">**</span><span class="n">HGPO</span><span class="o">**</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">ICLR</span><span class="w"> </span><span class="mi">2026</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">分层</span><span class="w"> </span><span class="n">PPO</span><span class="err">：</span><span class="n">高层规划</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">低层执行的层次化</span><span class="w"> </span><span class="n">RL</span><span class="w"> </span><span class="o">|</span>
-
-<span class="o">**</span><span class="n">关键特性</span><span class="o">**</span><span class="err">：</span>
-<span class="o">-</span><span class="w"> </span><span class="n">支持</span><span class="o">**</span><span class="n">多步</span><span class="w"> </span><span class="n">rollout</span><span class="o">**</span><span class="err">（</span><span class="n">step</span><span class="o">-</span><span class="n">independent</span><span class="err">），</span><span class="n">可扩展到</span><span class="w"> </span><span class="mi">50</span><span class="o">+</span><span class="w"> </span><span class="n">步</span><span class="w"> </span><span class="n">agent</span><span class="w"> </span><span class="n">任务</span>
-<span class="o">-</span><span class="w"> </span><span class="n">支持</span><span class="o">**</span><span class="n">视觉</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">文本</span><span class="o">**</span><span class="w"> </span><span class="n">agent</span><span class="w"> </span><span class="n">环境</span>
-<span class="o">-</span><span class="w"> </span><span class="n">配套模型和训练数据在</span><span class="w"> </span><span class="n">HF</span><span class="w"> </span><span class="n">上开源</span>
-<span class="o">-</span><span class="w"> </span><span class="n">已有大厂采用</span><span class="err">：</span><span class="n">阿里</span><span class="w"> </span><span class="n">ROLL</span><span class="err">、</span><span class="n">OpenManus</span><span class="o">-</span><span class="n">RL</span>
-
-<span class="o">&gt;</span><span class="w"> </span><span class="n">对于国内团队</span><span class="err">，</span><span class="n">verl</span><span class="o">-</span><span class="n">agent</span><span class="w"> </span><span class="n">是目前最成熟的</span><span class="w"> </span><span class="n">Agent</span><span class="w"> </span><span class="n">RL</span><span class="w"> </span><span class="n">训练方案</span><span class="err">——</span><span class="n">不需要从零搭建</span><span class="w"> </span><span class="n">pipeline</span><span class="err">。</span>
-
-<span class="cp">### 10.8.4 AHE：不训练模型，训练 Harness</span>
-
-<span class="n">Agentic</span><span class="w"> </span><span class="n">Harness</span><span class="w"> </span><span class="n">Engineering</span><span class="err">（</span><span class="n">AHE</span><span class="p">,</span><span class="w"> </span><span class="err">⭐</span><span class="mi">542</span><span class="err">）</span><span class="n">提出了一条</span><span class="o">**</span><span class="n">完全不同的路径</span><span class="o">**</span><span class="err">：</span><span class="n">固定基座模型</span><span class="err">，</span><span class="n">自动进化包围模型的</span><span class="w"> </span><span class="n">harness</span><span class="w"> </span><span class="n">组件</span><span class="err">。</span>
-
-<span class="o">**</span><span class="n">三层可观测性</span><span class="o">**</span><span class="err">：</span>
-<span class="mf">1.</span><span class="w"> </span><span class="o">**</span><span class="n">Component</span><span class="w"> </span><span class="n">Observability</span><span class="o">**</span><span class="err">：</span><span class="n">将</span><span class="w"> </span><span class="n">harness</span><span class="w"> </span><span class="n">分解为</span><span class="w"> </span><span class="mi">7</span><span class="w"> </span><span class="n">个正交组件</span><span class="err">（</span><span class="n">系统提示词</span><span class="err">、</span><span class="n">工具描述</span><span class="err">、</span><span class="n">中间件</span><span class="err">、</span><span class="n">skills</span><span class="w"> </span><span class="n">等</span><span class="err">），</span><span class="n">每个组件</span><span class="w"> </span><span class="n">git</span><span class="w"> </span><span class="n">版本管理</span>
-<span class="mf">2.</span><span class="w"> </span><span class="o">**</span><span class="n">Experience</span><span class="w"> </span><span class="n">Observability</span><span class="o">**</span><span class="err">：</span><span class="mi">10</span><span class="n">M</span><span class="w"> </span><span class="n">token</span><span class="w"> </span><span class="n">的原始轨迹</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="n">分层报告</span><span class="err">，</span><span class="n">优化器可钻取到任何</span><span class="w"> </span><span class="n">rollout</span>
-<span class="mf">3.</span><span class="w"> </span><span class="o">**</span><span class="n">Decision</span><span class="w"> </span><span class="n">Observability</span><span class="o">**</span><span class="err">：</span><span class="n">提出有证据支持的编辑</span><span class="err">，</span><span class="n">预测影响</span><span class="err">，</span><span class="n">下一轮自动证伪错误决策</span>
-
-<span class="o">**</span><span class="n">效果</span><span class="o">**</span><span class="err">：</span><span class="mi">10</span><span class="w"> </span><span class="n">轮迭代后</span><span class="err">，</span><span class="n">Terminal</span><span class="o">-</span><span class="n">Bench</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="n">pass</span><span class="mi">@1</span><span class="w"> </span><span class="n">从</span><span class="w"> </span><span class="o">**</span><span class="mf">69.7</span><span class="o">%</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="mf">77.0</span><span class="o">%**</span><span class="err">（</span><span class="n">GPT</span><span class="mf">-5.4</span><span class="err">）。</span><span class="n">超出了手写</span><span class="w"> </span><span class="n">Codex</span><span class="err">（</span><span class="mf">71.9</span><span class="o">%</span><span class="err">）</span><span class="n">和</span><span class="w"> </span><span class="n">ACE</span><span class="o">/</span><span class="n">TF</span><span class="o">-</span><span class="n">GRPO</span><span class="w"> </span><span class="n">基线</span><span class="err">。</span>
-
-<span class="o">&gt;</span><span class="w"> </span><span class="n">AHE</span><span class="w"> </span><span class="n">的洞见</span><span class="err">：</span><span class="o">**</span><span class="n">RL</span><span class="w"> </span><span class="n">优化的是模型</span><span class="err">，</span><span class="n">AHE</span><span class="w"> </span><span class="n">优化的是包围模型的壳</span><span class="err">。</span><span class="o">**</span><span class="w"> </span><span class="n">两者可以叠加</span><span class="err">——</span><span class="n">先用</span><span class="w"> </span><span class="n">AHE</span><span class="w"> </span><span class="n">找到最优</span><span class="w"> </span><span class="n">harness</span><span class="w"> </span><span class="n">配置</span><span class="err">，</span><span class="n">再对配置下的模型做</span><span class="w"> </span><span class="n">RL</span><span class="err">。</span>
-
-<span class="cp">### 10.8.5 训练路径选择</span>
-
-<span class="o">|</span><span class="w"> </span><span class="n">场景</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">推荐方案</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">理由</span><span class="w"> </span><span class="o">|</span>
-<span class="o">|------|---------|------|</span>
-<span class="o">|</span><span class="w"> </span><span class="n">终端</span><span class="o">/</span><span class="n">Shell</span><span class="w"> </span><span class="n">Agent</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">terminal</span><span class="o">-</span><span class="n">bench</span><span class="o">-</span><span class="n">rl</span><span class="w"> </span><span class="p">(</span><span class="n">GRPO</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">Stanford</span><span class="w"> </span><span class="n">验证</span><span class="err">，</span><span class="n">代码全开源</span><span class="w"> </span><span class="o">|</span>
-<span class="o">|</span><span class="w"> </span><span class="n">通用</span><span class="w"> </span><span class="n">Agent</span><span class="w"> </span><span class="n">RL</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">verl</span><span class="o">-</span><span class="n">agent</span><span class="w"> </span><span class="p">(</span><span class="n">GiGPO</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">字节跳动</span><span class="err">，</span><span class="n">国内无障碍</span><span class="err">，</span><span class="n">学术验证充分</span><span class="w"> </span><span class="o">|</span>
-<span class="o">|</span><span class="w"> </span><span class="n">资源有限</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">AHE</span><span class="err">（</span><span class="n">不训练模型</span><span class="err">）</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">只需</span><span class="w"> </span><span class="n">API</span><span class="w"> </span><span class="n">调用</span><span class="err">，</span><span class="n">无需</span><span class="w"> </span><span class="n">GPU</span><span class="w"> </span><span class="n">集群</span><span class="w"> </span><span class="o">|</span>
-<span class="o">|</span><span class="w"> </span><span class="n">SWE</span><span class="o">-</span><span class="n">bench</span><span class="w"> </span><span class="n">代码</span><span class="w"> </span><span class="n">Agent</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">mini</span><span class="o">-</span><span class="n">swe</span><span class="o">-</span><span class="n">agent</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">SWE</span><span class="o">-</span><span class="n">smith</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">Princeton</span><span class="o">/</span><span class="n">Stanford</span><span class="err">，</span><span class="n">专门为</span><span class="w"> </span><span class="n">FT</span><span class="o">/</span><span class="n">RL</span><span class="w"> </span><span class="n">研究设计</span><span class="w"> </span><span class="o">|</span>
-
-<span class="cp">### 10.8.6 SWE-RL：软件演化数据驱动的 Agent RL</span>
-
-<span class="p">[</span><span class="n">SWE</span><span class="o">-</span><span class="n">RL</span><span class="p">](</span><span class="n">https</span><span class="o">:</span><span class="c1">//arxiv.org/abs/2502.18449)（Meta/ByteDance, 2025.02）提出了一个核心洞察：**开源软件的演化历史本身就是天然的 Agent RL 训练数据**。</span>
-
-<span class="n">方法</span><span class="err">：</span><span class="n">从真实</span><span class="w"> </span><span class="n">GitHub</span><span class="w"> </span><span class="n">仓库中挖掘</span><span class="w"> </span><span class="n">bug</span><span class="o">-</span><span class="n">fix</span><span class="w"> </span><span class="n">pairs</span><span class="err">——</span><span class="n">buggy</span><span class="w"> </span><span class="n">code</span><span class="w"> </span><span class="n">作为</span><span class="w"> </span><span class="n">state</span><span class="err">，</span><span class="n">correct</span><span class="w"> </span><span class="n">fix</span><span class="w"> </span><span class="n">作为</span><span class="w"> </span><span class="n">target</span><span class="w"> </span><span class="n">action</span><span class="err">——</span><span class="n">模型学习</span><span class="err">「</span><span class="n">从问题状态推理到正确修复</span><span class="err">」</span><span class="n">的完整过程</span><span class="err">，</span><span class="n">而非简单的</span><span class="w"> </span><span class="n">pattern</span><span class="w"> </span><span class="n">matching</span><span class="err">。</span>
-
-<span class="o">|</span><span class="w"> </span><span class="n">发现</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">细节</span><span class="w"> </span><span class="o">|</span>
-<span class="o">|------|------|</span>
-<span class="o">|</span><span class="w"> </span><span class="n">数据规模化</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">从</span><span class="w"> </span><span class="n">GitHub</span><span class="w"> </span><span class="n">自动挖掘</span><span class="err">，</span><span class="n">无需人工标注</span><span class="err">，</span><span class="n">可构建百万级训练样本</span><span class="w"> </span><span class="o">|</span>
-<span class="o">|</span><span class="w"> </span><span class="n">上下文关键性</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">仅给</span><span class="w"> </span><span class="n">diff</span><span class="w"> </span><span class="n">不足以学会修复</span><span class="err">，</span><span class="n">必须提供完整</span><span class="w"> </span><span class="n">repo</span><span class="w"> </span><span class="n">structure</span><span class="w"> </span><span class="n">作为上下文</span><span class="w"> </span><span class="o">|</span>
-<span class="o">|</span><span class="w"> </span><span class="n">效果</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">RL</span><span class="w"> </span><span class="n">训练的模型比纯</span><span class="w"> </span><span class="n">SFT</span><span class="w"> </span><span class="n">模型在</span><span class="w"> </span><span class="n">SWE</span><span class="o">-</span><span class="n">bench</span><span class="w"> </span><span class="n">Verified</span><span class="w"> </span><span class="n">上修复率提升</span><span class="w"> </span><span class="mi">10-15</span><span class="o">%</span><span class="w"> </span><span class="o">|</span>
-
-<span class="o">&gt;</span><span class="w"> </span><span class="n">SWE</span><span class="o">-</span><span class="n">RL</span><span class="w"> </span><span class="n">的启示</span><span class="err">：</span><span class="n">Agent</span><span class="w"> </span><span class="n">训练数据不一定需要人工构造</span><span class="err">——</span><span class="n">真实世界的软件演化就是最好的</span><span class="err">「</span><span class="n">专家演示</span><span class="err">」。</span>
-
-<span class="cp">### 10.8.7 其他重要 Agent RL 方法</span>
-
-<span class="n">除了</span><span class="w"> </span><span class="n">terminal</span><span class="o">-</span><span class="n">bench</span><span class="o">-</span><span class="n">rl</span><span class="w"> </span><span class="n">和</span><span class="w"> </span><span class="n">verl</span><span class="o">-</span><span class="n">agent</span><span class="w"> </span><span class="n">两条主线</span><span class="err">，</span><span class="mi">2025</span><span class="w"> </span><span class="n">年还涌现了多项关键技术</span><span class="err">：</span>
-
-<span class="o">**</span><span class="n">DeepSWE</span><span class="err">：</span><span class="n">Online</span><span class="w"> </span><span class="n">RL</span><span class="w"> </span><span class="n">on</span><span class="w"> </span><span class="n">SWE</span><span class="o">-</span><span class="n">bench</span><span class="err">（</span><span class="mf">2025.04</span><span class="err">）</span><span class="o">**</span>
-<span class="n">让模型</span><span class="o">**</span><span class="n">实时</span><span class="o">**</span><span class="n">与代码仓库交互并接收反馈</span><span class="err">——</span><span class="n">不同于</span><span class="w"> </span><span class="n">offline</span><span class="w"> </span><span class="n">RL</span><span class="w"> </span><span class="n">从固定数据集学习</span><span class="err">。</span><span class="n">online</span><span class="w"> </span><span class="n">RL</span><span class="w"> </span><span class="n">的探索机制使模型可以主动尝试不同的修复路径并从失败中恢复</span><span class="err">，</span><span class="n">在</span><span class="w"> </span><span class="n">SWE</span><span class="o">-</span><span class="n">bench</span><span class="w"> </span><span class="n">Verified</span><span class="w"> </span><span class="n">上达到</span><span class="w"> </span><span class="o">~</span><span class="mi">45</span><span class="o">%</span><span class="err">（</span><span class="n">中等规模模型</span><span class="err">）。</span><span class="n">核心发现</span><span class="err">：</span><span class="n">online</span><span class="w"> </span><span class="n">RL</span><span class="w"> </span><span class="n">显著优于</span><span class="w"> </span><span class="n">offline</span><span class="err">——</span><span class="n">因为模型可以在训练中主动探索</span><span class="w"> </span><span class="n">fail</span><span class="err">→</span><span class="n">recover</span><span class="w"> </span><span class="n">的完整路径</span><span class="err">。</span>
-
-<span class="o">**</span><span class="n">DAPO</span><span class="err">：</span><span class="n">Dynamic</span><span class="w"> </span><span class="n">sAmpling</span><span class="w"> </span><span class="n">Policy</span><span class="w"> </span><span class="n">Optimization</span><span class="err">（</span><span class="n">清华</span><span class="o">/</span><span class="n">字节</span><span class="p">,</span><span class="w"> </span><span class="mf">2025.03</span><span class="err">）</span><span class="o">**</span>
-<span class="n">针对</span><span class="w"> </span><span class="n">agent</span><span class="w"> </span><span class="n">场景中</span><span class="w"> </span><span class="n">reward</span><span class="w"> </span><span class="n">sparsity</span><span class="w"> </span><span class="n">问题设计</span><span class="err">：</span><span class="p">(</span><span class="n">a</span><span class="p">)</span><span class="w"> </span><span class="n">当</span><span class="w"> </span><span class="n">agent</span><span class="w"> </span><span class="n">在某个</span><span class="w"> </span><span class="n">task</span><span class="w"> </span><span class="n">上持续失败时</span><span class="err">，</span><span class="n">自动提高采样温度增加探索性</span><span class="err">；</span><span class="p">(</span><span class="n">b</span><span class="p">)</span><span class="w"> </span><span class="n">引入</span><span class="w"> </span><span class="n">hindsight</span><span class="w"> </span><span class="n">experience</span><span class="w"> </span><span class="n">replay</span><span class="err">——</span><span class="n">将失败的</span><span class="w"> </span><span class="n">trajectory</span><span class="w"> </span><span class="n">重新标注为正确路径的一部分</span><span class="err">。</span><span class="n">在多个</span><span class="w"> </span><span class="n">agent</span><span class="w"> </span><span class="n">benchmark</span><span class="w"> </span><span class="n">上</span><span class="err">（</span><span class="n">coding</span><span class="err">、</span><span class="n">web</span><span class="w"> </span><span class="n">navigation</span><span class="err">）</span><span class="n">取得一致提升</span><span class="err">。</span>
-
-<span class="o">**</span><span class="n">AgentRx</span><span class="err">：</span><span class="n">Execution</span><span class="w"> </span><span class="n">Feedback</span><span class="w"> </span><span class="n">嵌入</span><span class="w"> </span><span class="n">RL</span><span class="w"> </span><span class="n">Loop</span><span class="err">（</span><span class="mf">2025.06</span><span class="err">）</span><span class="o">**</span>
-<span class="n">核心创新是将</span><span class="w"> </span><span class="n">execution</span><span class="w"> </span><span class="n">sandbox</span><span class="w"> </span><span class="n">直接嵌入</span><span class="w"> </span><span class="n">RL</span><span class="w"> </span><span class="n">training</span><span class="w"> </span><span class="n">loop</span><span class="err">——</span><span class="n">模型生成代码</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="n">沙箱执行</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="n">获取</span><span class="w"> </span><span class="n">stdout</span><span class="o">/</span><span class="n">stderr</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">exit</span><span class="w"> </span><span class="n">code</span><span class="w"> </span><span class="n">作为</span><span class="w"> </span><span class="n">reward</span><span class="w"> </span><span class="n">信号</span><span class="err">。</span><span class="n">这是客观且</span><span class="w"> </span><span class="n">scalable</span><span class="w"> </span><span class="n">的</span><span class="w"> </span><span class="n">reward</span><span class="err">：</span><span class="n">结合</span><span class="w"> </span><span class="n">test</span><span class="o">-</span><span class="n">passing</span><span class="w"> </span><span class="n">reward</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">code</span><span class="o">-</span><span class="n">quality</span><span class="w"> </span><span class="n">reward</span><span class="err">（</span><span class="n">linting</span><span class="err">、</span><span class="n">formatting</span><span class="err">）</span><span class="n">的多目标</span><span class="w"> </span><span class="n">RL</span><span class="err">，</span><span class="n">防止模型产生</span><span class="err">「</span><span class="n">通过测试但代码质量差</span><span class="err">」</span><span class="n">的</span><span class="w"> </span><span class="n">reward</span><span class="w"> </span><span class="n">hacking</span><span class="err">。</span><span class="n">仅需</span><span class="w"> </span><span class="o">~</span><span class="mi">1000</span><span class="w"> </span><span class="n">条训练任务即可产生显著改进</span><span class="err">。</span>
-
-<span class="cp">### 10.8.8 Agentless 的启示：训练模型还是训练框架？</span>
-
-<span class="p">[</span><span class="n">Agentless</span><span class="p">](</span><span class="n">https</span><span class="o">:</span><span class="c1">//arxiv.org/abs/2407.01489)（UIUC/CMU, 2024.07）用一个反直觉实验影响了整个 Agent RL 方向：</span>
-
-<span class="o">&gt;</span><span class="w"> </span><span class="o">**</span><span class="n">仅使用简单的两阶段流程</span><span class="err">（</span><span class="n">localization</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">patching</span><span class="err">），</span><span class="n">不依赖任何</span><span class="w"> </span><span class="n">agent</span><span class="w"> </span><span class="n">scaffold</span><span class="err">，</span><span class="n">在</span><span class="w"> </span><span class="n">SWE</span><span class="o">-</span><span class="n">bench</span><span class="w"> </span><span class="n">Lite</span><span class="w"> </span><span class="n">上达到</span><span class="w"> </span><span class="mf">27.33</span><span class="o">%</span><span class="err">。</span><span class="o">**</span><span class="w"> </span><span class="n">这个成绩超越了当时许多复杂的</span><span class="w"> </span><span class="n">agent</span><span class="w"> </span><span class="n">系统</span><span class="err">。</span>
-
-<span class="n">核心启示</span><span class="err">：</span>
-<span class="mf">1.</span><span class="w"> </span><span class="o">**</span><span class="n">强模型</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">简单</span><span class="w"> </span><span class="n">pipeline</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">复杂</span><span class="w"> </span><span class="n">agent</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">弱模型</span><span class="o">**</span><span class="err">——</span><span class="n">模型原生能力是上限</span>
-<span class="mf">2.</span><span class="w"> </span><span class="n">这直接催生了</span><span class="err">「</span><span class="n">RL</span><span class="w"> </span><span class="n">训练模型本身而非优化</span><span class="w"> </span><span class="n">agent</span><span class="w"> </span><span class="n">harness</span><span class="err">」</span><span class="n">的思路</span>
-<span class="mf">3.</span><span class="w"> </span><span class="mi">2025</span><span class="w"> </span><span class="n">年下半年共识</span><span class="err">：</span><span class="o">**</span><span class="n">RL</span><span class="w"> </span><span class="n">训练</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">harness</span><span class="w"> </span><span class="n">优化不是二选一</span><span class="err">，</span><span class="n">而是叠加</span><span class="err">——</span><span class="n">RL</span><span class="w"> </span><span class="n">提升模型上限</span><span class="err">，</span><span class="n">harness</span><span class="w"> </span><span class="n">确保下限</span><span class="o">**</span>
-
-<span class="o">---</span>
-
-<span class="cp">## 10.9 前沿应用与趋势</span>
-
-<span class="n">掌握了</span><span class="w"> </span><span class="n">Agent</span><span class="w"> </span><span class="n">的架构</span><span class="err">、</span><span class="n">内幕技术和训练方法后</span><span class="err">，</span><span class="n">最后来看</span><span class="w"> </span><span class="mi">2025-2026</span><span class="w"> </span><span class="n">年</span><span class="w"> </span><span class="n">Agent</span><span class="w"> </span><span class="n">技术的产业化进展和核心辩论</span><span class="err">。</span>
-
-<span class="cp">### 10.9.1 自主编程 Agent 的军备竞赛</span>
-
-<span class="n">SWE</span><span class="o">-</span><span class="n">bench</span><span class="w"> </span><span class="n">Verified</span><span class="w"> </span><span class="n">已成为</span><span class="w"> </span><span class="n">Agent</span><span class="w"> </span><span class="n">编程能力的</span><span class="s">&quot;奥运会&quot;</span><span class="err">。</span><span class="n">它的演进史本身就是</span><span class="w"> </span><span class="n">Agent</span><span class="w"> </span><span class="n">技术发展的缩影</span><span class="err">：</span>
-
-<span class="o">|</span><span class="w"> </span><span class="n">时间</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">系统</span><span class="o">/</span><span class="n">模型</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">SWE</span><span class="o">-</span><span class="n">bench</span><span class="w"> </span><span class="n">Verified</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">关键方法</span><span class="w"> </span><span class="o">|</span>
-<span class="o">|------|----------|:------------------:|---------|</span>
-<span class="o">|</span><span class="w"> </span><span class="mf">2024.03</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">Devin</span><span class="w"> </span><span class="mf">1.0</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="o">~</span><span class="mf">13.86</span><span class="o">%</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">首个端到端</span><span class="w"> </span><span class="n">coding</span><span class="w"> </span><span class="n">agent</span><span class="w"> </span><span class="o">|</span>
-<span class="o">|</span><span class="w"> </span><span class="mf">2024.05</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">SWE</span><span class="o">-</span><span class="n">agent</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">GPT</span><span class="mi">-4</span><span class="n">o</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="o">~</span><span class="mi">20</span><span class="o">%</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">ACI</span><span class="w"> </span><span class="p">(</span><span class="n">Agent</span><span class="o">-</span><span class="n">Computer</span><span class="w"> </span><span class="n">Interface</span><span class="p">)</span><span class="w"> </span><span class="n">设计</span><span class="w"> </span><span class="o">|</span>
-<span class="o">|</span><span class="w"> </span><span class="mf">2024.11</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">Claude</span><span class="w"> </span><span class="mf">3.5</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">改进</span><span class="w"> </span><span class="n">scaffold</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="o">~</span><span class="mi">33</span><span class="o">%</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">强模型</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">自定义</span><span class="w"> </span><span class="n">harness</span><span class="w"> </span><span class="o">|</span>
-<span class="o">|</span><span class="w"> </span><span class="mf">2024.12</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">Agentless</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="o">~</span><span class="mi">27</span><span class="o">%</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">简单两阶段</span><span class="w"> </span><span class="n">pipeline</span><span class="err">，</span><span class="n">去</span><span class="w"> </span><span class="n">agent</span><span class="w"> </span><span class="n">化</span><span class="w"> </span><span class="o">|</span>
-<span class="o">|</span><span class="w"> </span><span class="mf">2025.02</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">Claude</span><span class="w"> </span><span class="mf">3.7</span><span class="w"> </span><span class="n">Sonnet</span><span class="w"> </span><span class="n">原生</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="o">~</span><span class="mi">50</span><span class="o">%</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">模型原生能力跃升</span><span class="w"> </span><span class="o">|</span>
-<span class="o">|</span><span class="w"> </span><span class="mf">2025.04</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">Devin</span><span class="w"> </span><span class="mf">2.0</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="o">~</span><span class="mi">50</span><span class="o">%+</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">Hierarchical</span><span class="w"> </span><span class="n">planning</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">visual</span><span class="w"> </span><span class="n">understanding</span><span class="w"> </span><span class="o">|</span>
-<span class="o">|</span><span class="w"> </span><span class="mf">2025.06</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">Factory</span><span class="w"> </span><span class="n">AI</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">CodeGen</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="o">~</span><span class="mi">60</span><span class="o">%</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">专用</span><span class="w"> </span><span class="n">coding</span><span class="w"> </span><span class="n">agent</span><span class="w"> </span><span class="n">创业公司</span><span class="err">，</span><span class="n">自研模型</span><span class="w"> </span><span class="o">|</span>
-<span class="o">|</span><span class="w"> </span><span class="mi">2026</span><span class="w"> </span><span class="n">Q1</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">multi</span><span class="o">-</span><span class="n">agent</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">voting</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="o">**&gt;</span><span class="mi">80</span><span class="o">%**</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">多</span><span class="w"> </span><span class="n">agent</span><span class="w"> </span><span class="n">投票</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">验证循环</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">o4</span><span class="w"> </span><span class="n">推理</span><span class="w"> </span><span class="o">|</span>
-
-<span class="o">**</span><span class="n">关键参与者的技术路线</span><span class="o">**</span><span class="err">：</span>
-
-<span class="o">-</span><span class="w"> </span><span class="o">**</span><span class="n">SWE</span><span class="o">-</span><span class="n">agent</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">ACI</span><span class="err">（</span><span class="n">Princeton</span><span class="err">）</span><span class="o">**</span><span class="err">：</span><span class="n">证明了</span><span class="err">「</span><span class="n">好的</span><span class="w"> </span><span class="n">interface</span><span class="w"> </span><span class="n">设计</span><span class="err">」</span><span class="n">本身就能大幅提升</span><span class="w"> </span><span class="n">agent</span><span class="w"> </span><span class="n">表现</span><span class="err">——</span><span class="n">即使模型不是最强</span><span class="err">。</span><span class="n">ACI</span><span class="w"> </span><span class="n">的核心原则</span><span class="err">：</span><span class="n">简洁命令格式</span><span class="err">、</span><span class="n">只展示相关文件上下文</span><span class="err">、</span><span class="n">linter</span><span class="o">/</span><span class="n">compiler</span><span class="w"> </span><span class="n">反馈直接嵌入</span><span class="w"> </span><span class="n">agent</span><span class="w"> </span><span class="n">视图</span><span class="err">。</span>
-
-<span class="o">-</span><span class="w"> </span><span class="o">**</span><span class="n">Factory</span><span class="w"> </span><span class="n">AI</span><span class="o">**</span><span class="err">（</span><span class="n">创业公司</span><span class="err">，</span><span class="mf">2025.06</span><span class="w"> </span><span class="n">公布成绩</span><span class="err">）：</span><span class="n">自研</span><span class="w"> </span><span class="n">coding</span><span class="o">-</span><span class="n">specialized</span><span class="w"> </span><span class="n">模型而非通用</span><span class="w"> </span><span class="n">LLM</span><span class="err">；</span><span class="n">引入</span><span class="err">「</span><span class="n">code</span><span class="w"> </span><span class="n">understanding</span><span class="w"> </span><span class="n">graph</span><span class="err">」</span><span class="n">对代码库建图来理解跨文件依赖</span><span class="err">；</span><span class="n">test</span><span class="w"> </span><span class="n">generation</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nb">self</span><span class="o">-</span><span class="n">repair</span><span class="w"> </span><span class="n">loop</span><span class="err">（</span><span class="n">自动生成测试</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="n">运行</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="n">根据结果自我修复</span><span class="err">）。</span>
-
-<span class="o">-</span><span class="w"> </span><span class="o">**</span><span class="n">OpenAI</span><span class="w"> </span><span class="n">Codex</span><span class="w"> </span><span class="n">CLI</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">o3</span><span class="o">**</span><span class="err">（</span><span class="mf">2025.03</span><span class="mo">-06</span><span class="err">）：</span><span class="n">开源终端</span><span class="w"> </span><span class="n">coding</span><span class="w"> </span><span class="n">agent</span><span class="err">（</span><span class="n">Apache</span><span class="w"> </span><span class="mf">2.0</span><span class="err">），</span><span class="n">结合</span><span class="w"> </span><span class="n">o3</span><span class="w"> </span><span class="n">推理模型的</span><span class="w"> </span><span class="n">chain</span><span class="o">-</span><span class="n">of</span><span class="o">-</span><span class="n">thought</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">test</span><span class="o">-</span><span class="n">time</span><span class="w"> </span><span class="n">compute</span><span class="w"> </span><span class="n">scaling</span><span class="err">，</span><span class="n">在复杂</span><span class="w"> </span><span class="n">bug</span><span class="w"> </span><span class="n">修复上显著超越传统模型</span><span class="err">，</span><span class="n">支持</span><span class="w"> </span><span class="n">sandbox</span><span class="w"> </span><span class="n">execution</span><span class="err">。</span>
-
-<span class="o">&gt;</span><span class="w"> </span><span class="err">⚠️</span><span class="w"> </span><span class="n">SWE</span><span class="o">-</span><span class="n">MERA</span><span class="w"> </span><span class="n">报告指出</span><span class="w"> </span><span class="n">SWE</span><span class="o">-</span><span class="n">bench</span><span class="w"> </span><span class="n">Verified</span><span class="w"> </span><span class="n">已有约</span><span class="w"> </span><span class="mi">33</span><span class="o">%</span><span class="w"> </span><span class="n">的数据污染率</span><span class="err">，</span><span class="n">SOTA</span><span class="w"> </span><span class="n">得分含水分</span><span class="err">。</span><span class="n">详见</span><span class="w"> </span><span class="err">§</span><span class="mf">10.9.8</span><span class="err">。</span>
-
-<span class="cp">### 10.9.2 多 Agent 协作系统</span>
-
-<span class="mi">2025-2026</span><span class="w"> </span><span class="n">年</span><span class="err">，</span><span class="n">从</span><span class="s">&quot;一个 super-agent 做所有事&quot;</span><span class="n">转向</span><span class="o">**</span><span class="n">专业化多</span><span class="w"> </span><span class="n">agent</span><span class="w"> </span><span class="n">协作</span><span class="o">**</span><span class="err">。</span><span class="n">核心框架包括</span><span class="err">：</span>
-
-<span class="o">|</span><span class="w"> </span><span class="n">框架</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">开发者</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="mi">2025</span><span class="w"> </span><span class="n">年进展</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">核心特点</span><span class="w"> </span><span class="o">|</span>
-<span class="o">|------|--------|-----------|---------|</span>
-<span class="o">|</span><span class="w"> </span><span class="o">**</span><span class="n">MetaGPT</span><span class="w"> </span><span class="n">v2</span><span class="o">**</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">学术界</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">加入</span><span class="w"> </span><span class="n">SOP</span><span class="w"> </span><span class="n">规范化</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">RAG</span><span class="w"> </span><span class="n">code</span><span class="w"> </span><span class="n">gen</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">模拟软件公司</span><span class="err">：</span><span class="n">PM</span><span class="err">→</span><span class="n">Architect</span><span class="err">→</span><span class="n">Engineer</span><span class="err">→</span><span class="n">QA</span><span class="w"> </span><span class="o">|</span>
-<span class="o">|</span><span class="w"> </span><span class="o">**</span><span class="n">AutoGen</span><span class="w"> </span><span class="n">v0</span><span class="mf">.5</span><span class="o">**</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">Microsoft</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">Magentic</span><span class="o">-</span><span class="n">One</span><span class="w"> </span><span class="n">通用系统</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="mi">5</span><span class="w"> </span><span class="n">个</span><span class="w"> </span><span class="n">agent</span><span class="err">（</span><span class="n">Orchestrator</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">WebSurfer</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">FileSurfer</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">Coder</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">Terminal</span><span class="err">）</span><span class="w"> </span><span class="o">|</span>
-<span class="o">|</span><span class="w"> </span><span class="o">**</span><span class="n">ChatDev</span><span class="o">**</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">学术界</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">支持瀑布</span><span class="o">/</span><span class="n">敏捷多流程</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">自然语言对话驱动的多</span><span class="w"> </span><span class="n">agent</span><span class="w"> </span><span class="n">协作</span><span class="w"> </span><span class="o">|</span>
-<span class="o">|</span><span class="w"> </span><span class="o">**</span><span class="n">CrewAI</span><span class="w"> </span><span class="n">v1</span><span class="mf">.0</span><span class="o">**</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">社区</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">conditional</span><span class="w"> </span><span class="n">routing</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">inter</span><span class="o">-</span><span class="n">agent</span><span class="w"> </span><span class="n">memory</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">基于角色的</span><span class="w"> </span><span class="n">Agent</span><span class="err">→</span><span class="n">Task</span><span class="err">→</span><span class="n">Crew</span><span class="w"> </span><span class="n">层次</span><span class="w"> </span><span class="o">|</span>
-<span class="o">|</span><span class="w"> </span><span class="o">**</span><span class="n">LangGraph</span><span class="o">**</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">LangChain</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="mi">2025</span><span class="w"> </span><span class="n">最流行选择之一</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">有向图定义</span><span class="w"> </span><span class="n">agent</span><span class="w"> </span><span class="n">工作流</span><span class="err">，</span><span class="n">支持循环</span><span class="o">/</span><span class="n">检查点</span><span class="o">/</span><span class="n">human</span><span class="w"> </span><span class="n">interrupt</span><span class="w"> </span><span class="o">|</span>
-
-<span class="n">多</span><span class="w"> </span><span class="n">agent</span><span class="w"> </span><span class="n">系统的核心挑战</span><span class="err">：</span>
-<span class="mf">1.</span><span class="w"> </span><span class="o">**</span><span class="n">通信开销</span><span class="o">**</span><span class="err">：</span><span class="n">agent</span><span class="w"> </span><span class="n">间对话随数量平方增长</span><span class="err">，</span><span class="n">需设计高效的通信协议</span>
-<span class="mf">2.</span><span class="w"> </span><span class="o">**</span><span class="n">共识机制</span><span class="o">**</span><span class="err">：</span><span class="n">多个</span><span class="w"> </span><span class="n">agent</span><span class="w"> </span><span class="n">对同一问题产生分歧时</span><span class="err">——</span><span class="n">投票</span><span class="err">、</span><span class="n">辩论</span><span class="err">、</span><span class="n">还是仲裁</span><span class="err">？</span>
-<span class="mf">3.</span><span class="w"> </span><span class="o">**</span><span class="n">任务分解</span><span class="o">**</span><span class="err">：</span><span class="n">如何自动将复杂任务拆分为适合独立</span><span class="w"> </span><span class="n">agent</span><span class="w"> </span><span class="n">的子任务</span>
-<span class="mf">4.</span><span class="w"> </span><span class="o">**</span><span class="n">故障隔离</span><span class="o">**</span><span class="err">：</span><span class="n">一个</span><span class="w"> </span><span class="n">agent</span><span class="w"> </span><span class="n">的失败不应级联影响整个系统</span>
-
-<span class="cp">### 10.9.3 计算机使用 Agent（Computer Use）</span>
-
-<span class="mi">2025</span><span class="w"> </span><span class="n">年是</span><span class="s">&quot;Computer Use Agent&quot;</span><span class="n">元年</span><span class="err">，</span><span class="n">两大主要玩家</span><span class="err">：</span>
-
-<span class="o">**</span><span class="n">Claude</span><span class="w"> </span><span class="n">Computer</span><span class="w"> </span><span class="n">Use</span><span class="err">（</span><span class="n">Anthropic</span><span class="p">,</span><span class="w"> </span><span class="mf">2024.10</span><span class="err">→</span><span class="mf">2025.05</span><span class="w"> </span><span class="n">正式版</span><span class="err">）</span><span class="o">**</span><span class="err">：</span>
-<span class="n">首个商用</span><span class="w"> </span><span class="n">CUA</span><span class="w"> </span><span class="n">API</span><span class="err">——</span><span class="n">发送截图给模型</span><span class="err">，</span><span class="n">模型返回鼠标</span><span class="o">/</span><span class="n">键盘操作指令</span><span class="err">。</span><span class="n">使用专门的视觉训练数据</span><span class="err">（</span><span class="n">大量截图</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">对应操作</span><span class="w"> </span><span class="n">pairs</span><span class="err">），</span><span class="n">在</span><span class="w"> </span><span class="n">OSWorld</span><span class="w"> </span><span class="n">上保持领先</span><span class="err">（</span><span class="n">正式版</span><span class="w"> </span><span class="o">~</span><span class="mi">30</span><span class="o">%+</span><span class="err">）。</span><span class="mf">2025.05</span><span class="w"> </span><span class="n">更新支持更精细的鼠标控制</span><span class="err">（</span><span class="n">拖动</span><span class="err">、</span><span class="n">右键菜单</span><span class="err">）。</span><span class="n">促使</span><span class="w"> </span><span class="n">OpenAI</span><span class="w"> </span><span class="n">加速推出</span><span class="w"> </span><span class="n">Operator</span><span class="err">。</span>
-
-<span class="o">**</span><span class="n">OpenAI</span><span class="w"> </span><span class="n">Operator</span><span class="err">（</span><span class="mf">2025.01</span><span class="err">）</span><span class="o">**</span><span class="err">：</span>
-<span class="n">基于</span><span class="w"> </span><span class="n">GPT</span><span class="mi">-4</span><span class="n">o</span><span class="w"> </span><span class="n">视觉能力</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">专门</span><span class="w"> </span><span class="n">CUA</span><span class="w"> </span><span class="n">训练</span><span class="err">，</span><span class="n">能自主操作浏览器完成任务</span><span class="err">（</span><span class="n">订餐</span><span class="err">、</span><span class="n">购物</span><span class="err">、</span><span class="n">填表</span><span class="err">、</span><span class="n">订票等</span><span class="err">）。</span><span class="n">采用</span><span class="err">「</span><span class="n">observe</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="n">plan</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="n">act</span><span class="err">」</span><span class="n">循环</span><span class="err">，</span><span class="n">使用</span><span class="w"> </span><span class="n">accessibility</span><span class="w"> </span><span class="n">tree</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">screenshot</span><span class="w"> </span><span class="n">双模态感知网页状态</span><span class="err">。</span><span class="n">安全设计</span><span class="err">：</span><span class="n">敏感操作</span><span class="err">（</span><span class="n">支付</span><span class="err">、</span><span class="n">登录</span><span class="err">）</span><span class="n">需要用户接管</span><span class="err">（</span><span class="n">takeover</span><span class="w"> </span><span class="n">mode</span><span class="err">）。</span>
-
-<span class="o">**</span><span class="n">基准</span><span class="w"> </span><span class="n">OSWorld</span><span class="err">（</span><span class="n">NeurIPS</span><span class="w"> </span><span class="mi">2024</span><span class="err">）</span><span class="o">**</span><span class="err">：</span>
-<span class="mi">369</span><span class="w"> </span><span class="n">个真实</span><span class="w"> </span><span class="n">OS</span><span class="w"> </span><span class="n">操作任务</span><span class="err">（</span><span class="n">安装软件</span><span class="err">、</span><span class="n">配置系统</span><span class="err">、</span><span class="n">编辑文档</span><span class="err">、</span><span class="n">处理邮件等</span><span class="err">），</span><span class="n">在</span><span class="w"> </span><span class="n">Ubuntu</span><span class="o">/</span><span class="n">Windows</span><span class="o">/</span><span class="n">macOS</span><span class="w"> </span><span class="n">虚拟机中运行</span><span class="err">。</span><span class="mi">2025</span><span class="w"> </span><span class="n">年初最好模型成功率也仅</span><span class="w"> </span><span class="o">~</span><span class="mi">20-30</span><span class="o">%</span><span class="err">——</span><span class="n">说明真实计算机操作仍是</span><span class="w"> </span><span class="n">Agent</span><span class="w"> </span><span class="n">的巨大挑战</span><span class="err">。</span>
-
-<span class="n">技术栈</span><span class="err">：`</span><span class="n">视觉理解</span><span class="w"> </span><span class="p">(</span><span class="n">截图</span><span class="o">/</span><span class="n">VNC</span><span class="p">)</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="n">动作生成</span><span class="w"> </span><span class="p">(</span><span class="n">点击</span><span class="o">/</span><span class="n">输入</span><span class="o">/</span><span class="n">滚动</span><span class="p">)</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="n">状态验证</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="n">循环</span><span class="err">`</span>
-
-<span class="n">最大挑战是</span><span class="o">**</span><span class="n">跨应用泛化</span><span class="o">**</span><span class="err">——</span><span class="n">在一个</span><span class="w"> </span><span class="n">UI</span><span class="w"> </span><span class="n">上学到的操作模式难以迁移到另一个</span><span class="w"> </span><span class="n">UI</span><span class="err">。</span>
-
-<span class="cp">### 10.9.4 长期自主执行</span>
-
-<span class="n">Agent</span><span class="w"> </span><span class="n">正在从</span><span class="s">&quot;几分钟&quot;</span><span class="n">向</span><span class="s">&quot;数小时甚至数天&quot;</span><span class="n">自主执行演进</span><span class="err">：</span>
-
-<span class="o">-</span><span class="w"> </span><span class="o">**</span><span class="n">OpenAI</span><span class="w"> </span><span class="n">Deep</span><span class="w"> </span><span class="n">Research</span><span class="o">**</span><span class="err">（</span><span class="mf">2025.02</span><span class="err">）：</span><span class="n">搜索数十到数百个网页</span><span class="err">、</span><span class="n">阅读</span><span class="w"> </span><span class="n">PDF</span><span class="err">、</span><span class="n">分析数据</span><span class="err">、</span><span class="n">生成带引用的研究报告</span><span class="err">，</span><span class="n">单次</span><span class="w"> </span><span class="mi">5-30</span><span class="w"> </span><span class="n">分钟</span><span class="err">。</span><span class="n">使用专门</span><span class="w"> </span><span class="n">o3</span><span class="w"> </span><span class="n">推理模型作为后端</span><span class="err">。</span>
-
-<span class="o">-</span><span class="w"> </span><span class="o">**</span><span class="n">MemGPT</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">Letta</span><span class="o">**</span><span class="err">（</span><span class="n">UC</span><span class="w"> </span><span class="n">Berkeley</span><span class="p">,</span><span class="w"> </span><span class="mi">2023-2025</span><span class="err">）：</span><span class="n">引入虚拟内存管理</span><span class="err">——</span><span class="n">agent</span><span class="w"> </span><span class="n">自主决定哪些信息保留在主上下文</span><span class="err">、</span><span class="n">哪些存档到外部存储</span><span class="err">。</span><span class="mi">2025</span><span class="w"> </span><span class="n">年发布</span><span class="w"> </span><span class="n">Letta</span><span class="w"> </span><span class="n">Cloud</span><span class="w"> </span><span class="n">商业产品</span><span class="err">。</span><span class="n">核心创新</span><span class="err">：</span><span class="n">让</span><span class="w"> </span><span class="n">agent</span><span class="w"> </span><span class="n">像操作系统一样管理自己的上下文内存</span><span class="err">。</span>
-
-<span class="o">-</span><span class="w"> </span><span class="o">**</span><span class="n">AutoGuide</span><span class="o">**</span><span class="err">：</span><span class="n">从历史成功经验中自动提取</span><span class="err">「</span><span class="n">agent</span><span class="w"> </span><span class="n">指南</span><span class="err">」。</span><span class="n">对失败的任务</span><span class="w"> </span><span class="k">case</span><span class="w"> </span><span class="no">进行反思</span><span class="err">，</span><span class="no">提炼总结成未来类似任务的指导原则</span><span class="err">。</span>
-
-<span class="no">长期执行的核心技术</span><span class="err">：</span>
-<span class="mf">1.</span><span class="w"> </span><span class="o">**</span><span class="no">上下文压缩</span><span class="o">**</span><span class="err">：</span><span class="no">自动摘要历史</span><span class="err">，</span><span class="no">保持关键记忆</span><span class="err">（</span><span class="no">MemGPT</span><span class="w"> </span><span class="no">的虚拟内存管理是代表方案</span><span class="err">）</span>
-<span class="mf">2.</span><span class="w"> </span><span class="o">**</span><span class="no">检查点机制</span><span class="o">**</span><span class="err">：</span><span class="no">保存中间状态</span><span class="err">，</span><span class="no">支持断点续跑和错误恢复</span>
-<span class="mf">3.</span><span class="w"> </span><span class="o">**</span><span class="no">资源管理</span><span class="o">**</span><span class="err">：</span><span class="no">限制</span><span class="w"> </span><span class="no">token</span><span class="w"> </span><span class="no">预算</span><span class="err">、</span><span class="no">工具调用次数和</span><span class="w"> </span><span class="no">wall</span><span class="o">-</span><span class="no">clock</span><span class="w"> </span><span class="no">时间</span>
-<span class="mf">4.</span><span class="w"> </span><span class="o">**</span><span class="no">错误累积防御</span><span class="o">**</span><span class="err">：</span><span class="no">长时间运行中</span><span class="w"> </span><span class="no">agent</span><span class="w"> </span><span class="no">容易逐渐偏离正轨</span><span class="err">，</span><span class="no">需定期重新锚定原始目标</span>
-
-<span class="cp">### 10.9.5 产品化浪潮：2025 年的关键产品</span>
-
-<span class="mi">2025</span><span class="w"> </span><span class="no">年是</span><span class="w"> </span><span class="no">Agent</span><span class="w"> </span><span class="no">从</span><span class="w"> </span><span class="no">research</span><span class="w"> </span><span class="no">demo</span><span class="w"> </span><span class="no">变成</span><span class="w"> </span><span class="no">real</span><span class="w"> </span><span class="no">product</span><span class="w"> </span><span class="no">的转折年</span><span class="err">。</span><span class="no">本节聚焦几个里程碑产品</span><span class="err">。</span>
-
-<span class="o">**</span><span class="no">Manus</span><span class="err">（</span><span class="no">Monica</span><span class="p">.</span><span class="no">im</span><span class="p">,</span><span class="w"> </span><span class="mf">2025.01</span><span class="mo">-03</span><span class="err">）</span><span class="o">**</span><span class="err">：</span>
-<span class="no">中国首个引起全球关注的通用型</span><span class="w"> </span><span class="no">AI</span><span class="w"> </span><span class="no">Agent</span><span class="w"> </span><span class="no">产品</span><span class="err">。</span><span class="no">与传统</span><span class="w"> </span><span class="no">chatbot</span><span class="w"> </span><span class="no">不同</span><span class="err">，</span><span class="no">Manus</span><span class="w"> </span><span class="no">能自主完成复杂多步任务</span><span class="err">——</span><span class="no">从</span><span class="err">「</span><span class="no">订机票酒店</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="no">做旅行攻略</span><span class="err">」</span><span class="no">到</span><span class="err">「</span><span class="no">分析股票</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="no">生成投资报告</span><span class="err">」</span><span class="no">到</span><span class="err">「</span><span class="no">爬取数据</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="no">写研究论文</span><span class="err">」。</span><span class="no">技术架构</span><span class="err">：</span><span class="p">(</span><span class="no">a</span><span class="p">)</span><span class="w"> </span><span class="no">多模型调度</span><span class="err">（</span><span class="no">Claude</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="no">GPT</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="no">自研</span><span class="err">），</span><span class="no">根据任务类型选择最合适的后端</span><span class="err">；</span><span class="p">(</span><span class="no">b</span><span class="p">)</span><span class="w"> </span><span class="no">内置</span><span class="w"> </span><span class="no">browser</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="no">code</span><span class="w"> </span><span class="no">executor</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="no">file</span><span class="w"> </span><span class="no">system</span><span class="w"> </span><span class="no">三大工具</span><span class="err">；</span><span class="p">(</span><span class="no">c</span><span class="p">)</span><span class="w"> </span><span class="no">todo</span><span class="w"> </span><span class="no">list</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="no">plan</span><span class="o">-</span><span class="no">execute</span><span class="o">-</span><span class="no">review</span><span class="w"> </span><span class="no">任务管理范式</span><span class="err">；</span><span class="p">(</span><span class="no">d</span><span class="p">)</span><span class="w"> </span><span class="no">云端异步执行</span><span class="err">——</span><span class="no">用户提交任务后可关闭浏览器</span><span class="err">，</span><span class="no">完成后通知</span><span class="err">。</span><span class="no">Manus</span><span class="w"> </span><span class="no">引发的</span><span class="err">「</span><span class="no">harness</span><span class="w"> </span><span class="no">vs</span><span class="w"> </span><span class="no">model</span><span class="w"> </span><span class="no">capability</span><span class="err">」</span><span class="no">争论是</span><span class="w"> </span><span class="mi">2025</span><span class="w"> </span><span class="no">年最重要的技术辩论之一</span><span class="err">（</span><span class="no">详见</span><span class="w"> </span><span class="err">§</span><span class="mf">10.9.6</span><span class="err">）。</span>
-
-<span class="o">**</span><span class="no">Devin</span><span class="err">（</span><span class="no">Cognition</span><span class="w"> </span><span class="no">AI</span><span class="p">,</span><span class="w"> </span><span class="mf">2024.03</span><span class="err">→</span><span class="mf">2025.04</span><span class="err">）</span><span class="o">**</span><span class="err">：</span>
-<span class="mi">2025</span><span class="w"> </span><span class="no">年最大的更新是</span><span class="w"> </span><span class="no">Devin</span><span class="w"> </span><span class="mf">2.0</span><span class="err">——</span><span class="no">全面重构</span><span class="w"> </span><span class="no">agent</span><span class="w"> </span><span class="no">architecture</span><span class="err">：</span><span class="p">(</span><span class="no">a</span><span class="p">)</span><span class="w"> </span><span class="no">引入</span><span class="w"> </span><span class="no">hierarchical</span><span class="w"> </span><span class="no">planning</span><span class="err">（</span><span class="no">高层</span><span class="w"> </span><span class="no">plan</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="no">低层</span><span class="w"> </span><span class="no">action</span><span class="w"> </span><span class="no">executor</span><span class="err">）；</span><span class="p">(</span><span class="no">b</span><span class="p">)</span><span class="w"> </span><span class="no">新增</span><span class="w"> </span><span class="no">visual</span><span class="w"> </span><span class="no">understanding</span><span class="err">（</span><span class="no">能看</span><span class="w"> </span><span class="no">UI</span><span class="w"> </span><span class="no">截图</span><span class="err">）；</span><span class="p">(</span><span class="no">c</span><span class="p">)</span><span class="w"> </span><span class="no">支持</span><span class="w"> </span><span class="no">multi</span><span class="o">-</span><span class="no">repo</span><span class="w"> </span><span class="no">跨仓库任务</span><span class="err">；</span><span class="p">(</span><span class="no">d</span><span class="p">)</span><span class="w"> </span><span class="no">IDE</span><span class="w"> </span><span class="no">集成</span><span class="err">（</span><span class="no">VS</span><span class="w"> </span><span class="no">Code</span><span class="w"> </span><span class="no">插件</span><span class="err">）</span><span class="o">+</span><span class="w"> </span><span class="no">Slack</span><span class="w"> </span><span class="no">integration</span><span class="err">。</span><span class="no">SWE</span><span class="o">-</span><span class="no">bench</span><span class="w"> </span><span class="no">Verified</span><span class="w"> </span><span class="no">达到</span><span class="w"> </span><span class="o">~</span><span class="mi">50</span><span class="o">%+</span><span class="err">。</span><span class="no">从</span><span class="w"> </span><span class="no">$500</span><span class="o">/</span><span class="no">月</span><span class="o">/</span><span class="no">席位</span><span class="w"> </span><span class="no">的定价引发的</span><span class="err">「</span><span class="no">agent</span><span class="w"> </span><span class="no">是否值得这个价格</span><span class="err">」</span><span class="no">讨论</span><span class="err">，</span><span class="no">到</span><span class="w"> </span><span class="mi">2025</span><span class="w"> </span><span class="no">年企业用户增长验证了需求</span><span class="err">。</span>
-
-<span class="o">**</span><span class="no">Claude</span><span class="w"> </span><span class="no">Code</span><span class="err">（</span><span class="no">Anthropic</span><span class="p">,</span><span class="w"> </span><span class="mf">2025.02</span><span class="err">→</span><span class="mf">2025.04</span><span class="w"> </span><span class="no">GA</span><span class="err">）</span><span class="o">**</span><span class="err">：</span>
-<span class="no">具体架构已在</span><span class="w"> </span><span class="err">§</span><span class="mf">10.3</span><span class="w"> </span><span class="no">详述</span><span class="err">。</span><span class="no">产品层面的里程碑意义</span><span class="err">：</span><span class="no">第一家模型厂商亲自下场做</span><span class="w"> </span><span class="no">agent</span><span class="w"> </span><span class="no">产品</span><span class="err">，</span><span class="no">对</span><span class="w"> </span><span class="no">Cursor</span><span class="err">、</span><span class="no">Copilot</span><span class="w"> </span><span class="no">等第三方工具形成直接竞争</span><span class="err">。</span><span class="no">其</span><span class="w"> </span><span class="no">MCP</span><span class="w"> </span><span class="no">协议深度集成推动了</span><span class="w"> </span><span class="no">MCP</span><span class="w"> </span><span class="no">在行业中的广泛采用</span><span class="err">。</span>
-
-<span class="o">**</span><span class="no">Google</span><span class="w"> </span><span class="no">ADK</span><span class="err">（</span><span class="mf">2025.04</span><span class="w"> </span><span class="no">Google</span><span class="w"> </span><span class="no">Cloud</span><span class="w"> </span><span class="no">Next</span><span class="err">）</span><span class="o">**</span><span class="err">：</span>
-<span class="no">Google</span><span class="w"> </span><span class="no">的</span><span class="w"> </span><span class="no">Agent</span><span class="w"> </span><span class="no">开发框架</span><span class="err">，</span><span class="no">与</span><span class="w"> </span><span class="no">Gemini</span><span class="w"> </span><span class="no">模型生态深度集成</span><span class="err">：</span><span class="p">(</span><span class="no">a</span><span class="p">)</span><span class="w"> </span><span class="no">基于</span><span class="w"> </span><span class="no">A2A</span><span class="w"> </span><span class="no">协议</span><span class="err">——</span><span class="no">允许多个</span><span class="w"> </span><span class="no">agent</span><span class="w"> </span><span class="no">间通信和协作</span><span class="err">（</span><span class="no">详见</span><span class="w"> </span><span class="err">§</span><span class="mf">10.9.9</span><span class="err">）；</span><span class="p">(</span><span class="no">b</span><span class="p">)</span><span class="w"> </span><span class="no">内置</span><span class="w"> </span><span class="no">Google</span><span class="w"> </span><span class="no">Search</span><span class="o">/</span><span class="no">Maps</span><span class="o">/</span><span class="no">Calendar</span><span class="o">/</span><span class="no">Gmail</span><span class="w"> </span><span class="no">等生态工具</span><span class="err">；</span><span class="p">(</span><span class="no">c</span><span class="p">)</span><span class="w"> </span><span class="no">Vertex</span><span class="w"> </span><span class="no">AI</span><span class="w"> </span><span class="no">Agent</span><span class="w"> </span><span class="no">Builder</span><span class="w"> </span><span class="no">可视化构建</span><span class="err">；</span><span class="p">(</span><span class="no">d</span><span class="p">)</span><span class="w"> </span><span class="no">开源</span><span class="err">（</span><span class="no">Apache</span><span class="w"> </span><span class="mf">2.0</span><span class="err">）。</span>
-
-<span class="cp">### 10.9.6 Harness vs Model Capability：2025 年的核心辩论</span>
-
-<span class="no">这是</span><span class="w"> </span><span class="mi">2025</span><span class="w"> </span><span class="no">年</span><span class="w"> </span><span class="no">AI</span><span class="w"> </span><span class="no">Agent</span><span class="w"> </span><span class="no">领域最重要的一场辩论</span><span class="err">——</span><span class="no">Agent</span><span class="w"> </span><span class="no">的能力到底来自哪里</span><span class="err">？</span>
-
-<span class="o">**</span><span class="no">Harness</span><span class="w"> </span><span class="no">派</span><span class="err">（</span><span class="no">架构驱动</span><span class="err">）</span><span class="o">**</span><span class="err">：</span>
-<span class="no">代表</span><span class="err">：</span><span class="no">Manus</span><span class="err">、</span><span class="no">LangChain</span><span class="w"> </span><span class="no">社区</span><span class="err">、</span><span class="no">多</span><span class="w"> </span><span class="no">agent</span><span class="w"> </span><span class="no">框架</span><span class="err">（</span><span class="no">CrewAI</span><span class="err">、</span><span class="no">AutoGen</span><span class="err">）</span><span class="no">支持者</span><span class="err">。</span>
-
-<span class="no">核心论点</span><span class="err">：</span><span class="no">精巧的</span><span class="w"> </span><span class="no">agent</span><span class="w"> </span><span class="no">编排</span><span class="err">（</span><span class="no">planning</span><span class="err">、</span><span class="no">task</span><span class="w"> </span><span class="no">decomposition</span><span class="err">、</span><span class="no">tool</span><span class="w"> </span><span class="no">orchestration</span><span class="err">、</span><span class="no">memory</span><span class="w"> </span><span class="no">management</span><span class="err">）</span><span class="no">是</span><span class="w"> </span><span class="no">agent</span><span class="w"> </span><span class="no">成功的关键</span><span class="err">，</span><span class="no">甚至可以使用较弱的模型</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="no">好的</span><span class="w"> </span><span class="no">harness</span><span class="w"> </span><span class="no">取得不错效果</span><span class="err">。</span>
-
-<span class="no">证据</span><span class="err">：</span><span class="p">(</span><span class="no">a</span><span class="p">)</span><span class="w"> </span><span class="no">Manus</span><span class="w"> </span><span class="no">使用第三方模型</span><span class="w"> </span><span class="no">API</span><span class="w"> </span><span class="no">实现了令人印象深刻的任务自主性</span><span class="err">；</span><span class="p">(</span><span class="no">b</span><span class="p">)</span><span class="w"> </span><span class="no">SWE</span><span class="o">-</span><span class="no">agent</span><span class="w"> </span><span class="no">的</span><span class="w"> </span><span class="no">ACI</span><span class="w"> </span><span class="no">设计使</span><span class="w"> </span><span class="no">GPT</span><span class="mi">-4</span><span class="no">o</span><span class="w"> </span><span class="no">超越原生能力</span><span class="err">；</span><span class="p">(</span><span class="no">c</span><span class="p">)</span><span class="w"> </span><span class="no">AHE</span><span class="w"> </span><span class="no">在不改动模型的情况下仅通过</span><span class="w"> </span><span class="no">harness</span><span class="w"> </span><span class="no">优化将</span><span class="w"> </span><span class="no">Terminal</span><span class="o">-</span><span class="no">Bench</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="no">从</span><span class="w"> </span><span class="mf">69.7</span><span class="o">%</span><span class="w"> </span><span class="no">提升到</span><span class="w"> </span><span class="mf">77.0</span><span class="o">%</span><span class="err">。</span>
-
-<span class="o">**</span><span class="no">Model</span><span class="w"> </span><span class="no">派</span><span class="err">（</span><span class="no">模型驱动</span><span class="err">）</span><span class="o">**</span><span class="err">：</span>
-<span class="no">代表</span><span class="err">：</span><span class="no">Anthropic</span><span class="err">（</span><span class="no">Claude</span><span class="w"> </span><span class="no">Code</span><span class="w"> </span><span class="no">强调模型原生能力</span><span class="err">）、</span><span class="no">OpenAI</span><span class="err">（</span><span class="no">o3</span><span class="w"> </span><span class="no">推理突破</span><span class="err">）、</span><span class="no">Agentless</span><span class="w"> </span><span class="no">作者</span><span class="err">。</span>
-
-<span class="no">核心论点</span><span class="err">：</span><span class="no">模型能力是上限</span><span class="err">，</span><span class="no">好的</span><span class="w"> </span><span class="no">harness</span><span class="w"> </span><span class="no">只是锦上添花</span><span class="err">——</span><span class="no">强模型</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="no">简单</span><span class="w"> </span><span class="no">harness</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="no">复杂</span><span class="w"> </span><span class="no">harness</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="no">弱模型</span><span class="err">。</span>
-
-<span class="no">证据</span><span class="err">：</span><span class="p">(</span><span class="no">a</span><span class="p">)</span><span class="w"> </span><span class="no">Agentless</span><span class="w"> </span><span class="no">证明简单</span><span class="w"> </span><span class="no">pipeline</span><span class="w"> </span><span class="no">就能接近复杂</span><span class="w"> </span><span class="no">agent</span><span class="w"> </span><span class="no">系统</span><span class="err">；</span><span class="p">(</span><span class="no">b</span><span class="p">)</span><span class="w"> </span><span class="no">Claude</span><span class="w"> </span><span class="mf">3.7</span><span class="w"> </span><span class="no">Sonnet</span><span class="w"> </span><span class="no">的原生</span><span class="w"> </span><span class="no">SWE</span><span class="o">-</span><span class="no">bench</span><span class="w"> </span><span class="no">能力远超需要精细调优</span><span class="w"> </span><span class="no">harness</span><span class="w"> </span><span class="no">的旧系统</span><span class="err">；</span><span class="p">(</span><span class="no">c</span><span class="p">)</span><span class="w"> </span><span class="no">o3</span><span class="w"> </span><span class="no">推理模型配合简单</span><span class="w"> </span><span class="no">Codex</span><span class="w"> </span><span class="no">CLI</span><span class="w"> </span><span class="no">就能达到</span><span class="w"> </span><span class="no">SOTA</span><span class="err">。</span>
-
-<span class="o">**</span><span class="no">趋同的共识</span><span class="err">（</span><span class="mi">2025</span><span class="w"> </span><span class="no">年中</span><span class="err">）</span><span class="o">**</span><span class="err">：</span>
-<span class="mf">1.</span><span class="w"> </span><span class="o">**</span><span class="no">模型能力是上限</span><span class="err">，</span><span class="no">harness</span><span class="w"> </span><span class="no">是实现路径</span><span class="o">**</span><span class="err">——</span><span class="no">最强模型</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="no">好的</span><span class="w"> </span><span class="no">harness</span><span class="w"> </span><span class="no">是最终方案</span>
-<span class="mf">2.</span><span class="w"> </span><span class="o">**</span><span class="no">RL</span><span class="w"> </span><span class="no">训练结合了二者</span><span class="o">**</span><span class="err">——</span><span class="no">通过</span><span class="w"> </span><span class="no">agent</span><span class="o">-</span><span class="no">environment</span><span class="w"> </span><span class="no">interaction</span><span class="w"> </span><span class="no">来提升模型原生能力</span><span class="err">，</span><span class="no">同时隐式学习了</span><span class="w"> </span><span class="no">harness</span><span class="w"> </span><span class="no">的逻辑</span>
-<span class="mf">3.</span><span class="w"> </span><span class="o">**</span><span class="no">不同任务需要不同平衡</span><span class="o">**</span><span class="err">——</span><span class="no">简单定义清晰的任务</span><span class="err">（</span><span class="no">如</span><span class="w"> </span><span class="no">bug</span><span class="w"> </span><span class="no">fix</span><span class="err">），</span><span class="no">模型能力主导</span><span class="err">；</span><span class="no">复杂模糊的开放任务</span><span class="err">（</span><span class="no">如</span><span class="err">「</span><span class="no">帮我做一个电商网站</span><span class="err">」），</span><span class="no">harness</span><span class="w"> </span><span class="no">更重要</span>
-<span class="mf">4.</span><span class="w"> </span><span class="o">**</span><span class="no">端到端</span><span class="w"> </span><span class="no">RL</span><span class="w"> </span><span class="no">是融合之路</span><span class="o">**</span><span class="err">——</span><span class="mi">2025</span><span class="w"> </span><span class="no">下半年的趋势是使用</span><span class="w"> </span><span class="no">RL</span><span class="w"> </span><span class="no">训练模型本身来承担更多</span><span class="w"> </span><span class="no">harness</span><span class="w"> </span><span class="no">的角色</span>
-
-<span class="cp">### 10.9.7 MCP 协议的行业采用</span>
-
-<span class="no">MCP</span><span class="err">（</span><span class="no">Model</span><span class="w"> </span><span class="no">Context</span><span class="w"> </span><span class="no">Protocol</span><span class="err">）</span><span class="no">由</span><span class="w"> </span><span class="no">Anthropic</span><span class="w"> </span><span class="no">在</span><span class="w"> </span><span class="mf">2024.11</span><span class="w"> </span><span class="no">开源</span><span class="err">，</span><span class="no">定位为</span><span class="w"> </span><span class="no">Agent</span><span class="o">-</span><span class="no">to</span><span class="o">-</span><span class="no">Tool</span><span class="w"> </span><span class="no">通信标准</span><span class="err">（</span><span class="no">协议细节已在</span><span class="w"> </span><span class="err">§</span><span class="mf">10.6.2</span><span class="w"> </span><span class="no">详述</span><span class="err">）。</span>
-
-<span class="mi">2025</span><span class="w"> </span><span class="no">年</span><span class="w"> </span><span class="no">MCP</span><span class="w"> </span><span class="no">经历了爆发式增长</span><span class="err">：</span>
-<span class="o">-</span><span class="w"> </span><span class="o">**</span><span class="no">模型厂商</span><span class="o">**</span><span class="err">：</span><span class="no">Anthropic</span><span class="w"> </span><span class="no">原生支持</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="no">OpenAI</span><span class="err">（</span><span class="mf">2025.04</span><span class="w"> </span><span class="no">ChatGPT</span><span class="w"> </span><span class="no">支持</span><span class="w"> </span><span class="no">MCP</span><span class="err">）→</span><span class="w"> </span><span class="no">Google</span><span class="err">（</span><span class="no">ADK</span><span class="w"> </span><span class="no">兼容</span><span class="w"> </span><span class="no">MCP</span><span class="err">）</span>
-<span class="o">-</span><span class="w"> </span><span class="o">**</span><span class="no">工具</span><span class="o">/</span><span class="no">平台</span><span class="o">**</span><span class="err">：</span><span class="no">Cursor</span><span class="err">、</span><span class="no">Windsurf</span><span class="err">、</span><span class="no">Sourcegraph</span><span class="w"> </span><span class="no">Cody</span><span class="err">、</span><span class="no">Continue</span><span class="p">.</span><span class="no">dev</span><span class="w"> </span><span class="no">等</span><span class="w"> </span><span class="no">AI</span><span class="w"> </span><span class="no">coding</span><span class="w"> </span><span class="no">工具集体支持</span>
-<span class="o">-</span><span class="w"> </span><span class="o">**</span><span class="no">MCP</span><span class="w"> </span><span class="no">Server</span><span class="w"> </span><span class="no">生态</span><span class="o">**</span><span class="err">：</span><span class="mi">2025</span><span class="w"> </span><span class="no">年中已有</span><span class="w"> </span><span class="o">**</span><span class="mi">2000</span><span class="o">+**</span><span class="w"> </span><span class="no">社区维护的</span><span class="w"> </span><span class="no">MCP</span><span class="w"> </span><span class="no">Server</span><span class="err">，</span><span class="no">覆盖数据库</span><span class="err">、</span><span class="no">GitHub</span><span class="w"> </span><span class="no">API</span><span class="err">、</span><span class="no">文件系统</span><span class="err">、</span><span class="no">浏览器等</span>
-<span class="o">-</span><span class="w"> </span><span class="o">**</span><span class="no">企业采用</span><span class="o">**</span><span class="err">：</span><span class="mi">2025</span><span class="w"> </span><span class="no">Q2</span><span class="w"> </span><span class="no">起金融</span><span class="err">、</span><span class="no">医疗</span><span class="err">、</span><span class="no">法律企业开始将</span><span class="w"> </span><span class="no">MCP</span><span class="w"> </span><span class="no">部署为内部</span><span class="w"> </span><span class="no">agent</span><span class="w"> </span><span class="no">架构标准</span>
-
-<span class="no">竞争对手</span><span class="err">：</span><span class="no">OpenAI</span><span class="w"> </span><span class="no">的</span><span class="w"> </span><span class="no">Function</span><span class="w"> </span><span class="no">Calling</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="no">GPT</span><span class="w"> </span><span class="no">Actions</span><span class="w"> </span><span class="no">仍是</span><span class="w"> </span><span class="no">MCP</span><span class="w"> </span><span class="no">的主要竞争对手</span><span class="err">，</span><span class="no">但</span><span class="w"> </span><span class="no">MCP</span><span class="w"> </span><span class="no">的开源和跨模型特性使其在开发者社区中更受欢迎</span><span class="err">。</span>
-
-<span class="cp">### 10.9.8 评估污染与基准危机</span>
-
-<span class="mi">2025</span><span class="w"> </span><span class="no">年初爆发了一场影响深远的信任危机</span><span class="err">：</span><span class="o">**</span><span class="no">SWE</span><span class="o">-</span><span class="no">bench</span><span class="w"> </span><span class="no">等主流</span><span class="w"> </span><span class="no">agent</span><span class="w"> </span><span class="no">benchmark</span><span class="w"> </span><span class="no">存在严重的数据污染问题</span><span class="o">**</span><span class="err">。</span>
-
-<span class="o">**</span><span class="no">问题的根源</span><span class="o">**</span><span class="err">：</span>
-<span class="no">SWE</span><span class="o">-</span><span class="no">bench</span><span class="w"> </span><span class="no">的测试用例来自开源</span><span class="w"> </span><span class="no">GitHub</span><span class="w"> </span><span class="no">仓库的</span><span class="w"> </span><span class="no">issue</span><span class="o">+</span><span class="no">PR</span><span class="w"> </span><span class="no">pairs</span><span class="err">，</span><span class="no">这些数据在</span><span class="w"> </span><span class="no">Internet</span><span class="w"> </span><span class="no">上公开可用</span><span class="err">。</span><span class="no">大型模型的预训练数据</span><span class="err">（</span><span class="no">Common</span><span class="w"> </span><span class="no">Crawl</span><span class="err">）</span><span class="no">几乎肯定包含了这些</span><span class="w"> </span><span class="no">GitHub</span><span class="w"> </span><span class="no">数据</span><span class="err">。</span><span class="no">引发核心质疑</span><span class="err">：「</span><span class="no">模型是否真正学会了</span><span class="w"> </span><span class="no">coding</span><span class="w"> </span><span class="no">agent</span><span class="w"> </span><span class="no">能力</span><span class="err">，</span><span class="no">还是仅仅记忆了</span><span class="w"> </span><span class="no">correct</span><span class="w"> </span><span class="no">fix</span><span class="err">？」</span>
-
-<span class="o">**</span><span class="no">缓解措施</span><span class="o">**</span><span class="err">：</span>
-<span class="o">|</span><span class="w"> </span><span class="no">措施</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="no">说明</span><span class="w"> </span><span class="o">|</span>
-<span class="o">|------|------|</span>
-<span class="o">|</span><span class="w"> </span><span class="no">SWE</span><span class="o">-</span><span class="no">bench</span><span class="w"> </span><span class="no">Verified</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="no">移除可能在预训练数据中出现的实例</span><span class="err">，</span><span class="no">保留</span><span class="w"> </span><span class="mi">500</span><span class="w"> </span><span class="no">个高质量子集</span><span class="w"> </span><span class="o">|</span>
-<span class="o">|</span><span class="w"> </span><span class="no">SWE</span><span class="o">-</span><span class="no">bench</span><span class="w"> </span><span class="no">Multimodal</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="no">加入需要视觉理解的新任务</span><span class="err">，</span><span class="no">降低纯文本记忆可能性</span><span class="w"> </span><span class="o">|</span>
-<span class="o">|</span><span class="w"> </span><span class="no">Hidden</span><span class="w"> </span><span class="no">test</span><span class="w"> </span><span class="no">sets</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="no">定期发布不公开的新测试集</span><span class="w"> </span><span class="o">|</span>
-<span class="o">|</span><span class="w"> </span><span class="no">动态任务生成</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="no">每次测试时自动生成新的任务变体</span><span class="w"> </span><span class="o">|</span>
-
-<span class="o">**</span><span class="no">行业影响</span><span class="o">**</span><span class="err">：</span>
-<span class="o">-</span><span class="w"> </span><span class="err">「</span><span class="no">benchmark</span><span class="w"> </span><span class="no">SOTA</span><span class="err">」</span><span class="no">的含金量下降</span><span class="err">，</span><span class="no">社区越来越重视</span><span class="err">「</span><span class="no">生产环境实际表现</span><span class="err">」</span><span class="no">而非</span><span class="w"> </span><span class="no">benchmark</span><span class="w"> </span><span class="no">得分</span>
-<span class="o">-</span><span class="w"> </span><span class="o">**</span><span class="no">Evaluation</span><span class="o">-</span><span class="no">as</span><span class="o">-</span><span class="no">a</span><span class="o">-</span><span class="no">Service</span><span class="o">**</span><span class="w"> </span><span class="no">兴起</span><span class="err">：</span><span class="no">Scale</span><span class="w"> </span><span class="no">AI</span><span class="err">、</span><span class="no">Braintrust</span><span class="err">、</span><span class="no">LangSmith</span><span class="w"> </span><span class="no">提供</span><span class="w"> </span><span class="no">private</span><span class="w"> </span><span class="no">evaluation</span><span class="w"> </span><span class="no">dataset</span><span class="err">；</span><span class="no">Meta</span><span class="w"> </span><span class="no">的</span><span class="w"> </span><span class="no">GAIA</span><span class="w"> </span><span class="mf">2.0</span><span class="w"> </span><span class="no">计划发布完全非公开的</span><span class="w"> </span><span class="no">benchmark</span>
-<span class="o">-</span><span class="w"> </span><span class="no">SWE</span><span class="o">-</span><span class="no">MERA</span><span class="w"> </span><span class="no">报告指出</span><span class="w"> </span><span class="no">SWE</span><span class="o">-</span><span class="no">bench</span><span class="w"> </span><span class="no">Verified</span><span class="w"> </span><span class="no">已有约</span><span class="w"> </span><span class="mi">33</span><span class="o">%</span><span class="w"> </span><span class="no">的数据污染率</span><span class="err">——</span><span class="no">这意味着目前所有声称的</span><span class="w"> </span><span class="no">SOTA</span><span class="w"> </span><span class="no">分数都需要打折看待</span>
-
-<span class="cp">### 10.9.9 A2A 协议与 Agent 通信标准</span>
-
-<span class="no">Google</span><span class="w"> </span><span class="no">在</span><span class="w"> </span><span class="mf">2025.04</span><span class="err">（</span><span class="no">Cloud</span><span class="w"> </span><span class="no">Next</span><span class="w"> </span><span class="err">&#39;</span><span class="mi">25</span><span class="err">）</span><span class="no">发布了</span><span class="w"> </span><span class="o">**</span><span class="no">A2A</span><span class="err">（</span><span class="no">Agent</span><span class="o">-</span><span class="no">to</span><span class="o">-</span><span class="no">Agent</span><span class="err">）</span><span class="no">协议</span><span class="o">**</span><span class="err">——</span><span class="no">与</span><span class="w"> </span><span class="no">Anthropic</span><span class="w"> </span><span class="no">MCP</span><span class="w"> </span><span class="no">形成互补而非竞争的关系</span><span class="err">：</span>
+<p><strong>Hermes Kanban 系统——持久化多 Agent 协作</strong></p>
+<p>Hermes 内置了一个完整的持久化多 Agent 协作系统（Kanban）：</p>
+<ul>
+<li><strong>持久化黑板</strong>：基于 SQLite 的共享任务看板，非易失存储，进程崩溃后状态不丢失</li>
+<li><strong>Dispatcher（调度器）</strong>：运行在 Gateway 内的调度进程，负责回收过期声明、提升就绪任务、原子分配任务给 worker profile</li>
+<li><strong>Worker 隔离</strong>：每个 worker 是一个独立的 Hermes profile，拥有自己的配置、技能、记忆。Worker 通过 <code>HERMES_KANBAN_TASK</code> 环境变量接收任务上下文，使用受限的 <code>kanban_*</code> 工具集</li>
+<li><strong>故障处理</strong>：任务超时后自动回收（claim 过期），达到 <code>failure_limit</code>（默认 2 次）后自动阻塞任务</li>
+<li><strong>Tenant 隔离</strong>：Board 是硬边界，Tenant 是 Board 内的软命名空间</li>
+</ul>
+<p><strong>Hermes delegate_task——轻量级子代理</strong></p>
+<p>与 Kanban（持久化、跨进程）不同，<code>delegate_task</code> 是进程内的轻量级委托：</p>
+<ul>
+<li><strong>上下文隔离</strong>：子代理运行在独立的对话上下文中，不继承父代理的对话历史——只接收 <code>goal</code> + <code>context</code> 参数</li>
+<li><strong>并行批处理</strong>：<code>tasks</code> 数组模式可同时派发多个子任务（上限 <code>delegation.max_concurrent_children</code>，默认 3）</li>
+<li><strong>角色限制</strong>：<code>leaf</code>（默认，不可再委托）vs <code>orchestrator</code>（可再委托，受 <code>max_spawn_depth</code> 限制）</li>
+<li><strong>非持久化</strong>：子代理结果在父代理进程结束后丢失——适合快速并行子任务，不适合长时间自主任务</li>
+</ul>
+<p><strong>Claude Code 子代理——后台持续优化</strong></p>
+<p>Claude Code 的子代理机制与 Hermes 不同：
+- 子代理在 Agent <strong>空闲时自动触发</strong>——不需要用户显式派发
+- 用途是"维护"而非"执行任务"——自动读取文件、更新文档、补充缺失信息
+- 子代理的工作方式是对 agent loop 的递归调用，共享同一套工具系统</p>
+<p><strong>多 Agent 系统的实际挑战</strong></p>
+<table>
+<thead>
+<tr>
+<th>挑战</th>
+<th>表现</th>
+<th>缓解方案</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>通信成本</strong></td>
+<td>Agent 间对话随数量 O(n²) 增长，token 消耗激增</td>
+<td>结构化消息（JSON）、摘要传递、层级拓扑减少直连</td>
+</tr>
+<tr>
+<td><strong>上下文污染</strong></td>
+<td>一个 Agent 的噪声和错误传递给其他 Agent，级联放大</td>
+<td>消息过滤、置信度标注、独立上下文 + 显式信息传递</td>
+</tr>
+<tr>
+<td><strong>共识分歧</strong></td>
+<td>多个 Agent 对同一问题给出冲突答案</td>
+<td>投票、辩论（Agent 间互审）、仲裁（上层 Agent 裁决）</td>
+</tr>
+<tr>
+<td><strong>资源竞争</strong></td>
+<td>多个 Agent 同时修改同一文件/资源</td>
+<td>文件锁、Git worktree 隔离（<code>hermes -w</code>）、看板任务分配</td>
+</tr>
+<tr>
+<td><strong>观测性</strong></td>
+<td>多 Agent 系统的调试远难於单 Agent——需追踪消息流、状态变更、故障源</td>
+<td>结构化日志、trace ID 贯穿、Kanban 的 runs/log 审计</td>
+</tr>
+</tbody>
+</table>
+<h3 id="1074-agent">10.7.4 三大 Agent 技术实现深度对比</h3>
+<p>下表将 Claude Code、Hermes Agent、OpenClaw 三者的核心技术维度并排比较——聚焦"under the hood"而非产品功能：</p>
+<table>
+<thead>
+<tr>
+<th>技术维度</th>
+<th>Claude Code</th>
+<th>Hermes Agent</th>
+<th>OpenClaw</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Agent Loop</strong></td>
+<td>五层 harness，固定架构</td>
+<td>单层 while，极简设计</td>
+<td>模块化可替换（Planner/Executor/Memory）</td>
+</tr>
+<tr>
+<td><strong>上下文管理</strong></td>
+<td>三層记忆 + 自适应窗口 + idle 自更新</td>
+<td>压缩触发（50% 阈值，20% 目标比）+ FTS5 会话搜索 + Memory 注入</td>
+<td>可插拔 memory 后端（文件/向量库），静态窗口</td>
+</tr>
+<tr>
+<td><strong>Token 预算</strong></td>
+<td>弹确认消耗 token，需人工授权</td>
+<td>toolsets 按需注册（30+ 工具集可选），最小化 schema 开销</td>
+<td>装饰器注册，工具分组</td>
+</tr>
+<tr>
+<td><strong>工具编排</strong></td>
+<td>~20 预定义工具，精确 action space</td>
+<td>toolsets 分组 + 并行执行 + MCP 原生支持</td>
+<td>装饰器注册 + 并行/串行调度</td>
+</tr>
+<tr>
+<td><strong>权限模型</strong></td>
+<td>白名单 + 逐次确认 + 二次确认门</td>
+<td>manual/smart/off 三级 + 环境变量隔离 + secret/PII 脱敏</td>
+<td>信任模型，无运行时确认</td>
+</tr>
+<tr>
+<td><strong>错误恢复</strong></td>
+<td>专用恢复层：检测失败 → 自动回退重试</td>
+<td>LLM 错误解读 + 工具循环重试 + 超时回退</td>
+<td>基本重试逻辑</td>
+</tr>
+<tr>
+<td><strong>子代理</strong></td>
+<td>后台 idle 子代理（自动维护文档）</td>
+<td>delegate_task（leaf/orchestrator）+ Kanban（持久化多 Agent）</td>
+<td>模块化委托</td>
+</tr>
+<tr>
+<td><strong>记忆系统</strong></td>
+<td>Inline → memory.md 指针 → 文件持久化</td>
+<td>Memory 工具（持久化注入）+ FTS5 全文搜索 + 可插拔后端</td>
+<td>文件存储 + 可插拔后端</td>
+</tr>
+<tr>
+<td><strong>跨会话学习</strong></td>
+<td>项目级 context 适应（CLAUDE.md 等）</td>
+<td>⭐ 自动 skill 创建/优化 + curator 生命周期管理</td>
+<td>无自动学习</td>
+</tr>
+<tr>
+<td><strong>MCP 集成</strong></td>
+<td>原生深度集成（所有工具基于 MCP 架构）</td>
+<td>原生 MCP client（stdio/HTTP 双 transport，断线重连，安全隔离）</td>
+<td>兼容 MCP</td>
+</tr>
+<tr>
+<td><strong>安全模型</strong></td>
+<td>五层安全 harness + 每次确认</td>
+<td>环境隔离 + 脱敏 + 提示注入扫描（context files）</td>
+<td>基本</td>
+</tr>
+</tbody>
+</table>
+<p><strong>选型指南</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>场景</th>
+<th>推荐</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>需要最高安全性和可靠性</td>
+<td>Claude Code</td>
+<td>安全 harness 最成熟，错误恢复最完善</td>
+</tr>
+<tr>
+<td>需要跨会话持续进化</td>
+<td>Hermes Agent</td>
+<td>唯一具备 Learning Loop + 自动 skill 创建的系统</td>
+</tr>
+<tr>
+<td>需要多平台部署</td>
+<td>Hermes Agent</td>
+<td>原生支持 20+ 通讯平台，单 agent 核心多表面</td>
+</tr>
+<tr>
+<td>研究/实验 Agent 架构</td>
+<td>OpenClaw</td>
+<td>模块化设计允许独立测试不同组件组合</td>
+</tr>
+<tr>
+<td>企业多 Agent 工作流</td>
+<td>Hermes Agent</td>
+<td>Kanban + delegate_task + cronjob 提供完整协作基础设施</td>
+</tr>
+<tr>
+<td>大厂第一方工具链整合</td>
+<td>Claude Code</td>
+<td>Anthropic 模型原生优化 + MCP 生态最深</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="108-agent">10.8 Agent 训练方法 🔥</h2>
+<p>Agent 能力的获取已从"靠更大的基座模型 + 更精巧的 prompt"转向<strong>专门的 Agent RL 训练</strong>。2025-2026 年，学术界和工业界在这条路径上取得了实质性突破。</p>
+<h3 id="1081-agent">10.8.1 为什么 Agent 需要专门训练？</h3>
+<p>SFT 教模型"按格式回答"，但 Agent 需要的能力远超格式跟随：</p>
+<table>
+<thead>
+<tr>
+<th>能力</th>
+<th style="text-align: center;">SFT 能教吗？</th>
+<th>为什么需要 RL？</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>多步规划</strong></td>
+<td style="text-align: center;">部分（给例子）</td>
+<td>RL 可以通过探索学习到比示例更优的规划策略</td>
+</tr>
+<tr>
+<td><strong>错误恢复</strong></td>
+<td style="text-align: center;">难以教</td>
+<td>SFT 数据通常是"成功路径"，RL 可以从失败中学习</td>
+</tr>
+<tr>
+<td><strong>工具选择</strong></td>
+<td style="text-align: center;">可以教基础</td>
+<td>RL 优化端到端成功率，自动发现更优的工具使用模式</td>
+</tr>
+<tr>
+<td><strong>长时域执行</strong></td>
+<td style="text-align: center;">不能</td>
+<td>50 步以上的任务，中间奖励信号必不可少</td>
+</tr>
+<tr>
+<td><strong>自我纠错</strong></td>
+<td style="text-align: center;">可以教</td>
+<td>RL 的试错机制天然适合纠错学习</td>
+</tr>
+</tbody>
+</table>
+<h3 id="1082-terminal-bench-rl-agent-grpo">10.8.2 terminal-bench-rl：终端 Agent 的 GRPO 训练</h3>
+<p><a href="https://github.com/Danau5tin/terminal-bench-rl">terminal-bench-rl</a> 是首个将 GRPO 大规模应用于终端 Agent 训练的完整 pipeline。</p>
+<p><strong>核心设计</strong>（Stanford Terminal-Bench #1）：</p>
+<ol>
+<li><strong>环境</strong>：89 个真实终端任务（系统管理、文件操作、脚本编写等）</li>
+<li><strong>奖励</strong>：65% 答案验证（exact match / pass@k）+ 35% LLM-as-Judge（评估过程质量）</li>
+<li><strong>训练</strong>：GRPO 扩展到 32×H100 跨 4 节点，基于 Qwen3 基座</li>
+<li><strong>结果</strong>：<strong>Terminal-Agent-Qwen3-32b</strong> 在 TerminalBench 上取得 Qwen3 类模型最高分</li>
+</ol>
+<p><strong>关键洞察</strong>：纯 SFT 的训练数据无法覆盖终端任务的多样性（command 组合爆炸），RL 的探索机制天然适合这个场景。GRPO 的无 critic 设计降低了训练复杂度。</p>
+<p>（参考：terminal-bench-rl GitHub, ⭐392）</p>
+<h3 id="1083-verl-agent-agent-rl">10.8.3 verl-agent：字节跳动的 Agent RL 框架</h3>
+<p><a href="https://github.com/langfengQ/verl-agent">verl-agent</a> 是 veRL 的 Agent 扩展（⭐1,991, NeurIPS 2025），国内团队的最佳起点。</p>
+<p><strong>核心算法</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>算法</th>
+<th>发表</th>
+<th>核心贡献</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>GiGPO</strong></td>
+<td>NeurIPS 2025</td>
+<td>Group-in-Group PPO：组内+组间双层 Advantage 估计</td>
+</tr>
+<tr>
+<td><strong>GraphGPO</strong></td>
+<td>ICML 2026</td>
+<td>图结构 PPO：对 agent 轨迹构建 DAG，结构化 credit assignment</td>
+</tr>
+<tr>
+<td><strong>HGPO</strong></td>
+<td>ICLR 2026</td>
+<td>分层 PPO：高层规划 + 低层执行的层次化 RL</td>
+</tr>
+</tbody>
+</table>
+<p><strong>关键特性</strong>：
+- 支持<strong>多步 rollout</strong>（step-independent），可扩展到 50+ 步 agent 任务
+- 支持<strong>视觉 + 文本</strong> agent 环境
+- 配套模型和训练数据在 HF 上开源
+- 已有大厂采用：阿里 ROLL、OpenManus-RL</p>
+<blockquote>
+<p>对于国内团队，verl-agent 是目前最成熟的 Agent RL 训练方案——不需要从零搭建 pipeline。</p>
+</blockquote>
+<h3 id="1084-ahe-harness">10.8.4 AHE：不训练模型，训练 Harness</h3>
+<p>Agentic Harness Engineering（AHE, ⭐542）提出了一条<strong>完全不同的路径</strong>：固定基座模型，自动进化包围模型的 harness 组件。</p>
+<p><strong>三层可观测性</strong>：
+1. <strong>Component Observability</strong>：将 harness 分解为 7 个正交组件（系统提示词、工具描述、中间件、skills 等），每个组件 git 版本管理
+2. <strong>Experience Observability</strong>：10M token 的原始轨迹 → 分层报告，优化器可钻取到任何 rollout
+3. <strong>Decision Observability</strong>：提出有证据支持的编辑，预测影响，下一轮自动证伪错误决策</p>
+<p><strong>效果</strong>：10 轮迭代后，Terminal-Bench 2 pass@1 从 <strong>69.7% → 77.0%</strong>（GPT-5.4）。超出了手写 Codex（71.9%）和 ACE/TF-GRPO 基线。</p>
+<blockquote>
+<p>AHE 的洞见：<strong>RL 优化的是模型，AHE 优化的是包围模型的壳。</strong> 两者可以叠加——先用 AHE 找到最优 harness 配置，再对配置下的模型做 RL。</p>
+</blockquote>
+<h3 id="1085">10.8.5 训练路径选择</h3>
+<table>
+<thead>
+<tr>
+<th>场景</th>
+<th>推荐方案</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>终端/Shell Agent</td>
+<td>terminal-bench-rl (GRPO)</td>
+<td>Stanford 验证，代码全开源</td>
+</tr>
+<tr>
+<td>通用 Agent RL</td>
+<td>verl-agent (GiGPO)</td>
+<td>字节跳动，国内无障碍，学术验证充分</td>
+</tr>
+<tr>
+<td>资源有限</td>
+<td>AHE（不训练模型）</td>
+<td>只需 API 调用，无需 GPU 集群</td>
+</tr>
+<tr>
+<td>SWE-bench 代码 Agent</td>
+<td>mini-swe-agent + SWE-smith</td>
+<td>Princeton/Stanford，专门为 FT/RL 研究设计</td>
+</tr>
+</tbody>
+</table>
+<h3 id="1086-swe-rl-agent-rl">10.8.6 SWE-RL：软件演化数据驱动的 Agent RL</h3>
+<p><a href="https://arxiv.org/abs/2502.18449">SWE-RL</a>（Meta/ByteDance, 2025.02）提出了一个核心洞察：<strong>开源软件的演化历史本身就是天然的 Agent RL 训练数据</strong>。</p>
+<p>方法：从真实 GitHub 仓库中挖掘 bug-fix pairs——buggy code 作为 state，correct fix 作为 target action——模型学习「从问题状态推理到正确修复」的完整过程，而非简单的 pattern matching。</p>
+<table>
+<thead>
+<tr>
+<th>发现</th>
+<th>细节</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>数据规模化</td>
+<td>从 GitHub 自动挖掘，无需人工标注，可构建百万级训练样本</td>
+</tr>
+<tr>
+<td>上下文关键性</td>
+<td>仅给 diff 不足以学会修复，必须提供完整 repo structure 作为上下文</td>
+</tr>
+<tr>
+<td>效果</td>
+<td>RL 训练的模型比纯 SFT 模型在 SWE-bench Verified 上修复率提升 10-15%</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>SWE-RL 的启示：Agent 训练数据不一定需要人工构造——真实世界的软件演化就是最好的「专家演示」。</p>
+</blockquote>
+<h3 id="1087-agent-rl">10.8.7 其他重要 Agent RL 方法</h3>
+<p>除了 terminal-bench-rl 和 verl-agent 两条主线，2025 年还涌现了多项关键技术：</p>
+<p><strong>DeepSWE：Online RL on SWE-bench（2025.04）</strong>
+让模型<strong>实时</strong>与代码仓库交互并接收反馈——不同于 offline RL 从固定数据集学习。online RL 的探索机制使模型可以主动尝试不同的修复路径并从失败中恢复，在 SWE-bench Verified 上达到 ~45%（中等规模模型）。核心发现：online RL 显著优于 offline——因为模型可以在训练中主动探索 fail→recover 的完整路径。</p>
+<p><strong>DAPO：Dynamic sAmpling Policy Optimization（清华/字节, 2025.03）</strong>
+针对 agent 场景中 reward sparsity 问题设计：(a) 当 agent 在某个 task 上持续失败时，自动提高采样温度增加探索性；(b) 引入 hindsight experience replay——将失败的 trajectory 重新标注为正确路径的一部分。在多个 agent benchmark 上（coding、web navigation）取得一致提升。</p>
+<p><strong>AgentRx：Execution Feedback 嵌入 RL Loop（2025.06）</strong>
+核心创新是将 execution sandbox 直接嵌入 RL training loop——模型生成代码 → 沙箱执行 → 获取 stdout/stderr + exit code 作为 reward 信号。这是客观且 scalable 的 reward：结合 test-passing reward + code-quality reward（linting、formatting）的多目标 RL，防止模型产生「通过测试但代码质量差」的 reward hacking。仅需 ~1000 条训练任务即可产生显著改进。</p>
+<h3 id="1088-agentless">10.8.8 Agentless 的启示：训练模型还是训练框架？</h3>
+<p><a href="https://arxiv.org/abs/2407.01489">Agentless</a>（UIUC/CMU, 2024.07）用一个反直觉实验影响了整个 Agent RL 方向：</p>
+<blockquote>
+<p><strong>仅使用简单的两阶段流程（localization + patching），不依赖任何 agent scaffold，在 SWE-bench Lite 上达到 27.33%。</strong> 这个成绩超越了当时许多复杂的 agent 系统。</p>
+</blockquote>
+<p>核心启示：
+1. <strong>强模型 + 简单 pipeline &gt; 复杂 agent + 弱模型</strong>——模型原生能力是上限
+2. 这直接催生了「RL 训练模型本身而非优化 agent harness」的思路
+3. 2025 年下半年共识：<strong>RL 训练 + harness 优化不是二选一，而是叠加——RL 提升模型上限，harness 确保下限</strong></p>
+<hr />
+<h2 id="109">10.9 前沿应用与趋势</h2>
+<p>掌握了 Agent 的架构、内幕技术和训练方法后，最后来看 2025-2026 年 Agent 技术的产业化进展和核心辩论。</p>
+<h3 id="1091-agent">10.9.1 自主编程 Agent 的军备竞赛</h3>
+<p>SWE-bench Verified 已成为 Agent 编程能力的"奥运会"。它的演进史本身就是 Agent 技术发展的缩影：</p>
+<table>
+<thead>
+<tr>
+<th>时间</th>
+<th>系统/模型</th>
+<th style="text-align: center;">SWE-bench Verified</th>
+<th>关键方法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2024.03</td>
+<td>Devin 1.0</td>
+<td style="text-align: center;">~13.86%</td>
+<td>首个端到端 coding agent</td>
+</tr>
+<tr>
+<td>2024.05</td>
+<td>SWE-agent + GPT-4o</td>
+<td style="text-align: center;">~20%</td>
+<td>ACI (Agent-Computer Interface) 设计</td>
+</tr>
+<tr>
+<td>2024.11</td>
+<td>Claude 3.5 + 改进 scaffold</td>
+<td style="text-align: center;">~33%</td>
+<td>强模型 + 自定义 harness</td>
+</tr>
+<tr>
+<td>2024.12</td>
+<td>Agentless</td>
+<td style="text-align: center;">~27%</td>
+<td>简单两阶段 pipeline，去 agent 化</td>
+</tr>
+<tr>
+<td>2025.02</td>
+<td>Claude 3.7 Sonnet 原生</td>
+<td style="text-align: center;">~50%</td>
+<td>模型原生能力跃升</td>
+</tr>
+<tr>
+<td>2025.04</td>
+<td>Devin 2.0</td>
+<td style="text-align: center;">~50%+</td>
+<td>Hierarchical planning + visual understanding</td>
+</tr>
+<tr>
+<td>2025.06</td>
+<td>Factory AI / CodeGen</td>
+<td style="text-align: center;">~60%</td>
+<td>专用 coding agent 创业公司，自研模型</td>
+</tr>
+<tr>
+<td>2026 Q1</td>
+<td>multi-agent + voting</td>
+<td style="text-align: center;"><strong>&gt;80%</strong></td>
+<td>多 agent 投票 + 验证循环 + o4 推理</td>
+</tr>
+</tbody>
+</table>
+<p><strong>关键参与者的技术路线</strong>：</p>
+<ul>
+<li>
+<p><strong>SWE-agent + ACI（Princeton）</strong>：证明了「好的 interface 设计」本身就能大幅提升 agent 表现——即使模型不是最强。ACI 的核心原则：简洁命令格式、只展示相关文件上下文、linter/compiler 反馈直接嵌入 agent 视图。</p>
+</li>
+<li>
+<p><strong>Factory AI</strong>（创业公司，2025.06 公布成绩）：自研 coding-specialized 模型而非通用 LLM；引入「code understanding graph」对代码库建图来理解跨文件依赖；test generation + self-repair loop（自动生成测试 → 运行 → 根据结果自我修复）。</p>
+</li>
+<li>
+<p><strong>OpenAI Codex CLI + o3</strong>（2025.03-06）：开源终端 coding agent（Apache 2.0），结合 o3 推理模型的 chain-of-thought + test-time compute scaling，在复杂 bug 修复上显著超越传统模型，支持 sandbox execution。</p>
+</li>
+</ul>
+<blockquote>
+<p>⚠️ SWE-MERA 报告指出 SWE-bench Verified 已有约 33% 的数据污染率，SOTA 得分含水分。详见 §10.9.8。</p>
+</blockquote>
+<h3 id="1092-agent">10.9.2 多 Agent 协作系统</h3>
+<p>2025-2026 年，从"一个 super-agent 做所有事"转向<strong>专业化多 agent 协作</strong>。核心框架包括：</p>
+<table>
+<thead>
+<tr>
+<th>框架</th>
+<th>开发者</th>
+<th>2025 年进展</th>
+<th>核心特点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>MetaGPT v2</strong></td>
+<td>学术界</td>
+<td>加入 SOP 规范化 + RAG code gen</td>
+<td>模拟软件公司：PM→Architect→Engineer→QA</td>
+</tr>
+<tr>
+<td><strong>AutoGen v0.5</strong></td>
+<td>Microsoft</td>
+<td>Magentic-One 通用系统</td>
+<td>5 个 agent（Orchestrator + WebSurfer + FileSurfer + Coder + Terminal）</td>
+</tr>
+<tr>
+<td><strong>ChatDev</strong></td>
+<td>学术界</td>
+<td>支持瀑布/敏捷多流程</td>
+<td>自然语言对话驱动的多 agent 协作</td>
+</tr>
+<tr>
+<td><strong>CrewAI v1.0</strong></td>
+<td>社区</td>
+<td>conditional routing + inter-agent memory</td>
+<td>基于角色的 Agent→Task→Crew 层次</td>
+</tr>
+<tr>
+<td><strong>LangGraph</strong></td>
+<td>LangChain</td>
+<td>2025 最流行选择之一</td>
+<td>有向图定义 agent 工作流，支持循环/检查点/human interrupt</td>
+</tr>
+</tbody>
+</table>
+<p>多 agent 系统的核心挑战：
+1. <strong>通信开销</strong>：agent 间对话随数量平方增长，需设计高效的通信协议
+2. <strong>共识机制</strong>：多个 agent 对同一问题产生分歧时——投票、辩论、还是仲裁？
+3. <strong>任务分解</strong>：如何自动将复杂任务拆分为适合独立 agent 的子任务
+4. <strong>故障隔离</strong>：一个 agent 的失败不应级联影响整个系统</p>
+<h3 id="1093-agentcomputer-use">10.9.3 计算机使用 Agent（Computer Use）</h3>
+<p>2025 年是"Computer Use Agent"元年，两大主要玩家：</p>
+<p><strong>Claude Computer Use（Anthropic, 2024.10→2025.05 正式版）</strong>：
+首个商用 CUA API——发送截图给模型，模型返回鼠标/键盘操作指令。使用专门的视觉训练数据（大量截图 + 对应操作 pairs），在 OSWorld 上保持领先（正式版 ~30%+）。2025.05 更新支持更精细的鼠标控制（拖动、右键菜单）。促使 OpenAI 加速推出 Operator。</p>
+<p><strong>OpenAI Operator（2025.01）</strong>：
+基于 GPT-4o 视觉能力 + 专门 CUA 训练，能自主操作浏览器完成任务（订餐、购物、填表、订票等）。采用「observe → plan → act」循环，使用 accessibility tree + screenshot 双模态感知网页状态。安全设计：敏感操作（支付、登录）需要用户接管（takeover mode）。</p>
+<p><strong>基准 OSWorld（NeurIPS 2024）</strong>：
+369 个真实 OS 操作任务（安装软件、配置系统、编辑文档、处理邮件等），在 Ubuntu/Windows/macOS 虚拟机中运行。2025 年初最好模型成功率也仅 ~20-30%——说明真实计算机操作仍是 Agent 的巨大挑战。</p>
+<p>技术栈：<code>视觉理解 (截图/VNC) → 动作生成 (点击/输入/滚动) → 状态验证 → 循环</code></p>
+<p>最大挑战是<strong>跨应用泛化</strong>——在一个 UI 上学到的操作模式难以迁移到另一个 UI。</p>
+<h3 id="1094">10.9.4 长期自主执行</h3>
+<p>Agent 正在从"几分钟"向"数小时甚至数天"自主执行演进：</p>
+<ul>
+<li>
+<p><strong>OpenAI Deep Research</strong>（2025.02）：搜索数十到数百个网页、阅读 PDF、分析数据、生成带引用的研究报告，单次 5-30 分钟。使用专门 o3 推理模型作为后端。</p>
+</li>
+<li>
+<p><strong>MemGPT / Letta</strong>（UC Berkeley, 2023-2025）：引入虚拟内存管理——agent 自主决定哪些信息保留在主上下文、哪些存档到外部存储。2025 年发布 Letta Cloud 商业产品。核心创新：让 agent 像操作系统一样管理自己的上下文内存。</p>
+</li>
+<li>
+<p><strong>AutoGuide</strong>：从历史成功经验中自动提取「agent 指南」。对失败的任务 case 进行反思，提炼总结成未来类似任务的指导原则。</p>
+</li>
+</ul>
+<p>长期执行的核心技术：
+1. <strong>上下文压缩</strong>：自动摘要历史，保持关键记忆（MemGPT 的虚拟内存管理是代表方案）
+2. <strong>检查点机制</strong>：保存中间状态，支持断点续跑和错误恢复
+3. <strong>资源管理</strong>：限制 token 预算、工具调用次数和 wall-clock 时间
+4. <strong>错误累积防御</strong>：长时间运行中 agent 容易逐渐偏离正轨，需定期重新锚定原始目标</p>
+<h3 id="1095-2025">10.9.5 产品化浪潮：2025 年的关键产品</h3>
+<p>2025 年是 Agent 从 research demo 变成 real product 的转折年。本节聚焦几个里程碑产品。</p>
+<p><strong>Manus（Monica.im, 2025.01-03）</strong>：
+中国首个引起全球关注的通用型 AI Agent 产品。与传统 chatbot 不同，Manus 能自主完成复杂多步任务——从「订机票酒店 + 做旅行攻略」到「分析股票 + 生成投资报告」到「爬取数据 + 写研究论文」。技术架构：(a) 多模型调度（Claude + GPT + 自研），根据任务类型选择最合适的后端；(b) 内置 browser + code executor + file system 三大工具；(c) todo list + plan-execute-review 任务管理范式；(d) 云端异步执行——用户提交任务后可关闭浏览器，完成后通知。Manus 引发的「harness vs model capability」争论是 2025 年最重要的技术辩论之一（详见 §10.9.6）。</p>
+<p><strong>Devin（Cognition AI, 2024.03→2025.04）</strong>：
+2025 年最大的更新是 Devin 2.0——全面重构 agent architecture：(a) 引入 hierarchical planning（高层 plan + 低层 action executor）；(b) 新增 visual understanding（能看 UI 截图）；(c) 支持 multi-repo 跨仓库任务；(d) IDE 集成（VS Code 插件）+ Slack integration。SWE-bench Verified 达到 ~50%+。从 $500/月/席位 的定价引发的「agent 是否值得这个价格」讨论，到 2025 年企业用户增长验证了需求。</p>
+<p><strong>Claude Code（Anthropic, 2025.02→2025.04 GA）</strong>：
+具体架构已在 §10.3 详述。产品层面的里程碑意义：第一家模型厂商亲自下场做 agent 产品，对 Cursor、Copilot 等第三方工具形成直接竞争。其 MCP 协议深度集成推动了 MCP 在行业中的广泛采用。</p>
+<p><strong>Google ADK（2025.04 Google Cloud Next）</strong>：
+Google 的 Agent 开发框架，与 Gemini 模型生态深度集成：(a) 基于 A2A 协议——允许多个 agent 间通信和协作（详见 §10.9.9）；(b) 内置 Google Search/Maps/Calendar/Gmail 等生态工具；(c) Vertex AI Agent Builder 可视化构建；(d) 开源（Apache 2.0）。</p>
+<h3 id="1096-harness-vs-model-capability2025">10.9.6 Harness vs Model Capability：2025 年的核心辩论</h3>
+<p>这是 2025 年 AI Agent 领域最重要的一场辩论——Agent 的能力到底来自哪里？</p>
+<p><strong>Harness 派（架构驱动）</strong>：
+代表：Manus、LangChain 社区、多 agent 框架（CrewAI、AutoGen）支持者。</p>
+<p>核心论点：精巧的 agent 编排（planning、task decomposition、tool orchestration、memory management）是 agent 成功的关键，甚至可以使用较弱的模型 + 好的 harness 取得不错效果。</p>
+<p>证据：(a) Manus 使用第三方模型 API 实现了令人印象深刻的任务自主性；(b) SWE-agent 的 ACI 设计使 GPT-4o 超越原生能力；(c) AHE 在不改动模型的情况下仅通过 harness 优化将 Terminal-Bench 2 从 69.7% 提升到 77.0%。</p>
+<p><strong>Model 派（模型驱动）</strong>：
+代表：Anthropic（Claude Code 强调模型原生能力）、OpenAI（o3 推理突破）、Agentless 作者。</p>
+<p>核心论点：模型能力是上限，好的 harness 只是锦上添花——强模型 + 简单 harness &gt; 复杂 harness + 弱模型。</p>
+<p>证据：(a) Agentless 证明简单 pipeline 就能接近复杂 agent 系统；(b) Claude 3.7 Sonnet 的原生 SWE-bench 能力远超需要精细调优 harness 的旧系统；(c) o3 推理模型配合简单 Codex CLI 就能达到 SOTA。</p>
+<p><strong>趋同的共识（2025 年中）</strong>：
+1. <strong>模型能力是上限，harness 是实现路径</strong>——最强模型 + 好的 harness 是最终方案
+2. <strong>RL 训练结合了二者</strong>——通过 agent-environment interaction 来提升模型原生能力，同时隐式学习了 harness 的逻辑
+3. <strong>不同任务需要不同平衡</strong>——简单定义清晰的任务（如 bug fix），模型能力主导；复杂模糊的开放任务（如「帮我做一个电商网站」），harness 更重要
+4. <strong>端到端 RL 是融合之路</strong>——2025 下半年的趋势是使用 RL 训练模型本身来承担更多 harness 的角色</p>
+<h3 id="1097-mcp">10.9.7 MCP 协议的行业采用</h3>
+<p>MCP（Model Context Protocol）由 Anthropic 在 2024.11 开源，定位为 Agent-to-Tool 通信标准（协议细节已在 §10.6.2 详述）。</p>
+<p>2025 年 MCP 经历了爆发式增长：
+- <strong>模型厂商</strong>：Anthropic 原生支持 → OpenAI（2025.04 ChatGPT 支持 MCP）→ Google（ADK 兼容 MCP）
+- <strong>工具/平台</strong>：Cursor、Windsurf、Sourcegraph Cody、Continue.dev 等 AI coding 工具集体支持
+- <strong>MCP Server 生态</strong>：2025 年中已有 <strong>2000+</strong> 社区维护的 MCP Server，覆盖数据库、GitHub API、文件系统、浏览器等
+- <strong>企业采用</strong>：2025 Q2 起金融、医疗、法律企业开始将 MCP 部署为内部 agent 架构标准</p>
+<p>竞争对手：OpenAI 的 Function Calling / GPT Actions 仍是 MCP 的主要竞争对手，但 MCP 的开源和跨模型特性使其在开发者社区中更受欢迎。</p>
+<h3 id="1098">10.9.8 评估污染与基准危机</h3>
+<p>2025 年初爆发了一场影响深远的信任危机：<strong>SWE-bench 等主流 agent benchmark 存在严重的数据污染问题</strong>。</p>
+<p><strong>问题的根源</strong>：
+SWE-bench 的测试用例来自开源 GitHub 仓库的 issue+PR pairs，这些数据在 Internet 上公开可用。大型模型的预训练数据（Common Crawl）几乎肯定包含了这些 GitHub 数据。引发核心质疑：「模型是否真正学会了 coding agent 能力，还是仅仅记忆了 correct fix？」</p>
+<p><strong>缓解措施</strong>：
+| 措施 | 说明 |
+|------|------|
+| SWE-bench Verified | 移除可能在预训练数据中出现的实例，保留 500 个高质量子集 |
+| SWE-bench Multimodal | 加入需要视觉理解的新任务，降低纯文本记忆可能性 |
+| Hidden test sets | 定期发布不公开的新测试集 |
+| 动态任务生成 | 每次测试时自动生成新的任务变体 |</p>
+<p><strong>行业影响</strong>：
+- 「benchmark SOTA」的含金量下降，社区越来越重视「生产环境实际表现」而非 benchmark 得分
+- <strong>Evaluation-as-a-Service</strong> 兴起：Scale AI、Braintrust、LangSmith 提供 private evaluation dataset；Meta 的 GAIA 2.0 计划发布完全非公开的 benchmark
+- SWE-MERA 报告指出 SWE-bench Verified 已有约 33% 的数据污染率——这意味着目前所有声称的 SOTA 分数都需要打折看待</p>
+<h3 id="1099-a2a-agent">10.9.9 A2A 协议与 Agent 通信标准</h3>
+<p>Google 在 2025.04（Cloud Next '25）发布了 <strong>A2A（Agent-to-Agent）协议</strong>——与 Anthropic MCP 形成互补而非竞争的关系：</p>
+<div class="codehilite"><pre><span></span><code>MCP：Agent ↔ Tool 通信    （agent 如何调用外部工具/数据源）
+A2A：Agent ↔ Agent 通信   （多个 agent 之间如何协作）
 </code></pre></div>
 
-<p>MCP：Agent ↔ Tool 通信    （agent 如何调用外部工具/数据源）
-A2A：Agent ↔ Agent 通信   （多个 agent 之间如何协作）
-```</p>
 <p>A2A 的核心设计：
 - 基于 HTTP/gRPC + JSON，使用 Agent Card（agent 能力声明文件，类似 OpenAPI spec）
 - 支持任务发现——一个 agent 可以查询另一个 agent 的能力并委派任务
