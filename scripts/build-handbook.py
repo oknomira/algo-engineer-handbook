@@ -4,16 +4,16 @@
 Uses Node.js + KaTeX (npm) for server-side math rendering.
 
 Usage:
-    python3.8 scripts/build-handbook.py [format]
+    python3.8 scripts/build-handbook.py
 
-    format: html  — single self-contained HTML (default)
-            pdf   — HTML + PDF via weasyprint
+Output: handbook.html (in repo root) — self-contained, KaTeX-rendered, ~1.7MB
 
-Output: handbook.html / handbook.pdf (in repo root)
+For PDF: open handbook.html in any browser → Ctrl+P → Save as PDF.
+(Browser print engines handle large documents better than server-side tools.)
 
 Dependencies:
     npm:  katex (npm install katex)
-    pip:  markdown, weasyprint (python3.8 -m pip install markdown weasyprint)
+    pip:  markdown (python3.8 -m pip install markdown)
 """
 
 import re, os, sys, subprocess
@@ -243,8 +243,6 @@ img {{ max-width: 100%; }}
 
 
 def main():
-    fmt = sys.argv[1] if len(sys.argv) > 1 else 'html'
-
     # Verify Node.js + KaTeX available
     try:
         r = subprocess.run(['node', RENDER_JS], input='x^2', capture_output=True, text=True, timeout=5)
@@ -258,33 +256,19 @@ def main():
         print(f"⚠️  Node.js test failed: {e}")
         sys.exit(1)
 
-    print(f'Building handbook ({fmt})...')
+    print('Building handbook...')
     html = build_html()
 
-    # Write HTML
     html_path = os.path.join(OUT, 'handbook.html')
     with open(html_path, 'w') as f:
         f.write(html)
     print(f'✅ {html_path} ({len(html):,} bytes)')
 
-    # Generate PDF
-    if fmt == 'pdf':
-        try:
-            from weasyprint import HTML
-            pdf_path = os.path.join(OUT, 'handbook.pdf')
-            HTML(string=html).write_pdf(target=pdf_path)
-            size_kb = os.path.getsize(pdf_path) // 1024
-            print(f'✅ {pdf_path} ({size_kb} KB)')
-        except ImportError:
-            print('⚠️  weasyprint not installed — PDF skipped')
-        except Exception as e:
-            print(f'⚠️  PDF failed: {e}')
-
-    # Count rendered formulas
     ok = html.count('class="katex"')
     err = html.count('class="katex-error"')
     print(f'📐 {ok} formulas rendered, {err} errors')
-
+    if err:
+        print('   Run: grep -oP "\\[KaTeX: [^\\]]+" handbook.html')
     print('Done.')
 
 
