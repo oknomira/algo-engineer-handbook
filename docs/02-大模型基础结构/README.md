@@ -31,12 +31,7 @@ GPT 系列（Radford et al., 2018; Brown et al., 2020）率先证明 **Decoder-O
 现代 LLM 的 Decoder-Only 架构可抽象为以下组件链：
 
 ```mermaid
-flowchart LR
-    Input["Input Tokens"] --> Emb["Embedding"]
-    Emb --> Dec["Decoder Layer × N"]
-    Dec --> Head["LM Head"]
-    Head --> Out["Output Logits"]
-
+flowchart TD
     subgraph DL["Decoder Layer 内部结构"]
         direction TB
         Attn["Attention Block<br/>(Self-Attention + Position Enc)"]
@@ -46,6 +41,14 @@ flowchart LR
         Norm2["Normalization"]
         Add2["Residual Add"]
         Attn --> Norm1 --> Add1 --> FFN --> Norm2 --> Add2
+    end
+
+    subgraph Pipeline["Decoder-Only 整体流水线"]
+        direction LR
+        Input["Input Tokens"] --> Emb["Embedding"]
+        Emb --> Dec["Decoder Layer × N"]
+        Dec --> Head["LM Head"]
+        Head --> Out["Output Logits"]
     end
 ```
 

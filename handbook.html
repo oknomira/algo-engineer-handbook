@@ -521,12 +521,7 @@ M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
 </table>
 <h3 id="213-decoder-only">2.1.3 现代 Decoder-Only 架构总览</h3>
 <p>现代 LLM 的 Decoder-Only 架构可抽象为以下组件链：</p>
-<p><pre class="mermaid">flowchart LR
-    Input["Input Tokens"] --> Emb["Embedding"]
-    Emb --> Dec["Decoder Layer × N"]
-    Dec --> Head["LM Head"]
-    Head --> Out["Output Logits"]
-
+<p><pre class="mermaid">flowchart TD
     subgraph DL["Decoder Layer 内部结构"]
         direction TB
         Attn["Attention Block<br/>(Self-Attention + Position Enc)"]
@@ -536,6 +531,14 @@ M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
         Norm2["Normalization"]
         Add2["Residual Add"]
         Attn --> Norm1 --> Add1 --> FFN --> Norm2 --> Add2
+    end
+
+    subgraph Pipeline["Decoder-Only 整体流水线"]
+        direction LR
+        Input["Input Tokens"] --> Emb["Embedding"]
+        Emb --> Dec["Decoder Layer × N"]
+        Dec --> Head["LM Head"]
+        Head --> Out["Output Logits"]
     end
 </pre></p>
 <p><strong>关键设计要素</strong>（本章逐节展开）：
