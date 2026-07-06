@@ -22,15 +22,13 @@ Agent（智能体）是以大语言模型为"大脑"，通过感知环境、规�
 
 所有现代 Agent 系统共享一个核心循环（agent loop）：
 
-```mermaid
-flowchart TD
-    A[task_not_complete?] -->|Yes| B["observation = perceive_environment()"]
-    B --> C["thought = reason_about(observation, history, tools)"]
-    C --> D["action = decide_action(thought)"]
-    D --> E["result = execute_action(action)"]
-    E --> F["history.append(thought, action, result)"]
-    F --> A
-    A -->|No| G[Done]
+```
+while task_not_complete:
+    observation = perceive_environment()
+    thought = reason_about(observation, history, tools)
+    action = decide_action(thought)
+    result = execute_action(action)
+    history.append(thought, action, result)
 ```
 
 这个循环的五个核心设计维度是：
@@ -130,17 +128,42 @@ Claude Code 是 Anthropic 推出的终端原生 coding agent。2026 年 3 月，
 
 Claude Code 的核心不是模型能力，而是 **Harness（框架层）**——一个精密的执行系统，将模型能力安全地嵌入终端环境。社区将其架构总结为五层：
 
-```mermaid
-flowchart TB
-    subgraph S["Claude Code 五层 Harness"]
-        direction TB
-        L1["① 工具层 (Tool Layer)<br/>Read/Edit/Search/Grep/Bash ~20个预定义工具<br/>每个工具精确限定 action space"]
-        L2["② 状态管理层 (State Management)<br/>上下文窗口管理→Token预算跟踪<br/>对话历史→滑动窗口+摘要压缩<br/>文件状态→脏文件追踪、diff缓存"]
-        L3["③ 安全层 (Safety Layer)<br/>Tool Permission→每次工具调用权限确认<br/>Undercover Mode→防止泄露内部代号<br/>Approval Gate→高风险操作二次确认"]
-        L4["④ 上下文管理层 (Context Manager)<br/>自动读取CLAUDE.md/.claude/项目上下文<br/>CLAN→持久化项目知识<br/>三層记忆: inline→memory.md→持久化"]
-        L5["⑤ 执行层 (Execution Layer)<br/>后台子代理（idle时自动更新文档）<br/>Git操作管理→自动commit规划<br/>错误恢复→检测失败后自动回退重试"]
-        L1 ~~~ L2 ~~~ L3 ~~~ L4 ~~~ L5
-    end
+```
+┌─────────────────────────────────────────────────┐
+│  ① 工具层 (Tool Layer)                           │
+│  ┌─────────────────────────────────────────────┐ │
+│  │  Read/Edit/Search/Grep/Bash/Glob 等 ~20 个  │ │
+│  │  预定义工具，每个工具精确限定 action space     │ │
+│  └─────────────────────────────────────────────┘ │
+├─────────────────────────────────────────────────┤
+│  ② 状态管理层 (State Management)                 │
+│  ┌─────────────────────────────────────────────┐ │
+│  │  上下文窗口管理 → Token 预算跟踪              │ │
+│  │  对话历史 → 滑动窗口 + 摘要压缩                │ │
+│  │  文件状态 → 脏文件追踪、diff 缓存               │ │
+│  └─────────────────────────────────────────────┘ │
+├─────────────────────────────────────────────────┤
+│  ③ 安全层 (Safety Layer)                         │
+│  ┌─────────────────────────────────────────────┐ │
+│  │  Tool Permission → 每次工具调用的权限确认      │ │
+│  │  Undercover Mode → 防止泄露内部代号            │ │
+│  │  Approval Gate → 高风险操作的二次确认           │ │
+│  └─────────────────────────────────────────────┘ │
+├─────────────────────────────────────────────────┤
+│  ④ 上下文管理层 (Context Manager)                 │
+│  ┌─────────────────────────────────────────────┐ │
+│  │  自动读取 CLAUDE.md / .claude/ 作为项目上下文  │ │
+│  │  CLAN（Claude 局域网）→ 持久化项目知识          │ │
+│  │  三層记忆系统：inline → memory.md → 持久化存储   │ │
+│  └─────────────────────────────────────────────┘ │
+├─────────────────────────────────────────────────┤
+│  ⑤ 执行层 (Execution Layer)                      │
+│  ┌─────────────────────────────────────────────┐ │
+│  │  后台子代理（idle 时自动更新文档）              │ │
+│  │  Git 操作管理 → 自动 commit 规划               │ │
+│  │  错误恢复 → 检测失败后自动回退重试               │ │
+│  └─────────────────────────────────────────────┘ │
+└─────────────────────────────────────────────────┘
 ```
 
 ### 10.3.2 十三项设计原则
@@ -175,32 +198,53 @@ Hermes Agent 是 Nous Research 开发的开源 agent 系统，其核心理念是
 
 ### 10.4.1 核心架构
 
-```mermaid
-flowchart TB
-    subgraph S["Hermes Agent 五层架构"]
-        direction TB
-        A1["① Agent Loop (单Agent持久循环)<br/>单层while循环: 观察→思考→行动→反馈<br/>无编排层、无swarm → 设计极简"]
-        A2["② 技能系统 (Skill System) ★核心创新<br/>运行时发现 → 自动创建SKILL.md<br/>动态加载 → 按需加载到context<br/>技能优化 → 发现缺失时自动补全"]
-        A3["③ 多平台桥接 (Multi-platform)<br/>同一agent逻辑 → Telegram/WeChat/Discord<br/>CLI/SSH/桌面多种运行模式<br/>消息路由 → 跨平台收发"]
-        A4["④ 工具系统 (Tool System)<br/>内置工具: 文件/终端/搜索/浏览器/委托<br/>MCP协议支持 → 接入外部MCP server<br/>工具按需注册 → 减少token开销"]
-        A5["⑤ 记忆系统 (Memory System)<br/>持久化memory → user profile + task notes<br/>会话搜索 → FTS5全文检索历史对话<br/>自动裁剪 → 60秒超时清理"]
-        A1 ~~~ A2 ~~~ A3 ~~~ A4 ~~~ A5
-    end
+```
+┌─────────────────────────────────────────────────┐
+│  ① Agent Loop (单 Agent 持久循环)                 │
+│  ┌─────────────────────────────────────────────┐ │
+│  │  单层 while 循环：观察 → 思考 → 行动 → 反馈    │ │
+│  │  无编排层、无 swarm → 设计极简                │ │
+│  └─────────────────────────────────────────────┘ │
+├─────────────────────────────────────────────────┤
+│  ② 技能系统 (Skill System)   ★ 核心创新           │
+│  ┌─────────────────────────────────────────────┐ │
+│  │  运行时发现 → 从经验中自动创建技能 (SKILL.md)   │ │
+│  │  动态加载 → 按需加载相关技能到 context          │ │
+│  │  技能优化 → 使用中发现缺失时自动补全             │ │
+│  └─────────────────────────────────────────────┘ │
+├─────────────────────────────────────────────────┤
+│  ③ 多平台桥接 (Multi-platform Bridge)             │
+│  ┌─────────────────────────────────────────────┐ │
+│  │  同一 agent 逻辑对接到 Telegram/WeChat/Discord│ │
+│  │  CLI / SSH / 桌面多种运行模式                  │ │
+│  │  消息路由 → "从微信收到请求，回复到Telegram"     │ │
+│  └─────────────────────────────────────────────┘ │
+├─────────────────────────────────────────────────┤
+│  ④ 工具系统 (Tool System)                        │
+│  ┌─────────────────────────────────────────────┐ │
+│  │  Hermes 内置工具：文件/终端/搜索/浏览器/委托    │ │
+│  │  MCP 协议支持 → 可接入外部 MCP server 的工具   │ │
+│  │  工具按需注册 → 非全局加载，减少 token 开销     │ │
+│  └─────────────────────────────────────────────┘ │
+├─────────────────────────────────────────────────┤
+│  ⑤ 记忆系统 (Memory System)                      │
+│  ┌─────────────────────────────────────────────┐ │
+│  │  持久化 memory → user profile + task notes   │ │
+│  │  会话搜索 → FTS5 全文检索历史对话              │ │
+│  │  自动裁剪 → 60 秒超时清理释放上下文             │ │
+│  └─────────────────────────────────────────────┘ │
+└─────────────────────────────────────────────────┘
 ```
 
 ### 10.4.2 Hermes 的核心创新：学习循环
 
 与 Claude Code 强调"安全精确的 harness"不同，Hermes 的独特价值在于 **Learning Loop**：
 
-```mermaid
-flowchart LR
-    A["用户完成任务"] --> B["agent 反思过程"]
-    B --> C["发现重复模式"]
-    C --> D["自动创建 SKILL.md"]
-    D --> E["下次遇到类似任务"]
-    E --> F["加载 skill 优化行为"]
-    F -->|"运行中发现skill过时"| G["自动补全修正"]
-    G --> D
+```
+用户完成任务 → agent 反思过程
+  → 发现重复模式 → 自动创建 SKILL.md
+  → 下次遇到类似任务 → 加载 skill 优化行为
+  → 运行中发现 skill 过时 → 自动补全修正
 ```
 
 这种设计让 Hermes 具备**跨会话的能力进化**——用得越多，对用户的工作方式越了解。
@@ -217,15 +261,27 @@ OpenClaw 是一个独立的开源 agent 框架，设计定位与 Claude Code 类
 
 与 Claude Code 的五层 harness 和 Hermes 的单层 while 循环不同，OpenClaw 采用**模块化可替换**的 agent loop 架构：
 
-```mermaid
-flowchart TB
-    subgraph S["OpenClaw 模块化架构"]
-        direction TB
-        P1["Planner (可替换)<br/>ReAct / Plan-Execute / Tree-of-Thought<br/>运行时选择策略，不同任务用不同planner"]
-        E1["Executor (可替换)<br/>工具调用引擎 → 统一执行接口<br/>并行/串行调度 → 依赖分析自动决策"]
-        M1["Memory (可替换)<br/>短期记忆 → 对话窗口管理<br/>长期记忆 → 文件持久化，跨会话保留<br/>可插拔后端 → 本地文件/向量数据库"]
-        P1 ~~~ E1 ~~~ M1
-    end
+```
+┌─────────────────────────────────────────────────┐
+│  Planner (可替换)                                │
+│  ┌─────────────────────────────────────────────┐ │
+│  │  ReAct / Plan-Execute / Tree-of-Thought     │ │
+│  │  运行时选择策略，不同任务用不同 planner       │ │
+│  └─────────────────────────────────────────────┘ │
+├─────────────────────────────────────────────────┤
+│  Executor (可替换)                               │
+│  ┌─────────────────────────────────────────────┐ │
+│  │  工具调用引擎 → 统一执行接口                  │ │
+│  │  并行/串行调度 → 依赖分析自动决策              │ │
+│  └─────────────────────────────────────────────┘ │
+├─────────────────────────────────────────────────┤
+│  Memory (可替换)                                 │
+│  ┌─────────────────────────────────────────────┐ │
+│  │  短期记忆 → 对话窗口管理                      │ │
+│  │  长期记忆 → 文件持久化，跨会话状态保留          │ │
+│  │  可插拔后端 → 本地文件 / 向量数据库            │ │
+│  └─────────────────────────────────────────────┘ │
+└─────────────────────────────────────────────────┘
 ```
 
 这种模块化设计使得：
@@ -291,15 +347,27 @@ MCP（Model Context Protocol）由 Anthropic 在 2024.11 开源，正逐步成�
 
 **协议栈**：
 
-```mermaid
-flowchart TB
-    subgraph S["MCP 协议栈"]
-        direction TB
-        A1["Agent (MCP Client)<br/>tools/list → 发现可用工具<br/>tools/call → 调用工具<br/>resources/read → 读取数据源<br/>prompts/get → 获取提示模板"]
-        B1["Transport Layer<br/>stdio (本地) | HTTP+SSE (远程) | WebSocket (双向)"]
-        C1["MCP Server<br/>工具实现 + 资源提供 + 安全管理"]
-        A1 --> B1 --> C1
-    end
+```
+┌──────────────────────────────────────┐
+│  Agent (MCP Client)                  │
+│  ┌────────────────────────────────┐   │
+│  │  tools/list → 发现可用工具     │   │
+│  │  tools/call → 调用工具         │   │
+│  │  resources/read → 读取数据源   │   │
+│  │  prompts/get → 获取提示模板    │   │
+│  └────────────────────────────────┘   │
+├──────────────────────────────────────┤
+│  Transport Layer                     │
+│  ┌──────────┬──────────┬──────────┐  │
+│  │  stdio   │HTTP+SSE  │WebSocket │  │
+│  │ (本地)   │ (远程)   │ (双向)   │  │
+│  └──────────┴──────────┴──────────┘  │
+├──────────────────────────────────────┤
+│  MCP Server                          │
+│  ┌────────────────────────────────┐   │
+│  │  工具实现 + 资源提供 + 安全管理 │   │
+│  └────────────────────────────────┘   │
+└──────────────────────────────────────┘
 ```
 
 **三种 Transport 实现细节**：
@@ -392,14 +460,13 @@ MemGPT（UC Berkeley，后更名为 Letta）引入了类似操作系统的虚拟
 
 一个 Agent 的单轮 LLM 调用需要为以下内容预留 token：
 
-```mermaid
-flowchart TD
-    Total["总预算 (如 200K tokens)"]
-    Total --> SP["System Prompt (~2-10K)<br/>固定开销，工具描述是最大变量"]
-    Total --> TS["Tools Schema (~2-5K)<br/>工具越多，schema越占空间"]
-    Total --> Conv["Conversation (动态)<br/>对话历史 + 工具调用结果"]
-    Total --> Mem["Injected Memory (~1-3K)<br/>持久化记忆注入"]
-    Total --> Out["Output Reserve (~4-16K)<br/>模型推理输出空间"]
+```
+总预算 (如 200K tokens)
+├── System Prompt     (~2-10K)  固定开销，工具描述是最大变量
+├── Tools Schema      (~2-5K)   工具越多，schema 越占空间
+├── Conversation      (动态)    对话历史 + 工具调用结果
+├── Injected Memory   (~1-3K)   持久化记忆注入
+└── Output Reserve    (~4-16K)  模型推理输出空间
 ```
 
 关键设计决策：
@@ -478,27 +545,28 @@ Claude Code 在错误恢复上的投入最多——有专门的 `Error Recovery`
 
 多 Agent 系统的通信拓扑决定了系统的可扩展性和容错能力：
 
-```mermaid
-flowchart LR
-    subgraph H["A. 层级式 Orchestrator→Workers"]
-        direction TB
-        O["Orchestrator"] -->|委派| W1["Worker1"]
-        O -->|委派| W2["Worker2"]
-        O -->|委派| W3["Worker3"]
-    end
-    subgraph P["B. 对等式 Peer-to-Peer"]
-        A1["Agent1"] <--> A2["Agent2"]
-        A2 <--> A3["Agent3"]
-        A1 <--> A3
-    end
-    subgraph B["C. 黑板式 Blackboard"]
-        DB[("Shared State DB")]
-        B1["Agent1"] --> DB
-        B2["Agent2"] --> DB
-        B3["Agent3"] --> DB
-    end
 ```
-> A: Claude Code idle sub-agents、Hermes delegate | B: MetaGPT | C: Hermes Kanban (SQLite)
+┌──────────────────────────────────────────────────────┐
+│  A. 层级式 (Orchestrator → Workers)                  │
+│  ┌────────┐                                          │
+│  │Orchstr.│──→ Worker1, Worker2, Worker3             │
+│  └────────┘    单向委派 + 结果收集                    │
+│  代表：Claude Code idle sub-agents、Hermes delegate  │
+├──────────────────────────────────────────────────────┤
+│  B. 对等式 (Peer-to-Peer)                            │
+│  Agent1 ⇄ Agent2 ⇄ Agent3                           │
+│  每个 Agent 独立通信，无中心节点                       │
+│  代表：MetaGPT（角色间直接对话）                        │
+├──────────────────────────────────────────────────────┤
+│  C. 黑板式 (Blackboard)                              │
+│  ┌──────────────────────┐                            │
+│  │    Shared State DB   │                            │
+│  └────┬─────┬─────┬─────┘                            │
+│      A1    A2    A3                                  │
+│  Agent 读写共享状态，不直接通信                         │
+│  代表：Hermes Kanban (SQLite 黑板)                    │
+└──────────────────────────────────────────────────────┘
+```
 
 **Hermes Kanban 系统——持久化多 Agent 协作**
 

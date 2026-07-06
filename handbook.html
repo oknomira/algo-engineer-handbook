@@ -78,14 +78,6 @@ th, td {
 th { background: var(--bg-card); color: #f0f6fc; }
 img { max-width: 100%; }
 .katex-error { color: #f85149; font-style: italic; }
-/* Mermaid diagram styles */
-pre.mermaid {
-    background: transparent;
-    border: none;
-    padding: 0;
-    overflow-x: auto;
-}
-pre.mermaid svg { max-width: 100%; }
 .toc {
     background: var(--bg-card);
     border: 1px solid var(--border);
@@ -524,26 +516,26 @@ M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
 </table>
 <h3 id="213-decoder-only">2.1.3 现代 Decoder-Only 架构总览</h3>
 <p>现代 LLM 的 Decoder-Only 架构可抽象为以下组件链：</p>
-<pre class="mermaid">flowchart TD
-    subgraph DL["Decoder Layer 内部结构"]
-        direction TB
-        Attn["Attention Block<br/>(Self-Attention + Position Enc)"]
-        Norm1["Normalization"]
-        Add1["Residual Add"]
-        FFN["FFN Block<br/>(SwiGLU / Gated FFN)"]
-        Norm2["Normalization"]
-        Add2["Residual Add"]
-        Attn --> Norm1 --> Add1 --> FFN --> Norm2 --> Add2
-    end
+<div class="codehilite"><pre><span></span><code><span class="nx">flowchart</span><span class="w"> </span><span class="nx">TD</span>
+<span class="w">    </span><span class="nx">subgraph</span><span class="w"> </span><span class="nx">DL</span><span class="p">[</span><span class="s">&quot;Decoder Layer 内部结构&quot;</span><span class="p">]</span>
+<span class="w">        </span><span class="nx">direction</span><span class="w"> </span><span class="nx">TB</span>
+<span class="w">        </span><span class="nx">Attn</span><span class="p">[</span><span class="s">&quot;Attention Block&lt;br/&gt;(Self-Attention + Position Enc)&quot;</span><span class="p">]</span>
+<span class="w">        </span><span class="nx">Norm1</span><span class="p">[</span><span class="s">&quot;Normalization&quot;</span><span class="p">]</span>
+<span class="w">        </span><span class="nx">Add1</span><span class="p">[</span><span class="s">&quot;Residual Add&quot;</span><span class="p">]</span>
+<span class="w">        </span><span class="nx">FFN</span><span class="p">[</span><span class="s">&quot;FFN Block&lt;br/&gt;(SwiGLU / Gated FFN)&quot;</span><span class="p">]</span>
+<span class="w">        </span><span class="nx">Norm2</span><span class="p">[</span><span class="s">&quot;Normalization&quot;</span><span class="p">]</span>
+<span class="w">        </span><span class="nx">Add2</span><span class="p">[</span><span class="s">&quot;Residual Add&quot;</span><span class="p">]</span>
+<span class="w">        </span><span class="nx">Attn</span><span class="w"> </span><span class="o">--</span><span class="p">&gt;</span><span class="w"> </span><span class="nx">Norm1</span><span class="w"> </span><span class="o">--</span><span class="p">&gt;</span><span class="w"> </span><span class="nx">Add1</span><span class="w"> </span><span class="o">--</span><span class="p">&gt;</span><span class="w"> </span><span class="nx">FFN</span><span class="w"> </span><span class="o">--</span><span class="p">&gt;</span><span class="w"> </span><span class="nx">Norm2</span><span class="w"> </span><span class="o">--</span><span class="p">&gt;</span><span class="w"> </span><span class="nx">Add2</span>
+<span class="w">    </span><span class="nx">end</span>
 
-    subgraph Pipeline["Decoder-Only 整体流水线"]
-        direction LR
-        Input["Input Tokens"] --> Emb["Embedding"]
-        Emb --> Dec["Decoder Layer × N"]
-        Dec --> Head["LM Head"]
-        Head --> Out["Output Logits"]
-    end
-</pre>
+<span class="w">    </span><span class="nx">subgraph</span><span class="w"> </span><span class="nx">Pipeline</span><span class="p">[</span><span class="s">&quot;Decoder-Only 整体流水线&quot;</span><span class="p">]</span>
+<span class="w">        </span><span class="nx">direction</span><span class="w"> </span><span class="nx">LR</span>
+<span class="w">        </span><span class="nx">Input</span><span class="p">[</span><span class="s">&quot;Input Tokens&quot;</span><span class="p">]</span><span class="w"> </span><span class="o">--</span><span class="p">&gt;</span><span class="w"> </span><span class="nx">Emb</span><span class="p">[</span><span class="s">&quot;Embedding&quot;</span><span class="p">]</span>
+<span class="w">        </span><span class="nx">Emb</span><span class="w"> </span><span class="o">--</span><span class="p">&gt;</span><span class="w"> </span><span class="nx">Dec</span><span class="p">[</span><span class="s">&quot;Decoder Layer × N&quot;</span><span class="p">]</span>
+<span class="w">        </span><span class="nx">Dec</span><span class="w"> </span><span class="o">--</span><span class="p">&gt;</span><span class="w"> </span><span class="nx">Head</span><span class="p">[</span><span class="s">&quot;LM Head&quot;</span><span class="p">]</span>
+<span class="w">        </span><span class="nx">Head</span><span class="w"> </span><span class="o">--</span><span class="p">&gt;</span><span class="w"> </span><span class="nx">Out</span><span class="p">[</span><span class="s">&quot;Output Logits&quot;</span><span class="p">]</span>
+<span class="w">    </span><span class="nx">end</span>
+</code></pre></div>
 
 <p><strong>关键设计要素</strong>（本章逐节展开）：
 1. Attention 机制的类型与变体
@@ -4850,13 +4842,18 @@ Token 16384-24575 → GPU 2
 <p>在 MoE 模型中，标准的数据并行使每个 GPU 拥有完整的 MoE 层——所有专家都在每张卡上存一份。这对于参数量巨大的 MoE 模型不可行（DeepSeek-V3 有 256 个专家 × 细粒度参数 = 数千亿参数）。</p>
 <p><strong>专家并行</strong>将不同专家放置在不同 GPU 上，通过 <strong>all-to-all</strong> 通信将 token 路由到对应的专家。</p>
 <h3 id="882-ep">8.8.2 EP 的基本流程</h3>
-<pre class="mermaid">flowchart TD
-    A["Token → Router 决定分配给专家 E_a, E_b, ..."]
-    A --> B["Token Dispatch (Scatter)<br/>将 token 发送到专家所在的 GPU"]
-    B -->|all-to-all 通信| C["Expert Compute<br/>每张 GPU 在自己的专家上处理收到的 token"]
-    C --> D["Token Combine (Gather)<br/>将处理后的 token 送回原始 GPU"]
-    D -->|all-to-all 通信| E["后续层处理"]
-</pre>
+<div class="codehilite"><pre><span></span><code>Token → Router 决定分配给专家 E_a, E_b, ...
+       ↓
+Token Dispatch（Scatter）：将 token 发送到专家所在的 GPU
+  └── all-to-all 通信
+       ↓
+Expert Compute：每张 GPU 在自己的专家上处理收到的 token
+       ↓
+Token Combine（Gather）：将处理后的 token 送回原始 GPU
+  └── all-to-all 通信
+       ↓
+后续层处理
+</code></pre></div>
 
 <p><strong>通信模式</strong>：每层 MoE 需要 2 次 all-to-all（dispatch + combine），这是 EP 的主要性能瓶颈。</p>
 <h3 id="883-ep-vs-tp-vs-dp">8.8.3 EP vs TP vs DP</h3>
@@ -5965,15 +5962,13 @@ c100.7 8.3 195.3 44 280 108 55.3 42 101.7 93 139 153l9 14c2.7-4 5.7-8.7 9-14
 </table>
 <h3 id="1012-agent">10.1.2 Agent 的核心架构模式</h3>
 <p>所有现代 Agent 系统共享一个核心循环（agent loop）：</p>
-<pre class="mermaid">flowchart TD
-    A[task_not_complete?] -->|Yes| B["observation = perceive_environment()"]
-    B --> C["thought = reason_about(observation, history, tools)"]
-    C --> D["action = decide_action(thought)"]
-    D --> E["result = execute_action(action)"]
-    E --> F["history.append(thought, action, result)"]
-    F --> A
-    A -->|No| G[Done]
-</pre>
+<div class="codehilite"><pre><span></span><code><span class="k">while</span><span class="w"> </span><span class="n">task_not_complete</span><span class="p">:</span>
+<span class="w">    </span><span class="n">observation</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">perceive_environment</span><span class="p">()</span>
+<span class="w">    </span><span class="n">thought</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">reason_about</span><span class="p">(</span><span class="n">observation</span><span class="p">,</span><span class="w"> </span><span class="n">history</span><span class="p">,</span><span class="w"> </span><span class="n">tools</span><span class="p">)</span>
+<span class="w">    </span><span class="n">action</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">decide_action</span><span class="p">(</span><span class="n">thought</span><span class="p">)</span>
+<span class="w">    </span><span class="n">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">execute_action</span><span class="p">(</span><span class="n">action</span><span class="p">)</span>
+<span class="w">    </span><span class="n">history</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">thought</span><span class="p">,</span><span class="w"> </span><span class="n">action</span><span class="p">,</span><span class="w"> </span><span class="n">result</span><span class="p">)</span>
+</code></pre></div>
 
 <p>这个循环的五个核心设计维度是：</p>
 <table>
@@ -6189,17 +6184,42 @@ c100.7 8.3 195.3 44 280 108 55.3 42 101.7 93 139 153l9 14c2.7-4 5.7-8.7 9-14
 <p>Claude Code 是 Anthropic 推出的终端原生 coding agent。2026 年 3 月，其约 512,000 行 TypeScript 源码意外泄露（因 npm 包中包含 60MB 调试文件），引发了社区对 agent 系统架构的广泛研究。以下分析基于 VILA-Lab 的逆向工程论文 [2604.14228] 和社区研究成果。</p>
 <h3 id="1031-harness">10.3.1 架构总览：五层 Harness</h3>
 <p>Claude Code 的核心不是模型能力，而是 <strong>Harness（框架层）</strong>——一个精密的执行系统，将模型能力安全地嵌入终端环境。社区将其架构总结为五层：</p>
-<pre class="mermaid">flowchart TB
-    subgraph S["Claude Code 五层 Harness"]
-        direction TB
-        L1["① 工具层 (Tool Layer)<br/>Read/Edit/Search/Grep/Bash ~20个预定义工具<br/>每个工具精确限定 action space"]
-        L2["② 状态管理层 (State Management)<br/>上下文窗口管理→Token预算跟踪<br/>对话历史→滑动窗口+摘要压缩<br/>文件状态→脏文件追踪、diff缓存"]
-        L3["③ 安全层 (Safety Layer)<br/>Tool Permission→每次工具调用权限确认<br/>Undercover Mode→防止泄露内部代号<br/>Approval Gate→高风险操作二次确认"]
-        L4["④ 上下文管理层 (Context Manager)<br/>自动读取CLAUDE.md/.claude/项目上下文<br/>CLAN→持久化项目知识<br/>三層记忆: inline→memory.md→持久化"]
-        L5["⑤ 执行层 (Execution Layer)<br/>后台子代理（idle时自动更新文档）<br/>Git操作管理→自动commit规划<br/>错误恢复→检测失败后自动回退重试"]
-        L1 ~~~ L2 ~~~ L3 ~~~ L4 ~~~ L5
-    end
-</pre>
+<div class="codehilite"><pre><span></span><code>┌─────────────────────────────────────────────────┐
+│  ① 工具层 (Tool Layer)                           │
+│  ┌─────────────────────────────────────────────┐ │
+│  │  Read/Edit/Search/Grep/Bash/Glob 等 ~20 个  │ │
+│  │  预定义工具，每个工具精确限定 action space     │ │
+│  └─────────────────────────────────────────────┘ │
+├─────────────────────────────────────────────────┤
+│  ② 状态管理层 (State Management)                 │
+│  ┌─────────────────────────────────────────────┐ │
+│  │  上下文窗口管理 → Token 预算跟踪              │ │
+│  │  对话历史 → 滑动窗口 + 摘要压缩                │ │
+│  │  文件状态 → 脏文件追踪、diff 缓存               │ │
+│  └─────────────────────────────────────────────┘ │
+├─────────────────────────────────────────────────┤
+│  ③ 安全层 (Safety Layer)                         │
+│  ┌─────────────────────────────────────────────┐ │
+│  │  Tool Permission → 每次工具调用的权限确认      │ │
+│  │  Undercover Mode → 防止泄露内部代号            │ │
+│  │  Approval Gate → 高风险操作的二次确认           │ │
+│  └─────────────────────────────────────────────┘ │
+├─────────────────────────────────────────────────┤
+│  ④ 上下文管理层 (Context Manager)                 │
+│  ┌─────────────────────────────────────────────┐ │
+│  │  自动读取 CLAUDE.md / .claude/ 作为项目上下文  │ │
+│  │  CLAN（Claude 局域网）→ 持久化项目知识          │ │
+│  │  三層记忆系统：inline → memory.md → 持久化存储   │ │
+│  └─────────────────────────────────────────────┘ │
+├─────────────────────────────────────────────────┤
+│  ⑤ 执行层 (Execution Layer)                      │
+│  ┌─────────────────────────────────────────────┐ │
+│  │  后台子代理（idle 时自动更新文档）              │ │
+│  │  Git 操作管理 → 自动 commit 规划               │ │
+│  │  错误恢复 → 检测失败后自动回退重试               │ │
+│  └─────────────────────────────────────────────┘ │
+└─────────────────────────────────────────────────┘
+</code></pre></div>
 
 <h3 id="1032">10.3.2 十三项设计原则</h3>
 <p>VILA-Lab 的论文从 5 项 Human Values 推导出 13 项设计原则：</p>
@@ -6246,29 +6266,50 @@ c100.7 8.3 195.3 44 280 108 55.3 42 101.7 93 139 153l9 14c2.7-4 5.7-8.7 9-14
 <h2 id="104-hermes-agent">10.4 Hermes Agent 架构分析</h2>
 <p>Hermes Agent 是 Nous Research 开发的开源 agent 系统，其核心理念是<strong>自我改进的学习循环</strong>。</p>
 <h3 id="1041">10.4.1 核心架构</h3>
-<pre class="mermaid">flowchart TB
-    subgraph S["Hermes Agent 五层架构"]
-        direction TB
-        A1["① Agent Loop (单Agent持久循环)<br/>单层while循环: 观察→思考→行动→反馈<br/>无编排层、无swarm → 设计极简"]
-        A2["② 技能系统 (Skill System) ★核心创新<br/>运行时发现 → 自动创建SKILL.md<br/>动态加载 → 按需加载到context<br/>技能优化 → 发现缺失时自动补全"]
-        A3["③ 多平台桥接 (Multi-platform)<br/>同一agent逻辑 → Telegram/WeChat/Discord<br/>CLI/SSH/桌面多种运行模式<br/>消息路由 → 跨平台收发"]
-        A4["④ 工具系统 (Tool System)<br/>内置工具: 文件/终端/搜索/浏览器/委托<br/>MCP协议支持 → 接入外部MCP server<br/>工具按需注册 → 减少token开销"]
-        A5["⑤ 记忆系统 (Memory System)<br/>持久化memory → user profile + task notes<br/>会话搜索 → FTS5全文检索历史对话<br/>自动裁剪 → 60秒超时清理"]
-        A1 ~~~ A2 ~~~ A3 ~~~ A4 ~~~ A5
-    end
-</pre>
+<div class="codehilite"><pre><span></span><code>┌─────────────────────────────────────────────────┐
+│<span class="w">  </span>①<span class="w"> </span><span class="nv">Agent</span><span class="w"> </span><span class="k">Loop</span><span class="w"> </span><span class="ss">(</span>单<span class="w"> </span><span class="nv">Agent</span><span class="w"> </span>持久循环<span class="ss">)</span><span class="w">                 </span>│
+│<span class="w">  </span>┌─────────────────────────────────────────────┐<span class="w"> </span>│
+│<span class="w">  </span>│<span class="w">  </span>单层<span class="w"> </span><span class="k">while</span><span class="w"> </span>循环：观察<span class="w"> </span>→<span class="w"> </span>思考<span class="w"> </span>→<span class="w"> </span>行动<span class="w"> </span>→<span class="w"> </span>反馈<span class="w">    </span>│<span class="w"> </span>│
+│<span class="w">  </span>│<span class="w">  </span>无编排层、无<span class="w"> </span><span class="nv">swarm</span><span class="w"> </span>→<span class="w"> </span>设计极简<span class="w">                </span>│<span class="w"> </span>│
+│<span class="w">  </span>└─────────────────────────────────────────────┘<span class="w"> </span>│
+├─────────────────────────────────────────────────┤
+│<span class="w">  </span>②<span class="w"> </span>技能系统<span class="w"> </span><span class="ss">(</span><span class="nv">Skill</span><span class="w"> </span><span class="nv">System</span><span class="ss">)</span><span class="w">   </span>★<span class="w"> </span>核心创新<span class="w">           </span>│
+│<span class="w">  </span>┌─────────────────────────────────────────────┐<span class="w"> </span>│
+│<span class="w">  </span>│<span class="w">  </span>运行时发现<span class="w"> </span>→<span class="w"> </span>从经验中自动创建技能<span class="w"> </span><span class="ss">(</span><span class="nv">SKILL</span>.<span class="nv">md</span><span class="ss">)</span><span class="w">   </span>│<span class="w"> </span>│
+│<span class="w">  </span>│<span class="w">  </span>动态加载<span class="w"> </span>→<span class="w"> </span>按需加载相关技能到<span class="w"> </span><span class="nv">context</span><span class="w">          </span>│<span class="w"> </span>│
+│<span class="w">  </span>│<span class="w">  </span>技能优化<span class="w"> </span>→<span class="w"> </span>使用中发现缺失时自动补全<span class="w">             </span>│<span class="w"> </span>│
+│<span class="w">  </span>└─────────────────────────────────────────────┘<span class="w"> </span>│
+├─────────────────────────────────────────────────┤
+│<span class="w">  </span>③<span class="w"> </span>多平台桥接<span class="w"> </span><span class="ss">(</span><span class="nv">Multi</span><span class="o">-</span><span class="nv">platform</span><span class="w"> </span><span class="nv">Bridge</span><span class="ss">)</span><span class="w">             </span>│
+│<span class="w">  </span>┌─────────────────────────────────────────────┐<span class="w"> </span>│
+│<span class="w">  </span>│<span class="w">  </span>同一<span class="w"> </span><span class="nv">agent</span><span class="w"> </span>逻辑对接到<span class="w"> </span><span class="nv">Telegram</span><span class="o">/</span><span class="nv">WeChat</span><span class="o">/</span><span class="nv">Discord</span>│<span class="w"> </span>│
+│<span class="w">  </span>│<span class="w">  </span><span class="nv">CLI</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="nv">SSH</span><span class="w"> </span><span class="o">/</span><span class="w"> </span>桌面多种运行模式<span class="w">                  </span>│<span class="w"> </span>│
+│<span class="w">  </span>│<span class="w">  </span>消息路由<span class="w"> </span>→<span class="w"> </span><span class="s2">&quot;从微信收到请求，回复到Telegram&quot;</span><span class="w">     </span>│<span class="w"> </span>│
+│<span class="w">  </span>└─────────────────────────────────────────────┘<span class="w"> </span>│
+├─────────────────────────────────────────────────┤
+│<span class="w">  </span>④<span class="w"> </span>工具系统<span class="w"> </span><span class="ss">(</span><span class="nv">Tool</span><span class="w"> </span><span class="nv">System</span><span class="ss">)</span><span class="w">                        </span>│
+│<span class="w">  </span>┌─────────────────────────────────────────────┐<span class="w"> </span>│
+│<span class="w">  </span>│<span class="w">  </span><span class="nv">Hermes</span><span class="w"> </span>内置工具：文件<span class="o">/</span>终端<span class="o">/</span>搜索<span class="o">/</span>浏览器<span class="o">/</span>委托<span class="w">    </span>│<span class="w"> </span>│
+│<span class="w">  </span>│<span class="w">  </span><span class="nv">MCP</span><span class="w"> </span>协议支持<span class="w"> </span>→<span class="w"> </span>可接入外部<span class="w"> </span><span class="nv">MCP</span><span class="w"> </span><span class="nv">server</span><span class="w"> </span>的工具<span class="w">   </span>│<span class="w"> </span>│
+│<span class="w">  </span>│<span class="w">  </span>工具按需注册<span class="w"> </span>→<span class="w"> </span>非全局加载，减少<span class="w"> </span><span class="nv">token</span><span class="w"> </span>开销<span class="w">     </span>│<span class="w"> </span>│
+│<span class="w">  </span>└─────────────────────────────────────────────┘<span class="w"> </span>│
+├─────────────────────────────────────────────────┤
+│<span class="w">  </span>⑤<span class="w"> </span>记忆系统<span class="w"> </span><span class="ss">(</span><span class="nv">Memory</span><span class="w"> </span><span class="nv">System</span><span class="ss">)</span><span class="w">                      </span>│
+│<span class="w">  </span>┌─────────────────────────────────────────────┐<span class="w"> </span>│
+│<span class="w">  </span>│<span class="w">  </span>持久化<span class="w"> </span><span class="nv">memory</span><span class="w"> </span>→<span class="w"> </span><span class="nv">user</span><span class="w"> </span><span class="nv">profile</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nv">task</span><span class="w"> </span><span class="nv">notes</span><span class="w">   </span>│<span class="w"> </span>│
+│<span class="w">  </span>│<span class="w">  </span>会话搜索<span class="w"> </span>→<span class="w"> </span><span class="nv">FTS5</span><span class="w"> </span>全文检索历史对话<span class="w">              </span>│<span class="w"> </span>│
+│<span class="w">  </span>│<span class="w">  </span>自动裁剪<span class="w"> </span>→<span class="w"> </span><span class="mi">60</span><span class="w"> </span>秒超时清理释放上下文<span class="w">             </span>│<span class="w"> </span>│
+│<span class="w">  </span>└─────────────────────────────────────────────┘<span class="w"> </span>│
+└─────────────────────────────────────────────────┘
+</code></pre></div>
 
 <h3 id="1042-hermes">10.4.2 Hermes 的核心创新：学习循环</h3>
 <p>与 Claude Code 强调"安全精确的 harness"不同，Hermes 的独特价值在于 <strong>Learning Loop</strong>：</p>
-<pre class="mermaid">flowchart LR
-    A["用户完成任务"] --> B["agent 反思过程"]
-    B --> C["发现重复模式"]
-    C --> D["自动创建 SKILL.md"]
-    D --> E["下次遇到类似任务"]
-    E --> F["加载 skill 优化行为"]
-    F -->|"运行中发现skill过时"| G["自动补全修正"]
-    G --> D
-</pre>
+<div class="codehilite"><pre><span></span><code>用户完成任务 → agent 反思过程
+  → 发现重复模式 → 自动创建 SKILL.md
+  → 下次遇到类似任务 → 加载 skill 优化行为
+  → 运行中发现 skill 过时 → 自动补全修正
+</code></pre></div>
 
 <p>这种设计让 Hermes 具备<strong>跨会话的能力进化</strong>——用得越多，对用户的工作方式越了解。</p>
 <p>（参考：Nous Research, "Hermes Agent Documentation" [hermes-agent.nousresearch.com]；VILA-Lab [2604.14228]）</p>
@@ -6277,15 +6318,27 @@ c100.7 8.3 195.3 44 280 108 55.3 42 101.7 93 139 153l9 14c2.7-4 5.7-8.7 9-14
 <p>OpenClaw 是一个独立的开源 agent 框架，设计定位与 Claude Code 类似但完全开源。其架构深度分析如下。</p>
 <p><strong>Agent Loop 设计</strong>：</p>
 <p>与 Claude Code 的五层 harness 和 Hermes 的单层 while 循环不同，OpenClaw 采用<strong>模块化可替换</strong>的 agent loop 架构：</p>
-<pre class="mermaid">flowchart TB
-    subgraph S["OpenClaw 模块化架构"]
-        direction TB
-        P1["Planner (可替换)<br/>ReAct / Plan-Execute / Tree-of-Thought<br/>运行时选择策略，不同任务用不同planner"]
-        E1["Executor (可替换)<br/>工具调用引擎 → 统一执行接口<br/>并行/串行调度 → 依赖分析自动决策"]
-        M1["Memory (可替换)<br/>短期记忆 → 对话窗口管理<br/>长期记忆 → 文件持久化，跨会话保留<br/>可插拔后端 → 本地文件/向量数据库"]
-        P1 ~~~ E1 ~~~ M1
-    end
-</pre>
+<div class="codehilite"><pre><span></span><code>┌─────────────────────────────────────────────────┐
+│  Planner (可替换)                                │
+│  ┌─────────────────────────────────────────────┐ │
+│  │  ReAct / Plan-Execute / Tree-of-Thought     │ │
+│  │  运行时选择策略，不同任务用不同 planner       │ │
+│  └─────────────────────────────────────────────┘ │
+├─────────────────────────────────────────────────┤
+│  Executor (可替换)                               │
+│  ┌─────────────────────────────────────────────┐ │
+│  │  工具调用引擎 → 统一执行接口                  │ │
+│  │  并行/串行调度 → 依赖分析自动决策              │ │
+│  └─────────────────────────────────────────────┘ │
+├─────────────────────────────────────────────────┤
+│  Memory (可替换)                                 │
+│  ┌─────────────────────────────────────────────┐ │
+│  │  短期记忆 → 对话窗口管理                      │ │
+│  │  长期记忆 → 文件持久化，跨会话状态保留          │ │
+│  │  可插拔后端 → 本地文件 / 向量数据库            │ │
+│  └─────────────────────────────────────────────┘ │
+└─────────────────────────────────────────────────┘
+</code></pre></div>
 
 <p>这种模块化设计使得：
 - 不同任务可以选用不同的 planner——简单任务用 ReAct（低延迟），复杂任务用 Plan-Execute（多步规划）
@@ -6389,15 +6442,27 @@ c100.7 8.3 195.3 44 280 108 55.3 42 101.7 93 139 153l9 14c2.7-4 5.7-8.7 9-14
 <h3 id="1062-mcp">10.6.2 MCP 协议深度解析</h3>
 <p>MCP（Model Context Protocol）由 Anthropic 在 2024.11 开源，正逐步成为 Agent-to-Tool 通信的行业标准。与高层概述不同，本节深入协议实现层面。</p>
 <p><strong>协议栈</strong>：</p>
-<pre class="mermaid">flowchart TB
-    subgraph S["MCP 协议栈"]
-        direction TB
-        A1["Agent (MCP Client)<br/>tools/list → 发现可用工具<br/>tools/call → 调用工具<br/>resources/read → 读取数据源<br/>prompts/get → 获取提示模板"]
-        B1["Transport Layer<br/>stdio (本地) | HTTP+SSE (远程) | WebSocket (双向)"]
-        C1["MCP Server<br/>工具实现 + 资源提供 + 安全管理"]
-        A1 --> B1 --> C1
-    end
-</pre>
+<div class="codehilite"><pre><span></span><code><span class="err">┌──────────────────────────────────────┐</span>
+<span class="err">│</span><span class="w">  </span><span class="n">Agent</span><span class="w"> </span><span class="p">(</span><span class="n">MCP</span><span class="w"> </span><span class="n">Client</span><span class="p">)</span><span class="w">                  </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">┌────────────────────────────────┐</span><span class="w">   </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">│</span><span class="w">  </span><span class="n">tools</span><span class="o">/</span><span class="n">list</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="err">发现可用工具</span><span class="w">     </span><span class="err">│</span><span class="w">   </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">│</span><span class="w">  </span><span class="n">tools</span><span class="o">/</span><span class="n">call</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="err">调用工具</span><span class="w">         </span><span class="err">│</span><span class="w">   </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">│</span><span class="w">  </span><span class="n">resources</span><span class="o">/</span><span class="n">read</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="err">读取数据源</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">│</span><span class="w">  </span><span class="n">prompts</span><span class="o">/</span><span class="n">get</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="err">获取提示模板</span><span class="w">    </span><span class="err">│</span><span class="w">   </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">└────────────────────────────────┘</span><span class="w">   </span><span class="err">│</span>
+<span class="err">├──────────────────────────────────────┤</span>
+<span class="err">│</span><span class="w">  </span><span class="n">Transport</span><span class="w"> </span><span class="n">Layer</span><span class="w">                     </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">┌──────────┬──────────┬──────────┐</span><span class="w">  </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">│</span><span class="w">  </span><span class="n">stdio</span><span class="w">   </span><span class="err">│</span><span class="n">HTTP</span><span class="o">+</span><span class="n">SSE</span><span class="w">  </span><span class="err">│</span><span class="n">WebSocket</span><span class="w"> </span><span class="err">│</span><span class="w">  </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">│</span><span class="w"> </span><span class="p">(</span><span class="err">本地</span><span class="p">)</span><span class="w">   </span><span class="err">│</span><span class="w"> </span><span class="p">(</span><span class="err">远程</span><span class="p">)</span><span class="w">   </span><span class="err">│</span><span class="w"> </span><span class="p">(</span><span class="err">双向</span><span class="p">)</span><span class="w">   </span><span class="err">│</span><span class="w">  </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">└──────────┴──────────┴──────────┘</span><span class="w">  </span><span class="err">│</span>
+<span class="err">├──────────────────────────────────────┤</span>
+<span class="err">│</span><span class="w">  </span><span class="n">MCP</span><span class="w"> </span><span class="n">Server</span><span class="w">                          </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">┌────────────────────────────────┐</span><span class="w">   </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">│</span><span class="w">  </span><span class="err">工具实现</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="err">资源提供</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="err">安全管理</span><span class="w"> </span><span class="err">│</span><span class="w">   </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">└────────────────────────────────┘</span><span class="w">   </span><span class="err">│</span>
+<span class="err">└──────────────────────────────────────┘</span>
+</code></pre></div>
 
 <p><strong>三种 Transport 实现细节</strong>：</p>
 <table>
@@ -6540,14 +6605,13 @@ c100.7 8.3 195.3 44 280 108 55.3 42 101.7 93 139 153l9 14c2.7-4 5.7-8.7 9-14
 <p>MemGPT（UC Berkeley，后更名为 Letta）引入了类似操作系统的虚拟内存概念：Agent 拥有一个"主上下文窗口"（类比 RAM）和"外部存储"（类比 Disk）。Agent 通过学习到的策略自主决定何时将信息从主上下文"换出"到外部存储（类似 page out），以及何时将需要的信息从外部存储"换入"到主上下文（类似 page in）。这种设计让 Agent 理论上可以处理无限长的对话——代价是每次换页时的决策延迟。</p>
 <p><strong>Token 预算管理实战</strong>：</p>
 <p>一个 Agent 的单轮 LLM 调用需要为以下内容预留 token：</p>
-<pre class="mermaid">flowchart TD
-    Total["总预算 (如 200K tokens)"]
-    Total --> SP["System Prompt (~2-10K)<br/>固定开销，工具描述是最大变量"]
-    Total --> TS["Tools Schema (~2-5K)<br/>工具越多，schema越占空间"]
-    Total --> Conv["Conversation (动态)<br/>对话历史 + 工具调用结果"]
-    Total --> Mem["Injected Memory (~1-3K)<br/>持久化记忆注入"]
-    Total --> Out["Output Reserve (~4-16K)<br/>模型推理输出空间"]
-</pre>
+<div class="codehilite"><pre><span></span><code>总预算 (如 200K tokens)
+├── System Prompt     (~2-10K)  固定开销，工具描述是最大变量
+├── Tools Schema      (~2-5K)   工具越多，schema 越占空间
+├── Conversation      (动态)    对话历史 + 工具调用结果
+├── Injected Memory   (~1-3K)   持久化记忆注入
+└── Output Reserve    (~4-16K)  模型推理输出空间
+</code></pre></div>
 
 <p>关键设计决策：
 - <strong>工具 Schema 瘦身</strong>：Hermes 的 toolsets 机制按需注册工具（而非全局加载），大幅减少 token 开销。例如 cronjob 工具集仅在需要调度任务时才注册
@@ -6674,29 +6738,28 @@ c100.7 8.3 195.3 44 280 108 55.3 42 101.7 93 139 153l9 14c2.7-4 5.7-8.7 9-14
 <p>从单一 Agent 到多 Agent 协作，核心挑战不是"让更多 Agent 一起工作"，而是以下几个工程问题。</p>
 <p><strong>通信拓扑与消息路由</strong></p>
 <p>多 Agent 系统的通信拓扑决定了系统的可扩展性和容错能力：</p>
-<pre class="mermaid">flowchart LR
-    subgraph H["A. 层级式 Orchestrator→Workers"]
-        direction TB
-        O["Orchestrator"] -->|委派| W1["Worker1"]
-        O -->|委派| W2["Worker2"]
-        O -->|委派| W3["Worker3"]
-    end
-    subgraph P["B. 对等式 Peer-to-Peer"]
-        A1["Agent1"] <--> A2["Agent2"]
-        A2 <--> A3["Agent3"]
-        A1 <--> A3
-    end
-    subgraph B["C. 黑板式 Blackboard"]
-        DB[("Shared State DB")]
-        B1["Agent1"] --> DB
-        B2["Agent2"] --> DB
-        B3["Agent3"] --> DB
-    end
-</pre>
+<div class="codehilite"><pre><span></span><code>┌──────────────────────────────────────────────────────┐
+│  A. 层级式 (Orchestrator → Workers)                  │
+│  ┌────────┐                                          │
+│  │Orchstr.│──→ Worker1, Worker2, Worker3             │
+│  └────────┘    单向委派 + 结果收集                    │
+│  代表：Claude Code idle sub-agents、Hermes delegate  │
+├──────────────────────────────────────────────────────┤
+│  B. 对等式 (Peer-to-Peer)                            │
+│  Agent1 ⇄ Agent2 ⇄ Agent3                           │
+│  每个 Agent 独立通信，无中心节点                       │
+│  代表：MetaGPT（角色间直接对话）                        │
+├──────────────────────────────────────────────────────┤
+│  C. 黑板式 (Blackboard)                              │
+│  ┌──────────────────────┐                            │
+│  │    Shared State DB   │                            │
+│  └────┬─────┬─────┬─────┘                            │
+│      A1    A2    A3                                  │
+│  Agent 读写共享状态，不直接通信                         │
+│  代表：Hermes Kanban (SQLite 黑板)                    │
+└──────────────────────────────────────────────────────┘
+</code></pre></div>
 
-<blockquote>
-<p>A: Claude Code idle sub-agents、Hermes delegate | B: MetaGPT | C: Hermes Kanban (SQLite)</p>
-</blockquote>
 <p><strong>Hermes Kanban 系统——持久化多 Agent 协作</strong></p>
 <p>Hermes 内置了一个完整的持久化多 Agent 协作系统（Kanban）：</p>
 <ul>
@@ -9200,12 +9263,5 @@ PagedAttention:  [KV 块 0] [KV 块 1] ... [KV 块 N]
 <div class="footer">
     <p>算法工程师知识技能手册 · 构建于 2026-07-06 · 共 13 章</p>
 </div>
-<script src="assets/mermaid.min.js"></script>
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-    mermaid.initialize({ startOnLoad: false, theme: 'dark', securityLevel: 'loose' });
-    mermaid.run({ querySelector: 'pre.mermaid' });
-});
-</script>
 </body>
 </html>

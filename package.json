@@ -1,28 +1,5 @@
 {
   "dependencies": {
-    "katex": "^0.17.0",
-    "linkedom": "^0.18.12",
-    "mermaid": "^11.16.0"
-  },
-  "name": "algo-engineer-handbook",
-  "version": "1.0.0",
-  "description": "> 从数学基础到 Agent 的全栈知识体系 — 一本面向算法工程师的日常使用与速查手册",
-  "main": "index.js",
-  "directories": {
-    "doc": "docs"
-  },
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
-  },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/changshivek/algo-engineer-handbook.git"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "bugs": {
-    "url": "https://github.com/changshivek/algo-engineer-handbook/issues"
-  },
-  "homepage": "https://github.com/changshivek/algo-engineer-handbook#readme"
+    "katex": "^0.17.0"
+  }
 }
