@@ -442,7 +442,7 @@ MS-Swift（Scalable lightWeight Infrastructure for Fine-Tuning）是阿里云 Mo
 | **ModelScope 集成** | 与魔搭社区的模型库、数据集、评测流水线深度集成 |
 | **Deploy** | 内置 vLLM 和 TGIs 的部署适配 |
 
-### 8.2.3 与 LLaMA-Factory 对比
+### 12.8.3 与 LLaMA-Factory 对比
 
 | 维度 | LLaMA-Factory | MS-Swift |
 |------|---------------|----------|
