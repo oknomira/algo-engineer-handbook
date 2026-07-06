@@ -95,11 +95,31 @@ def convert_chapter(ch_dir, ch_title):
     # Render KaTeX formulas before markdown conversion
     md_content = render_math(md_content)
 
+    # Extract ```mermaid blocks BEFORE markdown conversion (codehilite hijacks them)
+    mermaid_blocks = {}
+    def stash_mermaid(m):
+        key = f'MERMAID_PLACEHOLDER_{len(mermaid_blocks)}'
+        # HTML-decode entities that markdown might have encoded
+        mermaid_blocks[key] = m.group(1).replace('&lt;', '<').replace('&gt;', '>').replace('&amp;', '&')
+        return key
+
+    md_content = re.sub(
+        r'```mermaid\n(.+?)```',
+        stash_mermaid,
+        md_content,
+        flags=re.DOTALL
+    )
+
     # Convert markdown to HTML
     html = markdown.markdown(
         md_content,
         extensions=['fenced_code', 'tables', 'codehilite', 'toc']
     )
+
+    # Restore mermaid blocks: replace placeholders with <pre class="mermaid">
+    for key, content in mermaid_blocks.items():
+        html = html.replace(key, f'<pre class="mermaid">{content}</pre>')
+
     return html
 
 
@@ -198,6 +218,13 @@ th, td {{
 th {{ background: var(--bg-card); color: #f0f6fc; }}
 img {{ max-width: 100%; }}
 .katex-error {{ color: #f85149; font-style: italic; }}
+/* Mermaid diagram styles */
+pre.mermaid {{
+    background: transparent;
+    border: none;
+    padding: 0;
+    overflow-x: auto;\n}}
+pre.mermaid svg {{ max-width: 100%; }}
 .toc {{
     background: var(--bg-card);
     border: 1px solid var(--border);
@@ -238,6 +265,10 @@ img {{ max-width: 100%; }}
 <div class="footer">
     <p>算法工程师知识技能手册 · 构建于 {date_str} · 共 {len(CHAPTERS)} 章</p>
 </div>
+<script src="assets/mermaid.min.js"></script>
+<script>
+mermaid.initialize({{ startOnLoad: true, theme: 'dark', securityLevel: 'loose' }});
+</script>
 </body>
 </html>'''
 
@@ -263,6 +294,13 @@ def main():
     with open(html_path, 'w') as f:
         f.write(html)
     print(f'✅ {html_path} ({len(html):,} bytes)')
+
+    # Verify mermaid.min.js is available
+    mermaid_path = os.path.join(OUT, 'assets', 'mermaid.min.js')
+    if os.path.exists(mermaid_path):
+        print(f'📊 Mermaid.js bundled ({os.path.getsize(mermaid_path)//1024} KB)')
+    else:
+        print('⚠️  assets/mermaid.min.js not found — diagrams will not render')
 
     ok = html.count('class="katex"')
     err = html.count('class="katex-error"')
