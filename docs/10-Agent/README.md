@@ -327,6 +327,150 @@ Terminal-Bench（2601.11868）更注重**真实的工程环境**：
 
 ---
 
+## 10.7 Agent 训练方法 🔥
+
+Agent 能力的获取已从"靠更大的基座模型 + 更精巧的 prompt"转向**专门的 Agent RL 训练**。2025-2026 年，学术界和工业界在这条路径上取得了实质性突破。
+
+### 10.7.1 为什么 Agent 需要专门训练？
+
+SFT 教模型"按格式回答"，但 Agent 需要的能力远超格式跟随：
+
+| 能力 | SFT 能教吗？ | 为什么需要 RL？ |
+|------|:----------:|-----------------|
+| **多步规划** | 部分（给例子） | RL 可以通过探索学习到比示例更优的规划策略 |
+| **错误恢复** | 难以教 | SFT 数据通常是"成功路径"，RL 可以从失败中学习 |
+| **工具选择** | 可以教基础 | RL 优化端到端成功率，自动发现更优的工具使用模式 |
+| **长时域执行** | 不能 | 50 步以上的任务，中间奖励信号必不可少 |
+| **自我纠错** | 可以教 | RL 的试错机制天然适合纠错学习 |
+
+### 10.7.2 terminal-bench-rl：终端 Agent 的 GRPO 训练
+
+[terminal-bench-rl](https://github.com/Danau5tin/terminal-bench-rl) 是首个将 GRPO 大规模应用于终端 Agent 训练的完整 pipeline。
+
+**核心设计**（Stanford Terminal-Bench #1）：
+
+1. **环境**：89 个真实终端任务（系统管理、文件操作、脚本编写等）
+2. **奖励**：65% 答案验证（exact match / pass@k）+ 35% LLM-as-Judge（评估过程质量）
+3. **训练**：GRPO 扩展到 32×H100 跨 4 节点，基于 Qwen3 基座
+4. **结果**：**Terminal-Agent-Qwen3-32b** 在 TerminalBench 上取得 Qwen3 类模型最高分
+
+**关键洞察**：纯 SFT 的训练数据无法覆盖终端任务的多样性（command 组合爆炸），RL 的探索机制天然适合这个场景。GRPO 的无 critic 设计降低了训练复杂度。
+
+（参考：terminal-bench-rl GitHub, ⭐392）
+
+### 10.7.3 verl-agent：字节跳动的 Agent RL 框架
+
+[verl-agent](https://github.com/langfengQ/verl-agent) 是 veRL 的 Agent 扩展（⭐1,991, NeurIPS 2025），国内团队的最佳起点。
+
+**核心算法**：
+
+| 算法 | 发表 | 核心贡献 |
+|------|------|---------|
+| **GiGPO** | NeurIPS 2025 | Group-in-Group PPO：组内+组间双层 Advantage 估计 |
+| **GraphGPO** | ICML 2026 | 图结构 PPO：对 agent 轨迹构建 DAG，结构化 credit assignment |
+| **HGPO** | ICLR 2026 | 分层 PPO：高层规划 + 低层执行的层次化 RL |
+
+**关键特性**：
+- 支持**多步 rollout**（step-independent），可扩展到 50+ 步 agent 任务
+- 支持**视觉 + 文本** agent 环境
+- 配套模型和训练数据在 HF 上开源
+- 已有大厂采用：阿里 ROLL、OpenManus-RL
+
+> 对于国内团队，verl-agent 是目前最成熟的 Agent RL 训练方案——不需要从零搭建 pipeline。
+
+### 10.7.4 AHE：不训练模型，训练 Harness
+
+Agentic Harness Engineering（AHE, ⭐542）提出了一条**完全不同的路径**：固定基座模型，自动进化包围模型的 harness 组件。
+
+**三层可观测性**：
+1. **Component Observability**：将 harness 分解为 7 个正交组件（系统提示词、工具描述、中间件、skills 等），每个组件 git 版本管理
+2. **Experience Observability**：10M token 的原始轨迹 → 分层报告，优化器可钻取到任何 rollout
+3. **Decision Observability**：提出有证据支持的编辑，预测影响，下一轮自动证伪错误决策
+
+**效果**：10 轮迭代后，Terminal-Bench 2 pass@1 从 **69.7% → 77.0%**（GPT-5.4）。超出了手写 Codex（71.9%）和 ACE/TF-GRPO 基线。
+
+> AHE 的洞见：**RL 优化的是模型，AHE 优化的是包围模型的壳。** 两者可以叠加——先用 AHE 找到最优 harness 配置，再对配置下的模型做 RL。
+
+### 10.7.5 训练路径选择
+
+| 场景 | 推荐方案 | 理由 |
+|------|---------|------|
+| 终端/Shell Agent | terminal-bench-rl (GRPO) | Stanford 验证，代码全开源 |
+| 通用 Agent RL | verl-agent (GiGPO) | 字节跳动，国内无障碍，学术验证充分 |
+| 资源有限 | AHE（不训练模型） | 只需 API 调用，无需 GPU 集群 |
+| SWE-bench 代码 Agent | mini-swe-agent + SWE-smith | Princeton/Stanford，专门为 FT/RL 研究设计 |
+
+---
+
+## 10.8 前沿应用与趋势
+
+### 10.8.1 自主编程 Agent 的军备竞赛
+
+SWE-bench Verified 已成为 Agent 编程能力的"奥运会"。截至 2026 年中，进展如下：
+
+| 系统 | 得分 | 时期 | 关键方法 |
+|------|:----:|------|---------|
+| Devin | ~35% | 2025 初 | 首个商业化自主编程 agent |
+| SWE-agent | ~18% | 2024 | 开源，AGENT_FILE 范式 |
+| Claude Code | ~40-50% | 2025 | Anthropic 内部工具，harness 优势 |
+| **SOTA** | **>80%** | 2026 | 多 agent 投票 + 验证循环 |
+
+> ⚠️ SWE-MERA 报告指出 SWE-bench Verified 已有约 33% 的数据污染率，SOTA 得分含水分。新的动态基准（SWE-MERA、ProgramBench）正在构建中。
+
+### 10.8.2 多 Agent 协作系统
+
+2025-2026 年，从"一个 super-agent 做所有事"转向**专业化多 agent 协作**：
+
+- **MetaGPT**：模拟软件公司组织架构，PM/Architect/Engineer/QA 各司其职
+- **AutoGen (Microsoft)**：对话驱动的多 agent 框架，支持 human-in-the-loop
+- **ChatDev**：基于自然语言的多 agent 软件开发
+- **CrewAI**：角色扮演式 agent 协作，面向商业流程
+
+多 agent 系统的核心挑战：
+1. **通信开销**：agent 间对话随数量平方增长
+2. **共识机制**：多个 agent 对同一问题产生分歧时的解决策略
+3. **任务分解**：如何自动将复杂任务拆分为适合独立 agent 的子任务
+
+### 10.8.3 计算机使用 Agent（Computer Use）
+
+2025 年是"Computer Use Agent"元年：
+
+- **Claude Computer Use** (2024.10)：首个商用 CUA API，通过截图+鼠标键盘操作操控桌面
+- **OpenAI Operator** (2025.01)：基于 CUA 模型的 web 自动化 agent
+- **OSWorld** (NeurIPS 2024)：369 个真实 OS 操作任务基准
+- **CUA-Gym** (2025)：可验证的 CUA 训练环境，支持 RL
+
+Computer Use Agent 的技术栈：
+```
+视觉理解 (截图/VNC) → 动作生成 (点击/输入/滚动) → 状态验证 → 循环
+```
+
+最大挑战是**跨应用泛化**——在一个 UI 上学到的操作模式难以迁移到另一个 UI。
+
+### 10.8.4 长期自主执行
+
+Agent 正在从"几分钟完成任务"向"数小时甚至数天自主执行"演进：
+
+- **OpenAI Deep Research**：自主进行多步网络搜索、文档阅读、综合报告生成，单次运行 5-30 分钟
+- **Manus**：中国团队开发的通用自主 agent，可运行数十分钟完成复杂多步任务
+- **Claude Code 长会话**：实际使用中可达数百轮交互，处理大型代码库重构
+
+长期执行的核心技术：
+1. **上下文压缩**：自动摘要历史，保持关键记忆
+2. **检查点机制**：保存中间状态，支持断点续跑
+3. **资源管理**：限制单次运行的 token 预算和工具调用次数
+
+### 10.8.5 关键趋势总结
+
+| 趋势 | 现状 | 影响 |
+|------|------|------|
+| **RL 训练 Agent** | 2025 年爆发，2026 年成为标配 | 从"prompt 工程"到"训练工程"的范式转换 |
+| **Harness vs Model 之争** | AHE 证明 harness 优先 | 小团队优先优化 harness，大厂模型+harness 双修 |
+| **MCP/ACP 协议** | MCP 被广泛采纳，ACP 在 IDE 侧推进 | 工具互操作标准化，降低 agent 开发门槛 |
+| **评测危机** | SWE-bench Verified 已污染，新基准涌现 | 需要关注 SWE-MERA、Terminal-Bench 2.0 |
+
+---
+
 ## 参考来源
 
 - [Dive into Claude Code: The Design Space of Today's and Future AI Agent Systems](https://arxiv.org/abs/2604.14228) — VILA-Lab, 2026. [Used for: §10.2]
