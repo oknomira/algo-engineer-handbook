@@ -132,22 +132,15 @@ Claude Code 的核心不是模型能力，而是 **Harness（框架层）**—�
 
 ```mermaid
 flowchart TB
-    subgraph L1["① 工具层 (Tool Layer)"]
-        T1["Read/Edit/Search/Grep/Bash ~20个预定义工具<br/>每个工具精确限定 action space"]
+    subgraph S["Claude Code 五层 Harness"]
+        direction TB
+        L1["① 工具层 (Tool Layer)<br/>Read/Edit/Search/Grep/Bash ~20个预定义工具<br/>每个工具精确限定 action space"]
+        L2["② 状态管理层 (State Management)<br/>上下文窗口管理→Token预算跟踪<br/>对话历史→滑动窗口+摘要压缩<br/>文件状态→脏文件追踪、diff缓存"]
+        L3["③ 安全层 (Safety Layer)<br/>Tool Permission→每次工具调用权限确认<br/>Undercover Mode→防止泄露内部代号<br/>Approval Gate→高风险操作二次确认"]
+        L4["④ 上下文管理层 (Context Manager)<br/>自动读取CLAUDE.md/.claude/项目上下文<br/>CLAN→持久化项目知识<br/>三層记忆: inline→memory.md→持久化"]
+        L5["⑤ 执行层 (Execution Layer)<br/>后台子代理（idle时自动更新文档）<br/>Git操作管理→自动commit规划<br/>错误恢复→检测失败后自动回退重试"]
+        L1 --> L2 --> L3 --> L4 --> L5
     end
-    subgraph L2["② 状态管理层 (State Management)"]
-        T2["上下文窗口管理 → Token预算跟踪<br/>对话历史 → 滑动窗口+摘要压缩<br/>文件状态 → 脏文件追踪、diff缓存"]
-    end
-    subgraph L3["③ 安全层 (Safety Layer)"]
-        T3["Tool Permission → 每次工具调用权限确认<br/>Undercover Mode → 防止泄露内部代号<br/>Approval Gate → 高风险操作二次确认"]
-    end
-    subgraph L4["④ 上下文管理层 (Context Manager)"]
-        T4["自动读取 CLAUDE.md/.claude/ 项目上下文<br/>CLAN → 持久化项目知识<br/>三層记忆: inline → memory.md → 持久化"]
-    end
-    subgraph L5["⑤ 执行层 (Execution Layer)"]
-        T5["后台子代理（idle时自动更新文档）<br/>Git操作管理 → 自动commit规划<br/>错误恢复 → 检测失败后自动回退重试"]
-    end
-    L1 ~~~ L2 ~~~ L3 ~~~ L4 ~~~ L5
 ```
 
 ### 10.3.2 十三项设计原则
@@ -184,22 +177,15 @@ Hermes Agent 是 Nous Research 开发的开源 agent 系统，其核心理念是
 
 ```mermaid
 flowchart TB
-    subgraph L1["① Agent Loop (单Agent持久循环)"]
-        A1["单层while循环: 观察→思考→行动→反馈<br/>无编排层、无swarm → 设计极简"]
+    subgraph S["Hermes Agent 五层架构"]
+        direction TB
+        A1["① Agent Loop (单Agent持久循环)<br/>单层while循环: 观察→思考→行动→反馈<br/>无编排层、无swarm → 设计极简"]
+        A2["② 技能系统 (Skill System) ★核心创新<br/>运行时发现 → 自动创建SKILL.md<br/>动态加载 → 按需加载到context<br/>技能优化 → 发现缺失时自动补全"]
+        A3["③ 多平台桥接 (Multi-platform)<br/>同一agent逻辑 → Telegram/WeChat/Discord<br/>CLI/SSH/桌面多种运行模式<br/>消息路由 → 跨平台收发"]
+        A4["④ 工具系统 (Tool System)<br/>内置工具: 文件/终端/搜索/浏览器/委托<br/>MCP协议支持 → 接入外部MCP server<br/>工具按需注册 → 减少token开销"]
+        A5["⑤ 记忆系统 (Memory System)<br/>持久化memory → user profile + task notes<br/>会话搜索 → FTS5全文检索历史对话<br/>自动裁剪 → 60秒超时清理"]
+        A1 --> A2 --> A3 --> A4 --> A5
     end
-    subgraph L2["② 技能系统 (Skill System) ★核心创新"]
-        A2["运行时发现 → 自动创建SKILL.md<br/>动态加载 → 按需加载到context<br/>技能优化 → 发现缺失时自动补全"]
-    end
-    subgraph L3["③ 多平台桥接 (Multi-platform)"]
-        A3["同一agent逻辑 → Telegram/WeChat/Discord<br/>CLI/SSH/桌面多种运行模式<br/>消息路由 → 跨平台收发"]
-    end
-    subgraph L4["④ 工具系统 (Tool System)"]
-        A4["内置工具: 文件/终端/搜索/浏览器/委托<br/>MCP协议支持 → 接入外部MCP server<br/>工具按需注册 → 减少token开销"]
-    end
-    subgraph L5["⑤ 记忆系统 (Memory System)"]
-        A5["持久化memory → user profile + task notes<br/>会话搜索 → FTS5全文检索历史对话<br/>自动裁剪 → 60秒超时清理"]
-    end
-    L1 ~~~ L2 ~~~ L3 ~~~ L4 ~~~ L5
 ```
 
 ### 10.4.2 Hermes 的核心创新：学习循环
@@ -233,16 +219,13 @@ OpenClaw 是一个独立的开源 agent 框架，设计定位与 Claude Code 类
 
 ```mermaid
 flowchart TB
-    subgraph P["Planner (可替换)"]
-        P1["ReAct / Plan-Execute / Tree-of-Thought<br/>运行时选择策略，不同任务用不同planner"]
+    subgraph S["OpenClaw 模块化架构"]
+        direction TB
+        P1["Planner (可替换)<br/>ReAct / Plan-Execute / Tree-of-Thought<br/>运行时选择策略，不同任务用不同planner"]
+        E1["Executor (可替换)<br/>工具调用引擎 → 统一执行接口<br/>并行/串行调度 → 依赖分析自动决策"]
+        M1["Memory (可替换)<br/>短期记忆 → 对话窗口管理<br/>长期记忆 → 文件持久化，跨会话保留<br/>可插拔后端 → 本地文件/向量数据库"]
+        P1 --> E1 --> M1
     end
-    subgraph E["Executor (可替换)"]
-        E1["工具调用引擎 → 统一执行接口<br/>并行/串行调度 → 依赖分析自动决策"]
-    end
-    subgraph M["Memory (可替换)"]
-        M1["短期记忆 → 对话窗口管理<br/>长期记忆 → 文件持久化，跨会话保留<br/>可插拔后端 → 本地文件/向量数据库"]
-    end
-    P ~~~ E ~~~ M
 ```
 
 这种模块化设计使得：
@@ -310,16 +293,13 @@ MCP（Model Context Protocol）由 Anthropic 在 2024.11 开源，正逐步成�
 
 ```mermaid
 flowchart TB
-    subgraph A["Agent (MCP Client)"]
-        A1["tools/list → 发现可用工具<br/>tools/call → 调用工具<br/>resources/read → 读取数据源<br/>prompts/get → 获取提示模板"]
+    subgraph S["MCP 协议栈"]
+        direction TB
+        A1["Agent (MCP Client)<br/>tools/list → 发现可用工具<br/>tools/call → 调用工具<br/>resources/read → 读取数据源<br/>prompts/get → 获取提示模板"]
+        B1["Transport Layer<br/>stdio (本地) | HTTP+SSE (远程) | WebSocket (双向)"]
+        C1["MCP Server<br/>工具实现 + 资源提供 + 安全管理"]
+        A1 --> B1 --> C1
     end
-    subgraph B["Transport Layer"]
-        B1["stdio (本地) | HTTP+SSE (远程) | WebSocket (双向)"]
-    end
-    subgraph C["MCP Server"]
-        C1["工具实现 + 资源提供 + 安全管理"]
-    end
-    A ~~~ B ~~~ C
 ```
 
 **三种 Transport 实现细节**：
