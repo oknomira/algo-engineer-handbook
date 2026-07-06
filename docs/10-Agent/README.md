@@ -888,6 +888,7 @@ MCP（Model Context Protocol）由 Anthropic 在 2024.11 开源，定位为 Agen
 SWE-bench 的测试用例来自开源 GitHub 仓库的 issue+PR pairs，这些数据在 Internet 上公开可用。大型模型的预训练数据（Common Crawl）几乎肯定包含了这些 GitHub 数据。引发核心质疑：「模型是否真正学会了 coding agent 能力，还是仅仅记忆了 correct fix？」
 
 **缓解措施**：
+
 | 措施 | 说明 |
 |------|------|
 | SWE-bench Verified | 移除可能在预训练数据中出现的实例，保留 500 个高质量子集 |
@@ -915,6 +916,7 @@ A2A 的核心设计：
 - 支持流式传输任务进度和多模态内容（文本、图片、音频）
 
 2025 年的协议格局是三足鼎立：
+
 | 协议 | 发布方 | 定位 | 状态 |
 |------|--------|------|------|
 | **MCP** | Anthropic | Agent-Tool | 生态最大（2000+ Server），跨模型支持 |

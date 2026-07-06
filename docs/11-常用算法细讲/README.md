@@ -208,17 +208,17 @@ def apply_rotary_emb_simple(xq, xk, sin, cos):
 
 **核心推导——为什么 RoPE 天然编码相对位置**：
 
-用复数表示，位置 $m$ 的 token 被编码为 $x_m \\cdot e^{im\\theta}$，位置 $n$ 的 token 为 $x_n \\cdot e^{in\\theta}$。两者的内积（即 Attention 分数）为：
+用复数表示，位置 $m$ 的 token 被编码为 $x_m \cdot e^{im\theta}$，位置 $n$ 的 token 为 $x_n \cdot e^{in\theta}$。两者的内积（即 Attention 分数）为：
 
-$$(x_m e^{im\\theta})^T (x_n e^{in\\theta}) = x_m^T x_n \\cdot e^{i(m-n)\\theta}$$
+$$(x_m e^{im\theta})^T (x_n e^{in\theta}) = x_m^T x_n \cdot e^{i(m-n)\theta}$$
 
 关键性质：内积**只依赖于相对位置** $(m-n)$，与绝对位置 $m, n$ 无关。这赋予 RoPE 天然的平移不变性——两个 token 的交互强度只取决于它们之间的距离，不取决于它们在序列中的绝对位置。这是 RoPE 优于绝对位置编码和 ALiBi 的数学基础。
 
-在实际实现中，复数乘法 $x \\cdot e^{im\\theta}$ 等价于 2D 平面上的旋转。将 $d$ 维向量 $x$ 按相邻两维分组为 $d/2$ 个 2D 向量，每组独立旋转 $m\\theta_i$ 角度：
+在实际实现中，复数乘法 $x \cdot e^{im\theta}$ 等价于 2D 平面上的旋转。将 $d$ 维向量 $x$ 按相邻两维分组为 $d/2$ 个 2D 向量，每组独立旋转 $m\theta_i$ 角度：
 
-$$\\begin{pmatrix} x_{2i} \\\\ x_{2i+1} \\end{pmatrix} \\rightarrow \\begin{pmatrix} \\cos(m\\theta_i) & -\\sin(m\\theta_i) \\\\ \\sin(m\\theta_i) & \\cos(m\\theta_i) \\end{pmatrix} \\begin{pmatrix} x_{2i} \\\\ x_{2i+1} \\end{pmatrix}$$
+$$\begin{pmatrix} x_{2i} \\ x_{2i+1} \end{pmatrix} \rightarrow \begin{pmatrix} \cos(m\theta_i) & -\sin(m\theta_i) \\ \sin(m\theta_i) & \cos(m\theta_i) \end{pmatrix} \begin{pmatrix} x_{2i} \\ x_{2i+1} \end{pmatrix}$$
 
-不同维度的旋转频率 $\\theta_i$ 呈几何级数递减——低维度旋转快（编码短程位置），高维度旋转慢（编码长程位置）。
+不同维度的旋转频率 $\theta_i$ 呈几何级数递减——低维度旋转快（编码短程位置），高维度旋转慢（编码长程位置）。
 
 ### 11.2.2 RoPE 外推方法对比
 
@@ -439,11 +439,11 @@ def causal_lm_loss(logits, labels, ignore_index=-100):
 
 **数值稳定性——logsumexp 技巧**：
 
-Cross-entropy 内部计算 softmax + log：$\\log(\\sum_j e^{z_j}) - z_k$。当 $z_j$ 中的最大值很大时（如 80+），$\\sum e^{z_j}$ 会溢出 FP16。标准实现中通过减去最大值来稳定：
+Cross-entropy 内部计算 softmax + log：$\log(\sum_j e^{z_j}) - z_k$。当 $z_j$ 中的最大值很大时（如 80+），$\sum e^{z_j}$ 会溢出 FP16。标准实现中通过减去最大值来稳定：
 
-$$\\text{logsumexp}(z) = \\max(z) + \\log\\left(\\sum_j e^{z_j - \\max(z)}\\right)$$
+$$\text{logsumexp}(z) = \max(z) + \log\left(\sum_j e^{z_j - \max(z)}\right)$$
 
-PyTorch 的 `F.cross_entropy` 内部已实现此技巧，但自定义 loss 时需要注意。在混合精度训练中，logits 可能已经是 FP16——**建议在交叉熵前将 logits 转为 FP32**，避免 FP16 的 $\\exp$ 溢出：
+PyTorch 的 `F.cross_entropy` 内部已实现此技巧，但自定义 loss 时需要注意。在混合精度训练中，logits 可能已经是 FP16——**建议在交叉熵前将 logits 转为 FP32**，避免 FP16 的 $\exp$ 溢出：
 
 ```python
 loss = F.cross_entropy(logits.float(), labels, ignore_index=-100)
@@ -486,7 +486,7 @@ loss = F.cross_entropy(logits.float(), labels, ignore_index=-100)
 
 **InfoNCE**（Information Noise-Contrastive Estimation）由 van den Oord 等人在 CPC（Contrastive Predictive Coding, 2018）中提出，是目前使用最广泛的对比损失。
 
-**标准形式**：给定一个 query $q$、一个正样本 $k_+$ 和 $N-1$ 个负样本 $\\{k_i^-\\}_{i=1}^{N-1}$，InfoNCE 损失为：
+**标准形式**：给定一个 query $q$、一个正样本 $k_+$ 和 $N-1$ 个负样本 $\{k_i^-\}_{i=1}^{N-1}$，InfoNCE 损失为：
 
 $$
 \mathcal{L}_{\text{InfoNCE}} = -\log \frac{\exp(\text{sim}(q, k_+) / \tau)}{\exp(\text{sim}(q, k_+) / \tau) + \sum_{i=1}^{N-1} \exp(\text{sim}(q, k_i^-) / \tau)}

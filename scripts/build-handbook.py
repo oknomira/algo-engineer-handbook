@@ -54,7 +54,7 @@ def katex_render(latex, display=False):
     try:
         r = subprocess.run(args, input=latex, capture_output=True, text=True, timeout=10)
         if r.returncode == 0:
-            return r.stdout
+            return r.stdout.replace('\n', ' ')
         else:
             return f'<span class="katex-error">[KaTeX: {r.stderr.strip()[:80]}]</span>'
     except Exception as e:
@@ -145,12 +145,11 @@ def build_html():
 * {{ box-sizing: border-box; }}
 body {{
     font-family: system-ui, -apple-system, sans-serif;
-    max-width: 960px;
-    margin: 0 auto;
-    padding: 2rem 1.5rem;
     background: var(--bg);
     color: var(--text);
     line-height: 1.7;
+    margin: 0;
+    padding: 0;
 }}
 h1 {{
     font-size: 2rem;
@@ -206,15 +205,6 @@ th, td {{
 th {{ background: var(--bg-card); color: #f0f6fc; }}
 img {{ max-width: 100%; }}
 .katex-error {{ color: #f85149; font-style: italic; }}
-.toc {{
-    background: var(--bg-card);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 1rem 1.5rem;
-    margin-bottom: 2rem;
-}}
-.toc ul {{ columns: 2; padding-left: 1.2rem; }}
-.toc li {{ margin: 0.2rem 0; }}
 .footer {{
     margin-top: 3rem;
     padding-top: 1rem;
@@ -223,11 +213,72 @@ img {{ max-width: 100%; }}
     font-size: 0.85rem;
     text-align: center;
 }}
+.sidebar {{
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 250px;
+    height: 100vh;
+    overflow-y: auto;
+    background: var(--bg-card);
+    border-right: 1px solid var(--border);
+    padding: 1.5rem 1rem;
+    z-index: 100;
+    font-size: 0.85rem;
+}}
+.sidebar h3 {{
+    font-size: 0.95rem;
+    color: #f0f6fc;
+    margin: 0 0 0.8rem;
+    padding-bottom: 0.4rem;
+    border-bottom: 1px solid var(--border);
+}}
+.sidebar ul {{
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}}
+.sidebar li {{
+    margin: 0.15rem 0;
+}}
+.sidebar a {{
+    display: block;
+    padding: 0.25rem 0.5rem;
+    border-radius: 3px;
+    color: var(--text-muted);
+    text-decoration: none;
+    transition: background 0.15s, color 0.15s;
+}}
+.sidebar a:hover {{
+    background: var(--border);
+    color: #f0f6fc;
+}}
+.main-content {{
+    margin-left: 270px;
+    max-width: 960px;
+    padding: 2rem 1.5rem;
+}}
+@media (max-width: 900px) {{
+    .sidebar {{
+        position: relative;
+        width: 100%;
+        height: auto;
+        max-height: 40vh;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+    }}
+    .sidebar ul {{ columns: 2; }}
+    .main-content {{
+        margin-left: 0;
+        max-width: 100%;
+    }}
+}}
 @media print {{
+    .sidebar {{ display: none; }}
+    .main-content {{ margin-left: 0; max-width: none; padding: 0; }}
     body {{ max-width: none; padding: 0; background: white; color: black; }}
     .chapter {{ page-break-before: always; }}
     pre, code {{ background: #f6f8fa; color: #24292f; }}
-    .toc {{ page-break-after: always; }}
     :root {{ --bg: white; --bg-card: #f6f8fa; --border: #d0d7de; --text: #24292f; }}
 }}
 /* === KaTeX CSS (embedded from npm katex) === */
@@ -235,18 +286,20 @@ img {{ max-width: 100%; }}
 </style>
 </head>
 <body>
-<h1>📖 算法工程师知识技能手册</h1>
-<p class="footer">构建于 {date_str} · 共 {len(CHAPTERS)} 章</p>
-
-<nav class="toc">
-    <h3>目录</h3>
+<nav class="sidebar">
+    <h3>📖 目录</h3>
     <ul>{''.join(toc_entries)}</ul>
 </nav>
+
+<div class="main-content">
+<h1>📖 算法工程师知识技能手册</h1>
+<p class="footer">构建于 {date_str} · 共 {len(CHAPTERS)} 章</p>
 
 {''.join(chapters_html)}
 
 <div class="footer">
     <p>算法工程师知识技能手册 · 构建于 {date_str} · 共 {len(CHAPTERS)} 章</p>
+</div>
 </div>
 </body>
 </html>'''
