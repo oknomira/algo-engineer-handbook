@@ -62,37 +62,169 @@ Input Tokens → Embedding → [Decoder Layer × N] → LM Head → Output Logit
 
 ## 2.2 Attention 机制
 
-Attention 是大模型的核心计算原语。这一节从标准形式出发，逐步展开到现代 LLM 使用的各种高效变体。
+Attention 是 Transformer 架构的核心计算原语，也是"Attention Is All You Need"名字的来源。本节从直觉出发，逐步深入到数学形式、工程实现与现代变体。
 
-### 2.2.1 Scaled Dot-Product Attention
+### 2.2.1 Attention 的直觉：Q/K/V 检索类比
 
-标准 Attention 计算公式：
+要理解 Attention，最自然的类比是**检索系统**（Retrieval System）：
+
+| 概念 | 检索系统 | Attention | 含义 |
+|------|---------|-----------|------|
+| **Query（Q）** | 搜索关键词 | 当前位置发出的"寻找信号" | "我正在找什么" |
+| **Key（K）** | 数据库索引 | 每个位置提供的"特征标签" | "我是什么类型的信息" |
+| **Value（V）** | 数据库记录 | 每个位置携带的"实际内容" | "我有什么要说" |
+
+**Attention 的三步计算流程**：
+
+```
+输入：一组 Query token Q（当前要处理的位置）
+     一组 Key-Value 对（上下文中的所有位置）
+
+步骤 1：计算相似度
+  对每个 Q，与所有 K 做点积 → 得到相似度矩阵 S
+  S_{ij} = Q_i · K_j    表示"第 i 个 token 对第 j 个 token 有多感兴趣"
+
+步骤 2：softmax 归一化
+  对每一行做 softmax → 将相似度转为概率分布（每行求和=1）
+  缩放因子 1/√d_k 防止大维度下点积过大
+
+步骤 3：加权聚合
+  用概率权重对 V 做加权求和 → 第 i 个输出是对所有 V 的软组合
+  输出_i = Σ_j 概率_{ij} · V_j
+```
+
+> **工程直觉**：Attention 是**软查找（Soft Lookup）**。传统数据库检索返回**一条**最匹配的记录；Attention 返回**所有记录的概率加权平均**——权重由 Query 与 Key 的匹配程度决定。这使得梯度可以流经整个检索过程，实现端到端学习。
+
+**Self-Attention vs Cross-Attention**：
+
+- **Self-Attention**（自注意力）：$Q, K, V$ 都来自**同一个序列**。每个 token 关注序列中的所有 token（包括自己）。这是现代 Decoder-Only 模型的注意力方式，用于建立序列内部依赖关系。
+- **Cross-Attention**（交叉注意力）：$Q$ 来自当前序列，$K, V$ 来自**另一个序列**（如 Encoder 输出或外部上下文）。原始 Transformer 的 Decoder 通过 Cross-Attention 关注 Encoder 的完整编码。
+
+现代 LLM（GPT、LLaMA、Qwen、DeepSeek）由于采用 Decoder-Only 架构，不使用 Cross-Attention，所有注意力都是 Self-Attention。
+
+### 2.2.2 Scaled Dot-Product Attention
+
+Self-Attention 采用 Scaled Dot-Product 作为相似度计算方式：
 
 $$\text{Attention}(Q, K, V) = \text{softmax}\left(\frac{QK^T}{\sqrt{d_k}}\right)V$$
 
-其中 $Q \in \mathbb{R}^{n \times d_k}$, $K \in \mathbb{R}^{m \times d_k}$, $V \in \mathbb{R}^{m \times d_v}$。$\sqrt{d_k}$ 是缩放因子，防止点积随维度增长过大导致 softmax 进入梯度饱和区。
+其中 $Q \in \mathbb{R}^{n \times d_k}$, $K \in \mathbb{R}^{m \times d_k}$, $V \in \mathbb{R}^{m \times d_v}$。
 
-**计算复杂度**：$O(n^2 \cdot d_k)$ — 序列长度的二次复杂度是 Transformer 扩展长上下文的核心瓶颈。
+#### 缩放因子 $\sqrt{d_k}$ 的数学原理
+
+为什么需要除 $\sqrt{d_k}$？假设 $Q, K$ 的各分量独立、均值为 0、方差为 1，则点积 $q \cdot k = \sum_{i=1}^{d_k} q_i k_i$ 的方差为 $d_k$。当 $d_k$ 较大（如 128）时，点积值可能落在大约 $[-30, 30]$ 的范围。进入 softmax 后，大值对应的概率趋近于 1，其余趋近于 0 ——梯度消失（softmax 处于饱和区）。
+
+除 $\sqrt{d_k}$ 将方差拉回 1，使点积落在合理的数值范围，梯度顺畅。
+
+#### 计算复杂度
+
+$$O(n \cdot m \cdot d_k)$$
+
+对于 Self-Attention，$n = m$，复杂度为 $O(n^2 \cdot d_k)$。序列长度的**二次复杂度**是 Transformer 处理长上下文的核心瓶颈，直接推动了 MQA/GQA/MLA/CSA 等压缩变体的发展。
+
+#### 注意力矩阵的几何直觉
+
+将 $A = \text{softmax}(QK^T / \sqrt{d_k})$ 称为注意力矩阵（$n \times m$）。矩阵的第 $i$ 行表示第 $i$ 个位置的注意力分布：
+
+- **对角线附近权重高**：相邻 token 之间有强局部依赖（语法、短语）
+- **长距离依赖稀疏但关键**：代词与先行词、从句结构、远距离共现
+- **低频位置的"汇集效应"**：某些 token（如句号、特殊分隔符）可能被很多位置关注
 
 （参考：Vaswani et al., 2017, "Attention Is All You Need" [1706.03762]）
 
-### 2.2.2 Multi-Head Attention (MHA)
+### 2.2.3 Causal Mask：Decoder-Only 的基石
 
-MHA 将 $Q, K, V$ 投影到 $h$ 个不同的子空间，在每个头上独立计算 Attention，然后拼接并投影回原始维度：
+Decoder-Only 模型的生成是**自回归**的：第 $t$ 步只能基于前 $t-1$ 步的信息，不能"偷看"未来。Causal Mask（因果掩码）是实现这一约束的机制。
+
+#### 下三角掩码矩阵
+
+Causal Mask 是一个 $n \times n$ 的二值矩阵，允许每个位置只关注**当前及之前**的位置：
+
+```
+        Token位置
+        0  1  2  3  4
+    0 [ 1  0  0  0  0 ]  ← 位置0只能看自己
+    1 [ 1  1  0  0  0 ]  ← 位置1可以看0和1
+    2 [ 1  1  1  0  0 ]  ← 位置2可以看0,1,2
+    3 [ 1  1  1  1  0 ]
+    4 [ 1  1  1  1  1 ]
+```
+
+**实现方式**：在 softmax 之前，将未来位置（$j > i$）的注意力分数设为 $-\infty$：
+
+$$\text{mask}_{ij} = \begin{cases} 0 & \text{if } j \le i \\ -\infty & \text{if } j > i \end{cases}$$
+
+$$\text{Attention}_{\text{causal}}(Q, K, V) = \text{softmax}\left(\frac{QK^T}{\sqrt{d_k}} + \text{mask}\right)V$$
+
+因为 $\exp(-\infty) = 0$，被掩码位置的注意力权重为零。
+
+#### Causal Mask 的双重意义
+
+1. **训练时**：保证模型不会"作弊"——预测第 $i$ 个 token 时不能依赖第 $i+1$ 个及之后的 token。同时使**并行训练**成为可能：一次前向计算所有位置的损失（Teacher Forcing）。
+2. **推理时**：保证自回归生成的一致性——每一步只能基于已生成的内容，训练和推理的行为完全对齐。
+
+> **关键洞察**：因果掩码是 Transformer 的"不对称性"来源。Attention 本身是对称的（$Q_i$ 和 $K_j$ 的相似度只取决于它们的内容，不取决于顺序），掩码打破了对称性，使模型只能从过去流向未来。位置编码（§2.3）提供"有多远"的信息，因果掩码提供"方向"的约束。
+
+### 2.2.4 Multi-Head Attention（MHA）
+
+#### 为什么需要多个头？
+
+单头 Attention 存在一个根本局限：**每个 token 只能表达一种注意力模式**。但语言是立体的——一个 token 可能需要同时关注：
+- 句法结构（名词-冠词关系）
+- 语义关联（代词-指代对象）
+- 位置邻近（局部 N-gram）
+
+多个注意力头并行运行，每个头学习**不同的注意力模式**（相当于多个"滤波器"），输出拼接后融合。
+
+#### 公式
 
 $$\text{MHA}(Q, K, V) = \text{Concat}(\text{head}_1, \ldots, \text{head}_h) W^O$$
 
 $$\text{head}_i = \text{Attention}(QW_i^Q, KW_i^K, VW_i^V)$$
 
-其中 $W_i^Q, W_i^K, W_i^V \in \mathbb{R}^{d \times d_k}$，$W^O \in \mathbb{R}^{h d_v \times d}$。
+其中 $W_i^Q, W_i^K, W_i^V \in \mathbb{R}^{d \times d_k}$，$W^O \in \mathbb{R}^{h d_v \times d}$，通常 $d_k = d_v = d / h$。
 
-**参数量分析**（以 $d=4096, h=32, d_k=128$ 为例）：
-- QKV 投影：$3 \times d \times (h \cdot d_k) = 3 \times 4096 \times 4096 \approx 50M$ 参数
-- Output 投影：$(h \cdot d_k) \times d = 4096 \times 4096 \approx 16.8M$ 参数
+#### 参数量分析
 
-**KV Cache 开销**：每个生成的 token 需缓存所有 $h$ 个头的 $K, V$，对于 $L$ 层模型、序列长度 $n$，总缓存量为 $2 \times L \times h \times d_k \times n \times \text{bytes per elem}$。这是长上下文推理的主要显存压力来源。
+以 LLaMA-7B 为参考（$d=4096, h=32, d_k=128$）：
 
-### 2.2.3 注意力变体：MQA / GQA
+| 投影 | 计算 | 参数量 |
+|------|------|--------|
+| Q 投影 | $d \times h \cdot d_k$ | $4096 \times 4096 \approx 16.8M$ |
+| K 投影 | 同上 | $\approx 16.8M$ |
+| V 投影 | 同上 | $\approx 16.8M$ |
+| **QKV 合计** | $3 \times 16.8M$ | **≈ 50.3M** |
+| Output 投影 | $h \cdot d_k \times d$ | $\approx 16.8M$ |
+| **MHA 总计** | | **≈ 67.1M / 层** |
+
+Attention 参数通常占总参数的 **约 1/3**（FFN 占 2/3，7B 模型总参 ~7B / 32 层 ≈ 219M 每层，67M / 219M ≈ 31%）。
+
+#### 注意力头的"专业化"现象
+
+大量研究发现，经过训练的不同注意力头会自发形成功能分化：
+
+| 头类型 | 注意力模式 | 功能猜测 | 发现者 |
+|--------|-----------|---------|--------|
+| **对角线头** | 集中在邻近 token | 局部语法特征（N-gram、词性） | Clark et al. (2019) |
+| **前向/后向头** | 关注句首/句尾 | 句子范围语义聚合 | Vig & Belinkov (2019) |
+| **特殊 token 头** | 关注分隔符、BOS | 充当"无操作"注意力通道 | Kovaleva et al. (2019) |
+| **全局头** | 均匀分布 | 捕捉整个序列的平均表征 | — |
+| **遥相关头** | 跨越大段距离 | 代词消解、长距离依赖 | — |
+
+然而，**这种专业化并非显式设计，而是训练中自发涌现**。实践中的一个重要推论是：并非所有头都同等重要——部分头可以剪枝而几乎不影响性能（Michel et al., 2019），这也是 MQA/GQA 压缩在理论上可行的基础。
+
+#### 头数与维度的工程选择
+
+| 参数 | 小 | 大 | 现代主流选择 |
+|------|----|----| -------------|
+| 头数 $h$ | 更少的内存 + 更快的计算 | 更丰富的注意力模式 | 32（7B）/ 64（70B+） |
+| 每头维度 $d_k$ | $d$ 固定时，$h$ 越多 $d_k$ 越小 | 更大的维度表达力更强 | $d_k=128$（$d=4096, h=32$） |
+
+> **设计直觉**：$h$ 和 $d_k$ 的乘积恒定（$h \cdot d_k = d$），这是一个权衡。头太少 → 模式单调；头太多 → 每头维度太窄，单个头的表达力不足。32 头 × 128 维是经过大量实验收敛的"甜点"。
+
+（参考：Vaswani et al., 2017, "Attention Is All You Need" [1706.03762]；Michel et al., 2019, "Are Sixteen Heads Really Better than One?" [1905.10650]；Clark et al., 2019, "What Does BERT Look At? An Analysis of BERT's Attention" [1906.04341]）
+
+### 2.2.5 注意力变体：MQA / GQA
 
 #### Multi-Query Attention (MQA)
 
@@ -137,7 +269,7 @@ $$
 | 典型使用者 | GPT-3 | LLaMA 2/3, Qwen | Falcon |
 | 推理加速 | 无 | 显著 | 最大 |
 
-### 2.2.4 Multi-Head Latent Attention (MLA)
+### 2.2.6 Multi-Head Latent Attention (MLA)
 
 DeepSeek-V2 (2024) 提出 MLA，是 Attention 领域的一项重要创新。MLA 的核心思想是**对 KV 进行低秩压缩**，在保证注意力质量的前提下大幅压缩 KV Cache。
 
@@ -160,7 +292,7 @@ $$
 
 （参考：DeepSeek-AI, 2024, "DeepSeek-V2: A Strong, Economical, and Efficient Mixture-of-Experts Language Model" [2405.04434]；DeepSeek-AI, 2024, "DeepSeek-V3 Technical Report" [2412.19437]）
 
-### 2.2.5 DeepSeek-V4 Hybrid Attention: CSA + HCA 🔥
+### 2.2.7 DeepSeek-V4 Hybrid Attention: CSA + HCA 🔥
 
 DeepSeek-V4（2025/2026）在 MLA 基础上进一步革新，提出 **混合注意力架构**（Hybrid Attention），由两种压缩注意力机制组成：
 
@@ -196,7 +328,7 @@ DeepSeek-V4（2025/2026）在 MLA 基础上进一步革新，提出 **混合注�
 
 （参考：DeepSeek-AI, 2025/2026, "DeepSeek-V4: Towards Highly Efficient Million-Token Context Intelligence" [2606.19348]）
 
-### 2.2.6 FlashAttention 系列
+### 2.2.8 FlashAttention 系列
 
 FlashAttention（Dao et al., 2022–2024）是 Attention 计算的一种 **IO-aware** 精确实现，在不近似 Attention 结果的前提下显著加速训练和推理。
 
@@ -653,7 +785,7 @@ DeepSeekMoE Layer:
 | 总专家数 | 256 (路由) + 1 (共享) | 未公开（大幅增加） |
 | Top-K | 8 | 未公开 |
 
-MoE 与 2.2.5 节介绍的 CSA/HCA 混合注意力协同工作，使 V4-Pro 达到 1.6T 参数量但仅激活 49B，推理效率极高。
+MoE 与 §2.2.7 节介绍的 CSA/HCA 混合注意力协同工作，使 V4-Pro 达到 1.6T 参数量但仅激活 49B，推理效率极高。
 
 ---
 
@@ -678,16 +810,18 @@ MoE 与 2.2.5 节介绍的 CSA/HCA 混合注意力协同工作，使 V4-Pro 达�
 
 > 本参考列表按引用顺序排列，标注了每个来源在本文中用于的节段。
 
-- [Attention Is All You Need](https://arxiv.org/abs/1706.03762) — Vaswani et al., NeurIPS 2017. [Used for: §2.1, §2.2.1, §2.2.2, §2.3.1]
+- [Attention Is All You Need](https://arxiv.org/abs/1706.03762) — Vaswani et al., NeurIPS 2017. [Used for: §2.1, §2.2.1, §2.2.2, §2.2.4, §2.3.1]
 - [Language Models are Unsupervised Multitask Learners](https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf) — Radford et al., OpenAI 2018/2019 (GPT/GPT-2). [Used for: §2.1.2]
 - [Language Models are Few-Shot Learners](https://arxiv.org/abs/2005.14165) — Brown et al., NeurIPS 2020 (GPT-3). [Used for: §2.1.2]
-- [Fast Transformer Decoding: One Write-Head is All You Need](https://arxiv.org/abs/1911.02150) — Shazeer, 2019. [Used for: §2.2.3]
-- [GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints](https://arxiv.org/abs/2305.13245) — Ainslie et al., EMNLP 2023. [Used for: §2.2.3]
-- [DeepSeek-V2: A Strong, Economical, and Efficient Mixture-of-Experts Language Model](https://arxiv.org/abs/2405.04434) — DeepSeek-AI, 2024. [Used for: §2.2.4]
-- [DeepSeek-V3 Technical Report](https://arxiv.org/abs/2412.19437) — DeepSeek-AI, 2024. [Used for: §2.2.4, §2.6.4, §2.6.5]
-- [DeepSeek-V4: Towards Highly Efficient Million-Token Context Intelligence](https://arxiv.org/abs/2606.19348) — DeepSeek-AI, 2025/2026. [Used for: §2.2.5, §2.5.3, §2.6.5]
-- [FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness](https://arxiv.org/abs/2205.14135) — Dao et al., NeurIPS 2022. [Used for: §2.2.6]
-- [FlashAttention-2: Faster Attention with Better Parallelism and Work Partitioning](https://arxiv.org/abs/2307.08691) — Dao, 2023. [Used for: §2.2.6]
+- [Fast Transformer Decoding: One Write-Head is All You Need](https://arxiv.org/abs/1911.02150) — Shazeer, 2019. [Used for: §2.2.5]
+- [GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints](https://arxiv.org/abs/2305.13245) — Ainslie et al., EMNLP 2023. [Used for: §2.2.5]
+- [DeepSeek-V2: A Strong, Economical, and Efficient Mixture-of-Experts Language Model](https://arxiv.org/abs/2405.04434) — DeepSeek-AI, 2024. [Used for: §2.2.6]
+- [DeepSeek-V3 Technical Report](https://arxiv.org/abs/2412.19437) — DeepSeek-AI, 2024. [Used for: §2.2.6, §2.6.4, §2.6.5]
+- [DeepSeek-V4: Towards Highly Efficient Million-Token Context Intelligence](https://arxiv.org/abs/2606.19348) — DeepSeek-AI, 2025/2026. [Used for: §2.2.7, §2.5.3, §2.6.5]
+- [FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness](https://arxiv.org/abs/2205.14135) — Dao et al., NeurIPS 2022. [Used for: §2.2.8]
+- [FlashAttention-2: Faster Attention with Better Parallelism and Work Partitioning](https://arxiv.org/abs/2307.08691) — Dao, 2023. [Used for: §2.2.8]
+- [Are Sixteen Heads Really Better than One?](https://arxiv.org/abs/1905.10650) — Michel et al., NeurIPS 2019. [Used for: §2.2.4]
+- [What Does BERT Look At? An Analysis of BERT's Attention](https://arxiv.org/abs/1906.04341) — Clark et al., ACL 2019. [Used for: §2.2.4]
 - [RoFormer: Enhanced Transformer with Rotary Position Embedding](https://arxiv.org/abs/2104.09864) — Su et al., 2021. [Used for: §2.3.2]
 - [Train Short, Test Long: Attention with Linear Biases Enables Input Length Extrapolation](https://arxiv.org/abs/2108.12409) — Press et al., ACL 2021. [Used for: §2.3.3]
 - [PaLM: Scaling Language Modeling with Pathways](https://arxiv.org/abs/2204.02311) — Chowdhery et al., JMLR 2022. [Used for: §2.4.2, §2.4.7]
