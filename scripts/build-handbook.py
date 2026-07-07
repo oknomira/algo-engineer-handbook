@@ -207,6 +207,7 @@ code {{
     padding: 0.15em 0.4em;
     border-radius: 3px;
     font-size: 0.9em;
+    font-family: 'Cascadia Code', 'Fira Code', 'JetBrains Mono', 'Consolas', 'Courier New', monospace;
 }}
 pre {{
     background: var(--code-bg);
@@ -214,8 +215,19 @@ pre {{
     border-radius: 6px;
     overflow-x: auto;
     border: 1px solid var(--border);
+    font-family: 'DejaVu Sans Mono', 'Liberation Mono', 'Consolas', 'Courier New', monospace, monospace;
+    line-height: 1.3;
+    white-space: pre;
+    font-size: 0.8em;
+    tab-size: 4;
 }}
-pre code {{ background: none; padding: 0; }}
+pre code {{
+    background: none;
+    padding: 0;
+    font-size: inherit;
+    line-height: inherit;
+    white-space: inherit;
+}}
 table {{
     border-collapse: collapse;
     width: 100%;

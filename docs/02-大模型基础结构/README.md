@@ -40,16 +40,16 @@ GPT 系列（Radford et al., 2018; Brown et al., 2020）率先证明 **Decoder-O
                     ┌─────────────────────────┘
                     ▼
          Decoder Layer 内部结构 (× N 层)
-┌──────────────────────────────────────────────────────────┐
-│                                                          │
-│  Input ──▶ [Attention Block] ──▶ [Norm] ──▶ [Add]       │
-│                Self-Attention                            │
-│              + Position Enc                              │
-│                                                          │
-│              ──▶ [FFN Block] ──▶ [Norm] ──▶ [Add] ──▶ Output │
-│               SwiGLU / Gated                            │
-│                                                          │
-└──────────────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────────┐
+│                                                                    │
+│  Input ──▶ [Attention Block] ──▶ [Norm] ──▶ [Add]                 │
+│                Self-Attention                                      │
+│              + Position Enc                                        │
+│                                                                    │
+│              ──▶ [FFN Block] ──▶ [Norm] ──▶ [Add] ──▶ Output      │
+│               SwiGLU / Gated                                      │
+│                                                                    │
+└──────────────────────────────────────────────────────────────────┘
 ```
 
 **关键设计要素**（本章逐节展开）：
