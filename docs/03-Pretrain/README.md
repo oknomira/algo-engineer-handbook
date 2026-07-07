@@ -208,6 +208,54 @@ $$\text{LR}(t) = \begin{cases}
 | **DeepNet Init** | 超深层模型（100+ 层） | 放大残差初始化值，防止激活消失 |
 | **Small Init** | 预训练已稳定的大模型 | 最后一层输出投影初始化为很小的值 |
 
+### 3.5.3 优化器选择 🔥
+
+现代 LLM 预训练中，优化器的选择直接影响训练稳定性和收敛速度。
+
+#### AdamW：当前主流
+
+AdamW（Loshchilov & Hutter, 2019）是几乎所有主流模型（LLaMA、Qwen、DeepSeek、MiMo）的默认优化器：
+
+$$\theta_{t+1} = \theta_t - \eta \cdot \frac{\hat{m}_t}{\sqrt{\hat{v}_t} + \epsilon} - \eta \lambda \theta_t$$
+
+关键参数：$\beta_1 = 0.9$, $\beta_2 = 0.95$（LLaMA 标准），weight decay $\lambda = 0.1$。
+
+#### Muon：新一代动量优化器 🔥
+
+Muon（MomentUm Orthogonalized by Newton-schulz）是 2025 年引起广泛关注的新优化器，已被 GLM-5 和 Kimi-K2 采用。核心创新：对梯度矩阵施加 **Newton-Schulz 正交化**，使梯度更新在矩阵层面上保持更好的方向一致性。
+
+| 特性 | AdamW | Muon |
+|------|-------|------|
+| 梯度处理 | 逐元素缩放（element-wise） | 矩阵级正交化（matrix-wise） |
+| 内存占用 | 2× 参数量（m, v） | 1× 参数量（仅 momentum） |
+| 大 batch 稳定性 | 需要调 $\beta_2$ | 天然更稳定 |
+| 代表模型 | LLaMA, Qwen, DeepSeek | GLM-5, Kimi-K2 |
+| 超参数敏感度 | 中等 | 较低 |
+
+**Muon 的核心思想**：
+
+```
+标准 SGD with Momentum:
+  B_t = μ·B_{t-1} + g_t
+  θ_t = θ_{t-1} - η·B_t
+
+Muon (正交化 momentum):
+  B_t = μ·B_{t-1} + g_t
+  O_t = NewtonSchulz(B_t)   ← 将更新矩阵正交化
+  θ_t = θ_{t-1} - η·O_t
+```
+
+Newton-Schulz 迭代将梯度矩阵投影到正交矩阵空间，保证每次更新在矩阵的各个方向上等距传播，避免了 Adam 在深层网络中常见的梯度方向漂移问题。
+
+> **实践观察**：GLM-5 从 AdamW 切换到 Muon 后，配合参数量翻倍，模型效果有显著提升。这表明优化器的改进可能与模型规模扩展产生协同效应。
+
+| 优化器 | 适用场景 | 代表使用者 |
+|--------|---------|-----------|
+| **AdamW** | 通用首选，成熟稳定 | LLaMA, Qwen, DeepSeek-V3, MiMo |
+| **Muon** | 大模型预训练，追求极致性能 | GLM-5, Kimi-K2 |
+| **MuonClip** | Muon + 梯度裁剪变体 | Kimi-K2 |
+| **Lion** | 内存受限场景 | 部分学术实验 |
+
 ---
 
 ## 3.6 预训练的稳定性

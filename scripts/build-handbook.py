@@ -1,22 +1,23 @@
 #!/usr/bin/env python3.8
 """Build the handbook as a single output artifact.
 
-Uses Node.js + KaTeX (npm) for server-side math rendering.
+Uses client-side KaTeX rendering — KaTeX JS/CSS embedded in the HTML,
+formulas wrapped in <script type="math/tex"> tags, rendered by the browser.
 
 Usage:
     python3.8 scripts/build-handbook.py
 
-Output: handbook.html (in repo root) — self-contained, KaTeX-rendered, ~1.7MB
+Output: handbook.html (in repo root) — self-contained, KaTeX-rendered
 
 For PDF: open handbook.html in any browser → Ctrl+P → Save as PDF.
 (Browser print engines handle large documents better than server-side tools.)
 
 Dependencies:
-    npm:  katex (npm install katex)
+    npm:  katex (npm install katex) — katex.min.js + katex.min.css embedded at build time
     pip:  markdown (python3.8 -m pip install markdown)
 """
 
-import re, os, sys, subprocess
+import re, os, sys
 from datetime import datetime
 
 try:
@@ -27,7 +28,6 @@ except ImportError:
 
 BASE = os.path.join(os.path.dirname(__file__), '..', 'docs')
 OUT = os.path.join(os.path.dirname(__file__), '..')
-RENDER_JS = os.path.join(os.path.dirname(__file__), 'render-math.js')
 
 CHAPTERS = [
     ('01-数学基础', '01 数学基础'),
@@ -47,26 +47,16 @@ CHAPTERS = [
 ]
 
 
-def katex_render(latex, display=False):
-    """Render LaTeX to HTML via Node.js KaTeX."""
-    args = ['node', RENDER_JS]
-    if display:
-        args.append('--display')
-    try:
-        r = subprocess.run(args, input=latex, capture_output=True, text=True, timeout=10)
-        if r.returncode == 0:
-            return r.stdout.replace('\n', ' ')
-        else:
-            return f'<span class="katex-error">[KaTeX: {r.stderr.strip()[:80]}]</span>'
-    except Exception as e:
-        return f'<span class="katex-error">[KaTeX: {str(e)[:80]}]</span>'
+def wrap_math_client(text):
+    """Wrap LaTeX formulas in <script type='math/tex'> tags for client-side KaTeX.
 
-
-def render_math(text):
-    """Render inline $...$ and block $$...$$ with server-side KaTeX (Node.js)."""
+    Block formulas $$...$$ → <script type="math/tex; mode=display">
+    Inline formulas $...$ → <script type="math/tex">
+    The browser renders them with the embedded KaTeX JS on page load.
+    """
     # Block formulas: $$...$$
     def repl_block(m):
-        return katex_render(m.group(1), display=True)
+        return f'<script type="math/tex; mode=display">{m.group(1)}</script>'
 
     text = re.sub(r'\$\$(.+?)\$\$', repl_block, text, flags=re.DOTALL)
 
@@ -75,7 +65,7 @@ def render_math(text):
         inner = m.group(1)
         if len(inner.strip()) < 1 or any(k in inner.lower() for k in ['http', 'cdn', '.py', '.md']):
             return m.group(0)
-        return katex_render(inner, display=False)
+        return f'<script type="math/tex">{inner}</script>'
 
     text = re.sub(r'(?<!\$)\$(?!\$)(.+?)\$(?!\$)', repl_inline, text)
     return text
@@ -101,8 +91,8 @@ def convert_chapter(ch_dir, ch_title):
         if m:
             heading_texts.append(m.group(1).strip())
 
-    # Render KaTeX formulas before markdown conversion
-    md_content = render_math(md_content)
+    # Wrap LaTeX formulas for client-side KaTeX rendering
+    md_content = wrap_math_client(md_content)
 
     # Convert markdown to HTML
     html = markdown.markdown(
@@ -125,13 +115,20 @@ def build_html():
     """Build single-page HTML."""
     date_str = datetime.utcnow().strftime("%Y-%m-%d")
 
-    # Read KaTeX CSS for math rendering (hides katex-mathml raw LaTeX)
-    katex_css_path = os.path.join(os.path.dirname(__file__), '..', 'node_modules', 'katex', 'dist', 'katex.min.css')
+    # Read KaTeX CSS and JS for client-side math rendering
+    katex_dir = os.path.join(os.path.dirname(__file__), '..', 'node_modules', 'katex', 'dist')
+    katex_css_path = os.path.join(katex_dir, 'katex.min.css')
+    katex_js_path = os.path.join(katex_dir, 'katex.min.js')
     try:
         with open(katex_css_path) as f:
             katex_css = f.read()
     except FileNotFoundError:
         katex_css = '/* KaTeX CSS not found */'
+    try:
+        with open(katex_js_path) as f:
+            katex_js = f.read()
+    except FileNotFoundError:
+        katex_js = '/* KaTeX JS not found */'
 
     chapters_html = []
     toc_entries = []
@@ -368,6 +365,10 @@ img {{ max-width: 100%; }}
 }}
 /* === KaTeX CSS (embedded from npm katex) === */
 {katex_css}
+/* === Client-side KaTeX style tweaks === */
+.katex-display {{ overflow-x: auto; overflow-y: hidden; }}
+.katex-display > .katex {{ max-width: 100%; }}
+.katex-error {{ color: #f85149; font-style: italic; }}
 </style>
 </head>
 <body>
@@ -386,24 +387,36 @@ img {{ max-width: 100%; }}
     <p>算法工程师知识技能手册 · 构建于 {date_str} · 共 {len(CHAPTERS)} 章</p>
 </div>
 </div>
+
+<!-- === KaTeX JS (embedded for client-side rendering) === -->
+<script>
+{katex_js}
+</script>
+<script>
+(function() {{
+    var formulas = document.querySelectorAll('script[type^="math/tex"]');
+    for (var i = 0; i < formulas.length; i++) {{
+        var el = formulas[i];
+        var display = el.type.indexOf('display') !== -1;
+        var span = document.createElement('span');
+        el.parentNode.replaceChild(span, el);
+        try {{
+            katex.render(el.textContent, span, {{
+                displayMode: display,
+                throwOnError: false
+            }});
+        }} catch(e) {{
+            span.textContent = '[KaTeX: ' + e.message.slice(0, 80) + ']';
+            span.className = 'katex-error';
+        }}
+    }}
+}})();
+</script>
 </body>
 </html>'''
 
 
 def main():
-    # Verify Node.js + KaTeX available
-    try:
-        r = subprocess.run(['node', RENDER_JS], input='x^2', capture_output=True, text=True, timeout=5)
-        if r.returncode != 0:
-            print("⚠️  Node.js KaTeX not working — install with: npm install katex")
-            print(f"    Error: {r.stderr.strip()}")
-    except FileNotFoundError:
-        print("⚠️  Node.js not found — install Node.js first")
-        sys.exit(1)
-    except Exception as e:
-        print(f"⚠️  Node.js test failed: {e}")
-        sys.exit(1)
-
     print('Building handbook...')
     html = build_html()
 
@@ -412,11 +425,10 @@ def main():
         f.write(html)
     print(f'✅ {html_path} ({len(html):,} bytes)')
 
-    ok = html.count('class="katex"')
-    err = html.count('class="katex-error"')
-    print(f'📐 {ok} formulas rendered, {err} errors')
-    if err:
-        print('   Run: grep -oP "\\[KaTeX: [^\\]]+" handbook.html')
+    inline = html.count('type="math/tex"') - html.count('type="math/tex;')
+    display = html.count('mode=display')
+    total = inline + display
+    print(f'📐 {total} formulas wrapped ({inline} inline, {display} display) — rendered client-side by browser')
     print('Done.')
 
 

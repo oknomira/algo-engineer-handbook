@@ -360,6 +360,169 @@ FlashAttention:
 
 （参考：Dao et al., 2022, "FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness" [2205.14135]；Dao, 2023, "FlashAttention-2: Faster Attention with Better Parallelism and Work Partitioning" [2307.08691]）
 
+### 2.2.9 稀疏注意力机制全景 🔥
+
+MoE 架构日趋成熟后，2025 年各大厂商的注意力优化重新回到 Attention 层本身。当序列长度达到 128K 甚至 1M 级别时，标准 Attention 的 $O(n^2)$ 复杂度和 KV Cache 的 $O(n)$ 显存成为核心瓶颈。稀疏注意力（Sparse Attention）通过只计算部分 QK 对的注意力分数，在精度损失可控的前提下大幅降低计算量和显存。
+
+截至 2025 年中，稀疏注意力的实现路线收敛为三大方向：
+
+```
+稀疏注意力三大路线
+
+┌─────────────────┐  ┌──────────────────┐  ┌───────────────────┐
+│  SWA 截断        │  │  Top-K 筛选       │  │  压缩             │
+│  (Sliding Window)│  │  (Token/Block级)  │  │  (Linear Attn)    │
+├─────────────────┤  ├──────────────────┤  ├───────────────────┤
+│ 固定窗口大小      │  │ 动态选择重要 token │  │ 低秩/核函数近似    │
+│ KV Cache O(W)    │  │ KV Cache O(top-k) │  │ KV Cache O(压缩后) │
+├─────────────────┤  ├──────────────────┤  ├───────────────────┤
+│ MiMo (128-token) │  │ DSA (token级)     │  │ MLA (低秩压缩)     │
+│ Infini-Attention │  │ MoBA (block级)    │  │ GatedDeltaNet     │
+│                  │  │ MSA (GPU优化)     │  │ KDA               │
+│                  │  │ HySparse (Oracle) │  │ Lightning Attn    │
+└─────────────────┘  └──────────────────┘  └───────────────────┘
+```
+
+#### DSA / LSA：DeepSeek 稀疏注意力（Token 级 Top-K）
+
+DeepSeek-V4 系列（arXiv 2606.19348）引入 **CSA + HCA** 混合注意力（详见 §2.2.7），而其后续工作 **FlashMemory-DeepSeek-V4**（arXiv 2606.09079）进一步提出 **Lookahead Sparse Attention (LSA)**——一种更激进的 token 级稀疏方案。
+
+LSA 的核心：用一个 **Neural Memory Indexer** 主动预测未来的上下文需求，仅保留 query-critical 的 KV chunk 在 GPU 显存中。
+
+```
+LSA 工作流程
+
+  Neural Memory Indexer
+    ├── 学习预测：哪些历史 token 对未来 query 重要
+    ├── 输出：Query-Critical KV Chunks
+    └── 仅保留预测的 chunks 在 GPU 显存
+                │
+                ▼
+  Sparse Attention（仅对保留的 chunks 计算）
+    ├── KV Cache 大幅缩减
+    └── 1M token 上下文中，仅需 10% KV Cache
+```
+
+**DeepSeek-V4 的关键数据**（来自论文）：
+
+| 指标 | DeepSeek-V4-Pro | DeepSeek-V4-Flash |
+|------|:--------------:|:-----------------:|
+| 总参数量 | 1.6T | 284B |
+| 激活参数量 | 49B | 13B |
+| 上下文长度 | 1M tokens | 1M tokens |
+| 注意力架构 | CSA + HCA | CSA + HCA |
+| 优化器 | Muon | Muon |
+| 预训练数据 | 32T+ tokens | 32T+ tokens |
+| vs V3.2 (1M ctx) | 27% FLOPs, 10% KV Cache | — |
+
+#### MoBA：MoE Block Attention（Block 级 Top-K）
+
+MoBA（Mixture of Block Attention）将稀疏注意力的粒度从 token 提升到 **block**。受 MoE 路由机制启发，将 KV 序列划分为固定大小的块，通过 gating 网络选择最相关的块参与注意力计算。
+
+```
+MoBA 工作流程
+
+  KV 序列 ──▶ 划分 Block(大小 B) ──▶ [Block1] [Block2] ... [BlockN]
+                                          │
+                    ┌─────────────────────┘
+                    ▼
+  Query tokens ──▶ Gating Network ──▶ Block 选择概率
+                         │
+                         │ Mean-Pool(Q) dot Mean-Pool(K_block)
+                         ▼
+                    Top-K blocks 选中
+                         │
+                         ▼
+              Sparse Attention (仅选中的 blocks)
+```
+
+**MoBA 的关键设计**：
+
+| 设计点 | 方案 | 说明 |
+|--------|------|------|
+| 块大小 | 通常 64–256 tokens | 平衡粒度和效率 |
+| 得分计算 | Mean-Pool(Q) · Mean-Pool(K_block) | 块级别的点积相似度 |
+| K 值 | 通常 4–16 个块 | 覆盖 25%–100% 的上下文 |
+| 优势 | 块级连续访问 | GPU 友好的内存访问模式 |
+
+#### MSA：MiniMax Sparse Attention（GPU 优化 Block 级）
+
+MiniMax-M3 的 MSA 针对 GPU 硬件特性做了专门优化：
+
+- **Max-Pool 打分**：使用块内 Key 的 max-pool（而非 MoBA 的 mean-pool）计算 Query-Block 相似度。Max-pool 对异常值更敏感，能更好地捕捉关键 token
+- **Exp-Free Top-K**：直接用原始得分排序取 top-k，**跳过 softmax** 归一化步骤，在 GPU 上节省显著的算力
+- **Block 级连续访问**：选中的块在显存中连续排列，最大化 GPU 带宽利用率
+
+#### HySparse：复用全注意力分数作 Oracle
+
+HySparse 的核心创新——**零额外计算的 token 选择**：
+
+```
+HySparse 架构
+
+  全注意力层 (Full Attention)
+    ├── 正常计算 QK^T → 得到完整注意力分数
+    ├── 聚合为 Block-level scores
+    └── 传递给后续稀疏层作为 Oracle
+                │
+                ▼
+  稀疏注意力层 × N (Sparse Attention)
+    ├── 复用上一全注意力层的 block scores
+    ├── Top-K 选择重要 blocks
+    ├── 仅对被选 blocks 计算注意力
+    ├── SWA 分支：小窗口滑动注意力（保持局部上下文）
+    └── 融合：Sparse(全局) + SWA(局部) → 输出
+```
+
+**跨层 KV Cache 共享**：稀疏注意力层直接复用前一个全注意力层的 KV Cache，自身不产生新的全局 KV 存储——显著降低长序列推理的显存占用。
+
+| 维度 | LSA | MoBA | MSA | **HySparse** |
+|------|-----|------|-----|-------------|
+| 选择机制 | Neural Indexer 预测 | Gating 路由 | Max-Pool 无 softmax | **复用已有分数** |
+| 额外参数 | 需要（Indexer） | 需要（Gating） | 不需要 | **零** |
+| 额外计算 | 中等 | 中等 | 低 | **仅 Top-K** |
+| KV Cache | 10% of full | 每层独立 | 每层独立 | **跨层共享** |
+| 粒度 | Token 级 | Block 级 | Block 级 | Block 级 |
+
+#### GatedDeltaNet / KDA：线性注意力路线
+
+在 SWA 和 Top-K 之外，第三条路线是通过**线性注意力**（Linear Attention）将 $O(n^2)$ 降为 $O(n)$：
+
+- **GatedDeltaNet (GDN)**：在 DeltaNet 基础上引入门控机制，通过状态空间模型（SSM）隐式压缩历史信息。每次更新只维护一个固定大小的隐藏状态，复杂度与序列长度线性相关
+- **KDA（Kernelized Delta Attention）**：用核方法近似 softmax 注意力，将 $QK^T$ 的计算转化为核函数的内积，避免显式计算 $n \times n$ 矩阵
+- **Lightning Attention**：MiniCPM-5 采用的技术路线——将 softmax 注意力转换为线性复杂度的 Lightning Attention，成本极低
+
+> **线性注意力的权衡**：不可避免会造成信息丢失，在超长任务中对效果影响较大。目前更多用于推理效率要求极高的场景（如端侧部署），而非追求极致精度的训练场景。
+
+#### 各模型注意力方案速查
+
+| 模型 | 注意力方案 | 类别 | 特点 |
+|------|-----------|------|------|
+| DeepSeek-V4 | CSA + HCA + LSA | Top-K + 压缩 | 1.6T/49B, Muon, 1M ctx, 10% KV Cache |
+| MiMo-V2 | SWA:GQA = 5:1 | SWA 截断 | 128 token 窗口 + Attention Sink Bias |
+| GLM-5 | MLA → DSA | 压缩 → Top-K | 架构演进：GQA→MLA→DSA |
+| MiniMax-M3 | MSA | Block Top-K | Max-Pool + exp-free top-k |
+| Kimi-K2 | MLA + MuonClip | 压缩 | MLA 低秩压缩 |
+| Qwen 3.5 | Gated-Attention | 门控 | 全系列采用门控注意力 |
+| MiniCPM-5 | InfLLM-V2 + Lightning Attn | Top-K + 线性 | 混合：稀疏 + 线性注意力 |
+| 美团 LongCat | MLA 架构 | 压缩 | 借鉴 DeepSeek MLA |
+
+---
+
+### 2.2.10 注意力机制选型总结
+
+| 方案 | 复杂度 | KV Cache | 精度损失 | 最适合 |
+|------|--------|---------|---------|--------|
+| MHA（全注意力） | $O(n^2 d)$ | $O(nhd)$ | 无 | 训练、短序列 |
+| GQA | $O(n^2 d_k)$ | $O(n g d_k)$ | 极小 | 推理优化 |
+| MLA | $O(n^2 d_{\text{latent}})$ | $O(n d_{\text{latent}})$ | 极小 | 推理 + 长上下文 |
+| SWA | $O(n W d)$ | $O(W h d)$ | 中（丢失远距离） | 超长序列推理 |
+| LSA（Token Top-K） | $O(n K d)$ | $O(K h d)$ (10%) | 低 | 训练 + 推理 |
+| MoBA/MSA（Block Top-K） | $O(n K B d)$ | $O(K B h d)$ | 低 | GPU 推理 |
+| HySparse（Oracle） | $O(n K B d)$ | 跨层共享 | 低 | 最佳效率比 |
+| GatedDeltaNet/KDA | $O(n d^2)$ | $O(d^2)$ | 中–高 | 端侧/极致效率 |
+| FlashAttention | $O(n^2 d)$ | $O(n h d)$ | 无 | 训练标配 |
+
 ---
 
 ## 2.3 位置编码
@@ -837,3 +1000,29 @@ MoE 与 §2.2.7 节介绍的 CSA/HCA 混合注意力协同工作，使 V4-Pro �
 - [Qwen2.5 Technical Report](https://arxiv.org/abs/2412.15115) — Bai et al., 2024. [Used for: §2.7]
 
 > ⚠️ CSA/HCA 的完整算法细节待 DeepSeek-V4 论文全文发布后进一步核实。§2.6.5 中 V4 的专家数、Top-K 等参数目前仅有社区推测，官方未正式披露。
+
+### 2.6.6 极致稀疏 MoE：Sigma-MoE-Tiny 🔥
+
+Sigma-MoE-Tiny（2025.12）探索了 MoE 稀疏度的极限——**96 个专家中每 token 仅激活 1 个**，总参数 20B 仅激活 0.5B，达到 40:1 的总激活比，为当前开源模型的最高稀疏度。
+
+```
+Sigma-MoE-Tiny 架构
+
+  Token ──▶ Router ──▶ 96 个专家 ──▶ 选 1 个 ──▶ FFN 计算
+                │
+                │ 渐进式稀疏化训练
+                ▼
+        初期：低层激活更多专家（如 4 个）
+        后期：逐步过渡到目标稀疏度（1 个）
+```
+
+**核心挑战与解决方案**：
+
+| 挑战 | 方案 |
+|------|------|
+| 低层负载均衡损失失效 | 训练初期在低层激活更多专家（如 4 个），后期逐步过渡到 1 个 |
+| 路由坍缩 | 渐进式稀疏化训练策略 + 辅助负载均衡损失 |
+| 推理效率 | GQA + QK-Norm，减少注意力计算量 |
+| 长上下文扩展 | 多阶段课程学习：4K → 128K，逐步扩展序列长度 |
+
+**关键启示**：当 MoE 稀疏度达到极致时，传统的负载均衡损失（Load Balance Loss）在低层会失效——因为低层特征尚未分化，所有 token 倾向于选择同一个专家。渐进式稀疏化（progressive sparsification）是解决这一问题的有效策略。
