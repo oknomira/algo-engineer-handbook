@@ -293,43 +293,7 @@ $$
 
 （参考：DeepSeek-AI, 2024, "DeepSeek-V2: A Strong, Economical, and Efficient Mixture-of-Experts Language Model" [2405.04434]；DeepSeek-AI, 2024, "DeepSeek-V3 Technical Report" [2412.19437]）
 
-### 2.2.7 DeepSeek-V4 Hybrid Attention: CSA + HCA 🔥
-
-DeepSeek-V4（2025/2026）在 MLA 基础上进一步革新，提出 **混合注意力架构**（Hybrid Attention），由两种压缩注意力机制组成：
-
-#### Compressed Sparse Attention (CSA)
-
-- 对 KV Cache 沿序列维度进行**查询相关的稀疏压缩**
-- 压缩率 $m$ 约为 4 倍
-- 通过选择性地保留与当前 Query 最相关的 KV 压缩块来实现稀疏性
-- 等价于一种**查询相关的 Top-K 压缩注意力**
-
-#### Heavily Compressed Attention (HCA)
-
-- 与 CSA 相同的压缩理念，但**压缩率更为激进**
-- 压缩率 $m' = 128$，即 128 个 KV 压缩为 1 个表征
-- 保留 dense attention（不稀疏化），但因为压缩率极高，计算量大幅降低
-- 适用于捕获全局粗略语义，而非细粒度局部模式
-
-**CSA + HCA 混合工作流**：
-
-```
-给定 100 万 token 输入:
-  CSA:  1M / 4 ≈ 250K compressed tokens (细粒度，局部)
-  HCA:  1M / 128 ≈ 7.8K compressed tokens (粗粒度，全局)
-两者输出拼接后参与后续计算
-```
-
-**效果**（DeepSeek-V4 报告）：
-- 百万 token 上下文推理时，仅需 V3 的 **27% 单 token 推理 FLOPs**
-- KV Cache 降至 V3 的 **10%**
-- 1M 上下文成为常规可用资源
-
-> ⚠️ CSA 和 HCA 的完整算法细节待 DeepSeek-V4 论文全文（arXiv:2606.19348 — 当前为摘要版）。已有信息：CSA 利用 Query-Key 相似度选择 Top-K 压缩块，HCA 采用固定压缩率 128x 的 dense pooling。
-
-（参考：DeepSeek-AI, 2025/2026, "DeepSeek-V4: Towards Highly Efficient Million-Token Context Intelligence" [2606.19348]）
-
-### 2.2.8 FlashAttention 系列
+### 2.2.7 FlashAttention 系列
 
 FlashAttention（Dao et al., 2022–2024）是 Attention 计算的一种 **IO-aware** 精确实现，在不近似 Attention 结果的前提下显著加速训练和推理。
 
@@ -360,7 +324,7 @@ FlashAttention:
 
 （参考：Dao et al., 2022, "FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness" [2205.14135]；Dao, 2023, "FlashAttention-2: Faster Attention with Better Parallelism and Work Partitioning" [2307.08691]）
 
-### 2.2.9 稀疏注意力机制全景 🔥
+### 2.2.8 稀疏注意力机制全景 🔥
 
 MoE 架构日趋成熟后，2025 年各大厂商的注意力优化重新回到 Attention 层本身。当序列长度达到 128K 甚至 1M 级别时，标准 Attention 的 $O(n^2)$ 复杂度和 KV Cache 的 $O(n)$ 显存成为核心瓶颈。稀疏注意力（Sparse Attention）通过只计算部分 QK 对的注意力分数，在精度损失可控的前提下大幅降低计算量和显存。
 
@@ -385,7 +349,7 @@ MoE 架构日趋成熟后，2025 年各大厂商的注意力优化重新回到 A
 
 #### DSA / LSA：DeepSeek 稀疏注意力（Token 级 Top-K）
 
-DeepSeek-V4 系列（arXiv 2606.19348）引入 **CSA + HCA** 混合注意力（详见 §2.2.7），而其后续工作 **FlashMemory-DeepSeek-V4**（arXiv 2606.09079）进一步提出 **Lookahead Sparse Attention (LSA)**——一种更激进的 token 级稀疏方案。
+DeepSeek-V4 系列（arXiv 2606.19348）引入 **CSA + HCA** 混合注意力（详见 §2.2.9），而其后续工作 **FlashMemory-DeepSeek-V4**（arXiv 2606.09079）进一步提出 **Lookahead Sparse Attention (LSA)**——一种更激进的 token 级稀疏方案。
 
 LSA 的核心：用一个 **Neural Memory Indexer** 主动预测未来的上下文需求，仅保留 query-critical 的 KV chunk 在 GPU 显存中。
 
@@ -508,6 +472,42 @@ HySparse 架构
 | 美团 LongCat | MLA 架构 | 压缩 | 借鉴 DeepSeek MLA |
 
 ---
+
+### 2.2.9 DeepSeek-V4 Hybrid Attention: CSA + HCA 🔥
+
+DeepSeek-V4（2025/2026）在 MLA 基础上进一步革新，提出 **混合注意力架构**（Hybrid Attention），由两种压缩注意力机制组成：
+
+#### Compressed Sparse Attention (CSA)
+
+- 对 KV Cache 沿序列维度进行**查询相关的稀疏压缩**
+- 压缩率 $m$ 约为 4 倍
+- 通过选择性地保留与当前 Query 最相关的 KV 压缩块来实现稀疏性
+- 等价于一种**查询相关的 Top-K 压缩注意力**
+
+#### Heavily Compressed Attention (HCA)
+
+- 与 CSA 相同的压缩理念，但**压缩率更为激进**
+- 压缩率 $m' = 128$，即 128 个 KV 压缩为 1 个表征
+- 保留 dense attention（不稀疏化），但因为压缩率极高，计算量大幅降低
+- 适用于捕获全局粗略语义，而非细粒度局部模式
+
+**CSA + HCA 混合工作流**：
+
+```
+给定 100 万 token 输入:
+  CSA:  1M / 4 ≈ 250K compressed tokens (细粒度，局部)
+  HCA:  1M / 128 ≈ 7.8K compressed tokens (粗粒度，全局)
+两者输出拼接后参与后续计算
+```
+
+**效果**（DeepSeek-V4 报告）：
+- 百万 token 上下文推理时，仅需 V3 的 **27% 单 token 推理 FLOPs**
+- KV Cache 降至 V3 的 **10%**
+- 1M 上下文成为常规可用资源
+
+> ⚠️ CSA 和 HCA 的完整算法细节待 DeepSeek-V4 论文全文（arXiv:2606.19348 — 当前为摘要版）。已有信息：CSA 利用 Query-Key 相似度选择 Top-K 压缩块，HCA 采用固定压缩率 128x 的 dense pooling。
+
+（参考：DeepSeek-AI, 2025/2026, "DeepSeek-V4: Towards Highly Efficient Million-Token Context Intelligence" [2606.19348]）
 
 ### 2.2.10 注意力机制选型总结
 
@@ -949,9 +949,36 @@ DeepSeekMoE Layer:
 | 总专家数 | 256 (路由) + 1 (共享) | 未公开（大幅增加） |
 | Top-K | 8 | 未公开 |
 
-MoE 与 §2.2.7 节介绍的 CSA/HCA 混合注意力协同工作，使 V4-Pro 达到 1.6T 参数量但仅激活 49B，推理效率极高。
+MoE 与 §2.2.9 节介绍的 CSA/HCA 混合注意力协同工作，使 V4-Pro 达到 1.6T 参数量但仅激活 49B，推理效率极高。
 
 ---
+
+### 2.6.6 极致稀疏 MoE：Sigma-MoE-Tiny 🔥
+
+Sigma-MoE-Tiny（2025.12）探索了 MoE 稀疏度的极限——**96 个专家中每 token 仅激活 1 个**，总参数 20B 仅激活 0.5B，达到 40:1 的总激活比，为当前开源模型的最高稀疏度。
+
+```
+Sigma-MoE-Tiny 架构
+
+  Token ──▶ Router ──▶ 96 个专家 ──▶ 选 1 个 ──▶ FFN 计算
+                │
+                │ 渐进式稀疏化训练
+                ▼
+        初期：低层激活更多专家（如 4 个）
+        后期：逐步过渡到目标稀疏度（1 个）
+```
+
+**核心挑战与解决方案**：
+
+| 挑战 | 方案 |
+|------|------|
+| 低层负载均衡损失失效 | 训练初期在低层激活更多专家（如 4 个），后期逐步过渡到 1 个 |
+| 路由坍缩 | 渐进式稀疏化训练策略 + 辅助负载均衡损失 |
+| 推理效率 | GQA + QK-Norm，减少注意力计算量 |
+| 长上下文扩展 | 多阶段课程学习：4K → 128K，逐步扩展序列长度 |
+
+**关键启示**：当 MoE 稀疏度达到极致时，传统的负载均衡损失（Load Balance Loss）在低层会失效——因为低层特征尚未分化，所有 token 倾向于选择同一个专家。渐进式稀疏化（progressive sparsification）是解决这一问题的有效策略。
+
 
 ## 2.7 现代主流 LLM 架构对比
 
@@ -981,9 +1008,9 @@ MoE 与 §2.2.7 节介绍的 CSA/HCA 混合注意力协同工作，使 V4-Pro �
 - [GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints](https://arxiv.org/abs/2305.13245) — Ainslie et al., EMNLP 2023. [Used for: §2.2.5]
 - [DeepSeek-V2: A Strong, Economical, and Efficient Mixture-of-Experts Language Model](https://arxiv.org/abs/2405.04434) — DeepSeek-AI, 2024. [Used for: §2.2.6]
 - [DeepSeek-V3 Technical Report](https://arxiv.org/abs/2412.19437) — DeepSeek-AI, 2024. [Used for: §2.2.6, §2.6.4, §2.6.5]
-- [DeepSeek-V4: Towards Highly Efficient Million-Token Context Intelligence](https://arxiv.org/abs/2606.19348) — DeepSeek-AI, 2025/2026. [Used for: §2.2.7, §2.5.3, §2.6.5]
-- [FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness](https://arxiv.org/abs/2205.14135) — Dao et al., NeurIPS 2022. [Used for: §2.2.8]
-- [FlashAttention-2: Faster Attention with Better Parallelism and Work Partitioning](https://arxiv.org/abs/2307.08691) — Dao, 2023. [Used for: §2.2.8]
+- [DeepSeek-V4: Towards Highly Efficient Million-Token Context Intelligence](https://arxiv.org/abs/2606.19348) — DeepSeek-AI, 2025/2026. [Used for: §2.2.9, §2.5.3, §2.6.5]
+- [FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness](https://arxiv.org/abs/2205.14135) — Dao et al., NeurIPS 2022. [Used for: §2.2.7]
+- [FlashAttention-2: Faster Attention with Better Parallelism and Work Partitioning](https://arxiv.org/abs/2307.08691) — Dao, 2023. [Used for: §2.2.7]
 - [Are Sixteen Heads Really Better than One?](https://arxiv.org/abs/1905.10650) — Michel et al., NeurIPS 2019. [Used for: §2.2.4]
 - [What Does BERT Look At? An Analysis of BERT's Attention](https://arxiv.org/abs/1906.04341) — Clark et al., ACL 2019. [Used for: §2.2.4]
 - [RoFormer: Enhanced Transformer with Rotary Position Embedding](https://arxiv.org/abs/2104.09864) — Su et al., 2021. [Used for: §2.3.2]
@@ -1000,29 +1027,3 @@ MoE 与 §2.2.7 节介绍的 CSA/HCA 混合注意力协同工作，使 V4-Pro �
 - [Qwen2.5 Technical Report](https://arxiv.org/abs/2412.15115) — Bai et al., 2024. [Used for: §2.7]
 
 > ⚠️ CSA/HCA 的完整算法细节待 DeepSeek-V4 论文全文发布后进一步核实。§2.6.5 中 V4 的专家数、Top-K 等参数目前仅有社区推测，官方未正式披露。
-
-### 2.6.6 极致稀疏 MoE：Sigma-MoE-Tiny 🔥
-
-Sigma-MoE-Tiny（2025.12）探索了 MoE 稀疏度的极限——**96 个专家中每 token 仅激活 1 个**，总参数 20B 仅激活 0.5B，达到 40:1 的总激活比，为当前开源模型的最高稀疏度。
-
-```
-Sigma-MoE-Tiny 架构
-
-  Token ──▶ Router ──▶ 96 个专家 ──▶ 选 1 个 ──▶ FFN 计算
-                │
-                │ 渐进式稀疏化训练
-                ▼
-        初期：低层激活更多专家（如 4 个）
-        后期：逐步过渡到目标稀疏度（1 个）
-```
-
-**核心挑战与解决方案**：
-
-| 挑战 | 方案 |
-|------|------|
-| 低层负载均衡损失失效 | 训练初期在低层激活更多专家（如 4 个），后期逐步过渡到 1 个 |
-| 路由坍缩 | 渐进式稀疏化训练策略 + 辅助负载均衡损失 |
-| 推理效率 | GQA + QK-Norm，减少注意力计算量 |
-| 长上下文扩展 | 多阶段课程学习：4K → 128K，逐步扩展序列长度 |
-
-**关键启示**：当 MoE 稀疏度达到极致时，传统的负载均衡损失（Load Balance Loss）在低层会失效——因为低层特征尚未分化，所有 token 倾向于选择同一个专家。渐进式稀疏化（progressive sparsification）是解决这一问题的有效策略。
