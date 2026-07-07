@@ -218,7 +218,7 @@ img { max-width: 100%; }
 <body>
 <nav class="sidebar">
     <h3>📖 目录</h3>
-    <ul><li><details><summary><a href="#01-数学基础">01 数学基础</a></summary><ul class="sub-toc"><li class="sub-item"><a href="#111">1.1.1 向量与矩阵基础</a></li><li class="sub-item"><a href="#112">1.1.2 矩阵分解</a></li><li class="sub-item"><a href="#113">1.1.3 矩阵微积分</a></li><li class="sub-item"><a href="#114">1.1.4 注意力中的线性代数</a></li><li class="sub-item"><a href="#121">1.2.1 基础分布与采样</a></li><li class="sub-item"><a href="#122-mle-cross-entropy-ppl">1.2.2 从 MLE 到 Cross-Entropy 到 PPL</a></li><li class="sub-item"><a href="#123-kl">1.2.3 KL 散度</a></li><li class="sub-item"><a href="#124-monte-carlo">1.2.4 Monte Carlo 与重要性采样</a></li><li class="sub-item"><a href="#131">1.3.1 熵与互信息</a></li><li class="sub-item"><a href="#132-tokenization">1.3.2 编码与 Tokenization 的信息论视角</a></li><li class="sub-item"><a href="#141">1.4.1 一阶优化算法</a></li><li class="sub-item"><a href="#142">1.4.2 学习率调度</a></li><li class="sub-item"><a href="#143">1.4.3 损失景观</a></li><li class="sub-item"><a href="#144-kl">1.4.4 约束优化与 KL 约束</a></li><li class="sub-item"><a href="#151">1.5.1 链式法则与反向传播</a></li><li class="sub-item"><a href="#152-softmax">1.5.2 Softmax 梯度</a></li><li class="sub-item"><a href="#153-taylor">1.5.3 Taylor 展开与量化</a></li></ul></details></li><li><details><summary><a href="#02-大模型基础结构">02 大模型基础结构</a></summary><ul class="sub-toc"><li class="sub-item"><a href="#211-transformer">2.1.1 原始 Transformer</a></li><li class="sub-item"><a href="#212-llm-decoder-only">2.1.2 为什么 LLM 全面转向 Decoder-Only？</a></li><li class="sub-item"><a href="#213-decoder-only">2.1.3 现代 Decoder-Only 架构总览</a></li><li class="sub-item"><a href="#221-attention-qkv">2.2.1 Attention 的直觉：Q/K/V 检索类比</a></li><li class="sub-item"><a href="#222-scaled-dot-product-attention">2.2.2 Scaled Dot-Product Attention</a></li><li class="sub-item"><a href="#223-causal-maskdecoder-only">2.2.3 Causal Mask：Decoder-Only 的基石</a></li><li class="sub-item"><a href="#224-multi-head-attentionmha">2.2.4 Multi-Head Attention（MHA）</a></li><li class="sub-item"><a href="#225-mqa-gqa">2.2.5 注意力变体：MQA / GQA</a></li><li class="sub-item"><a href="#226-multi-head-latent-attention-mla">2.2.6 Multi-Head Latent Attention (MLA)</a></li><li class="sub-item"><a href="#227-deepseek-v4-hybrid-attention-csa-hca">2.2.7 DeepSeek-V4 Hybrid Attention: CSA + HCA 🔥</a></li><li class="sub-item"><a href="#228-flashattention">2.2.8 FlashAttention 系列</a></li><li class="sub-item"><a href="#231-transformer">2.3.1 绝对位置编码（原始 Transformer）</a></li><li class="sub-item"><a href="#232-rotary-position-embedding-rope">2.3.2 Rotary Position Embedding (RoPE) ⭐</a></li><li class="sub-item"><a href="#233-alibi">2.3.3 ALiBi</a></li><li class="sub-item"><a href="#241-ffn-transformer">2.4.1 FFN 在 Transformer 中的角色</a></li><li class="sub-item"><a href="#242">2.4.2 激活函数的作用与数学意义</a></li><li class="sub-item"><a href="#243-ffn-relu">2.4.3 标准 FFN 与 ReLU</a></li><li class="sub-item"><a href="#244-gelugaussian-error-linear-unit">2.4.4 GELU（Gaussian Error Linear Unit）</a></li><li class="sub-item"><a href="#245-swish-silu">2.4.5 Swish / SiLU</a></li><li class="sub-item"><a href="#246-gated-ffn-swiglu">2.4.6 Gated FFN 与 SwiGLU</a></li><li class="sub-item"><a href="#247-relu-gelu-swiglu">2.4.7 激活函数选型：ReLU → GELU → SwiGLU 的演进</a></li><li class="sub-item"><a href="#251-layernorm-vs-rmsnorm">2.5.1 LayerNorm vs RMSNorm</a></li><li class="sub-item"><a href="#252-pre-norm-vs-post-norm">2.5.2 Pre-Norm vs Post-Norm</a></li><li class="sub-item"><a href="#253-manifold-constrained-hyper-connections-mhc">2.5.3 Manifold-Constrained Hyper-Connections (mHC) 🔥</a></li><li class="sub-item"><a href="#261-moe">2.6.1 MoE 基础原理</a></li><li class="sub-item"><a href="#262-load-balancing-loss">2.6.2 Load Balancing Loss</a></li><li class="sub-item"><a href="#263-moe">2.6.3 MoE 架构演进</a></li><li class="sub-item"><a href="#264-moedeepseekmoe">2.6.4 细粒度 MoE（DeepSeekMoE）</a></li><li class="sub-item"><a href="#265-deepseek-v3v4-moe">2.6.5 DeepSeek-V3/V4 的 MoE 实践</a></li></ul></details></li><li><details><summary><a href="#03-Pretrain">03 预训练 (Pretrain)</a></summary><ul class="sub-toc"><li class="sub-item"><a href="#_1">困惑度与模型能力</a></li><li class="sub-item"><a href="#321">3.2.1 数据来源</a></li><li class="sub-item"><a href="#322">3.2.2 数据清洗流水线</a></li><li class="sub-item"><a href="#323">3.2.3 数据质量评估</a></li><li class="sub-item"><a href="#331-scaling-laws">3.3.1 Scaling Laws</a></li><li class="sub-item"><a href="#332">3.3.2 数据混合的最优配比</a></li><li class="sub-item"><a href="#341-bpebyte-pair-encoding">3.4.1 BPE（Byte-Pair Encoding）</a></li><li class="sub-item"><a href="#342">3.4.2 词表大小选择</a></li><li class="sub-item"><a href="#343">3.4.3 分词器评估</a></li><li class="sub-item"><a href="#351">3.5.1 学习率调度</a></li><li class="sub-item"><a href="#352">3.5.2 权重初始化</a></li><li class="sub-item"><a href="#361-loss-spikes">3.6.1 Loss Spikes</a></li><li class="sub-item"><a href="#362">3.6.2 恢复策略</a></li><li class="sub-item"><a href="#363">3.6.3 监控最佳实践</a></li><li class="sub-item"><a href="#371">3.7.1 路由负载均衡</a></li><li class="sub-item"><a href="#372-token-dropping">3.7.2 专家容量与 Token Dropping</a></li><li class="sub-item"><a href="#373-moe-scaling-laws">3.7.3 MoE Scaling Laws</a></li><li class="sub-item"><a href="#374-moe">3.7.4 MoE 训练稳定性</a></li><li class="sub-item"><a href="#375-continue-pretrain-moe">3.7.5 Continue Pretrain 与 MoE</a></li><li class="sub-item"><a href="#381">3.8.1 从短序列到长序列</a></li><li class="sub-item"><a href="#382">3.8.2 从粗数据到精数据</a></li><li class="sub-item"><a href="#391">3.9.1 模型参数显存</a></li><li class="sub-item"><a href="#392-adamw">3.9.2 优化器状态（AdamW）</a></li><li class="sub-item"><a href="#393">3.9.3 梯度</a></li><li class="sub-item"><a href="#394-activation-memory">3.9.4 激活值（Activation Memory）</a></li><li class="sub-item"><a href="#395">3.9.5 总显存速算公式</a></li></ul></details></li><li><details><summary><a href="#04-Continue-Pretrain">04 持续预训练 (CPT)</a></summary><ul class="sub-toc"><li class="sub-item"><a href="#421-catastrophic-forgetting">4.2.1 灾难性遗忘（Catastrophic Forgetting）</a></li><li class="sub-item"><a href="#422-loss-spike">4.2.2 分布偏移与 Loss Spike</a></li><li class="sub-item"><a href="#423">4.2.3 知识干扰</a></li><li class="sub-item"><a href="#431">4.3.1 领域数据收集与清洗</a></li><li class="sub-item"><a href="#432-mixing-ratio">4.3.2 数据配比（Mixing Ratio）</a></li><li class="sub-item"><a href="#433-vs">4.3.3 质量 vs 多样性的平衡</a></li><li class="sub-item"><a href="#434">4.3.4 合成数据增强</a></li><li class="sub-item"><a href="#441">4.4.1 学习率调度</a></li><li class="sub-item"><a href="#442">4.4.2 冻结策略</a></li><li class="sub-item"><a href="#443">4.4.3 稳定性技术</a></li><li class="sub-item"><a href="#451">4.5.1 领域评估</a></li><li class="sub-item"><a href="#452">4.5.2 通用能力评估</a></li><li class="sub-item"><a href="#453">4.5.3 遗忘检测</a></li><li class="sub-item"><a href="#461">4.6.1 路由偏移问题</a></li><li class="sub-item"><a href="#462">4.6.2 负载均衡失控</a></li><li class="sub-item"><a href="#463">4.6.3 缓解策略</a></li><li class="sub-item"><a href="#464">4.6.4 实践建议</a></li></ul></details></li><li><details><summary><a href="#05-PEFT">05 参数高效微调 (PEFT)</a></summary><ul class="sub-toc"><li class="sub-item"><a href="#521">5.2.1 基本原理</a></li><li class="sub-item"><a href="#522">5.2.2 局限</a></li><li class="sub-item"><a href="#531">5.3.1 核心洞察</a></li><li class="sub-item"><a href="#532-lora">5.3.2 LoRA 的计算</a></li><li class="sub-item"><a href="#533-lora">5.3.3 梯度分析：LoRA 如何学习？</a></li><li class="sub-item"><a href="#535-rank">5.3.4 初始化与缩放：$\alpha$ 和 $r$ 的设计哲学</a></li><li class="sub-item"><a href="#541-qloraquantized-lora">5.3.5 秩（Rank）的选择：实验指南</a></li><li class="sub-item"><a href="#542-doraweight-decomposed-low-rank-adaptation">5.4.1 QLoRA（Quantized LoRA）</a></li><li class="sub-item"><a href="#543-moramoe-peft">5.4.2 DoRA（Weight-Decomposed Low-Rank Adaptation）</a></li><li class="sub-item"><a href="#544-pissa-lora">5.4.3 MoRA：MoE 模型的 PEFT 🔥</a></li><li class="sub-item"><a href="#545-rslora">5.4.4 PiSSA：用主奇异值初始化 LoRA 🔥</a></li><li class="sub-item"><a href="#546-reftrepresentation-fine-tuning">5.4.5 rsLoRA：高秩下的稳定缩放</a></li><li class="sub-item"><a href="#551-soft-prompt-prompt-tuning">5.4.6 ReFT（Representation Fine-Tuning）</a></li><li class="sub-item"><a href="#552-p-tuning-v1v2">5.5.1 Soft Prompt / Prompt Tuning</a></li><li class="sub-item"><a href="#553-prefix-tuning">5.5.2 P-Tuning v1/v2</a></li><li class="sub-item"><a href="#_1">5.5.3 Prefix Tuning</a></li><li class="sub-item"><a href="#571-multi-lora">选型决策流程</a></li><li class="sub-item"><a href="#572-lora-merge">5.7.1 Multi-LoRA 服务</a></li><li class="sub-item"><a href="#573-lora">5.7.2 LoRA Merge 与卸载</a></li><li class="sub-item"><a href="#574-lora">5.7.3 多 LoRA 组合</a></li></ul></details></li><li><details><summary><a href="#06-SFT">06 监督微调 (SFT)</a></summary><ul class="sub-toc"><li class="sub-item"><a href="#621">6.2.1 数据格式</a></li><li class="sub-item"><a href="#622-vs">6.2.2 人工标注 vs 合成数据</a></li><li class="sub-item"><a href="#623">6.2.3 数据多样性</a></li><li class="sub-item"><a href="#624">6.2.4 数据配方：比例是艺术</a></li><li class="sub-item"><a href="#625">6.2.5 课程学习：从简单到复杂</a></li><li class="sub-item"><a href="#626">6.2.6 数据质量筛选</a></li><li class="sub-item"><a href="#631-lima">6.3.1 LIMA 假设</a></li><li class="sub-item"><a href="#632-sft">6.3.2 何时需要大量 SFT 数据</a></li><li class="sub-item"><a href="#633">6.3.3 迭代自改进：模型教自己 🔥</a></li><li class="sub-item"><a href="#641-answer-only-loss">6.4.1 Answer-Only Loss</a></li><li class="sub-item"><a href="#642-loss-vs-answer-only">6.4.2 全序列 Loss vs Answer-Only</a></li><li class="sub-item"><a href="#643-loss-masking">6.4.3 多轮对话的 Loss Masking</a></li><li class="sub-item"><a href="#651">6.5.1 对话格式</a></li><li class="sub-item"><a href="#652-loss-masking">6.5.2 角色区分与 Loss Masking 策略</a></li><li class="sub-item"><a href="#653">6.5.3 多轮训练的关键技巧</a></li><li class="sub-item"><a href="#661">6.6.1 过拟合</a></li><li class="sub-item"><a href="#662">6.6.2 帮助性与安全性的平衡</a></li><li class="sub-item"><a href="#663">6.6.3 输出坍缩</a></li><li class="sub-item"><a href="#664-moe">6.6.4 MoE 微调中的路由破坏问题 🔥</a></li><li class="sub-item"><a href="#671">6.7.1 主要评测基准</a></li><li class="sub-item"><a href="#672-sft">6.7.2 SFT 特有的评估维度</a></li></ul></details></li><li><details><summary><a href="#07-RL">07 强化学习 (RL)</a></summary><ul class="sub-toc"><li class="sub-item"><a href="#rl">RL 对齐的核心公式</a></li><li class="sub-item"><a href="#721-rlhf">7.2.1 RLHF 的三阶段流程</a></li><li class="sub-item"><a href="#722-rlhf">7.2.2 RLHF 的挑战</a></li><li class="sub-item"><a href="#731-ppo">7.3.1 PPO 核心公式</a></li><li class="sub-item"><a href="#732">7.3.2 关键的辅助组件</a></li><li class="sub-item"><a href="#733-ppo">7.3.3 PPO 的优缺点</a></li><li class="sub-item"><a href="#741">7.4.1 核心洞察</a></li><li class="sub-item"><a href="#742-dpo">7.4.2 DPO 损失函数</a></li><li class="sub-item"><a href="#743-dpo-vs-ppo">7.4.3 DPO vs PPO</a></li><li class="sub-item"><a href="#751-grpo">7.5.1 GRPO 核心思想</a></li><li class="sub-item"><a href="#752-grpo">7.5.2 GRPO 的优势</a></li><li class="sub-item"><a href="#753-grpo">7.5.3 GRPO 的局限性 ⚠️</a></li><li class="sub-item"><a href="#754">7.5.4 改进方向</a></li><li class="sub-item"><a href="#761">7.6.1 核心思想</a></li><li class="sub-item"><a href="#762-opd">7.6.2 OPD 的定位</a></li><li class="sub-item"><a href="#763-opd-advantage">7.6.3 OPD+：修正的 Advantage 估计</a></li><li class="sub-item"><a href="#_1">如何选择</a></li><li class="sub-item"><a href="#781-moe-rl">7.8.1 MoE + RL 的三大挑战</a></li><li class="sub-item"><a href="#782">7.8.2 缓解策略</a></li><li class="sub-item"><a href="#783">7.8.3 实践中如何取舍</a></li><li class="sub-item"><a href="#791-orm-vs-prm">7.9.1 ORM vs PRM：为什么需要过程监督</a></li><li class="sub-item"><a href="#792-prm">7.9.2 PRM 的形式化定义</a></li><li class="sub-item"><a href="#793-prm">7.9.3 PRM 训练数据构建</a></li><li class="sub-item"><a href="#794-prm">7.9.4 PRM 训练方法</a></li><li class="sub-item"><a href="#795-prm-rl">7.9.5 PRM + RL：三种集成范式</a></li><li class="sub-item"><a href="#796">7.9.6 代表工作与局限性</a></li></ul></details></li><li><details><summary><a href="#08-分布式训练">08 大规模分布式训练</a></summary><ul class="sub-toc"><li class="sub-item"><a href="#821-ddp">8.2.1 DDP 原理</a></li><li class="sub-item"><a href="#822-gradient-accumulation">8.2.2 Gradient Accumulation</a></li><li class="sub-item"><a href="#831">8.3.1 训练状态的内存组成</a></li><li class="sub-item"><a href="#832-zero">8.3.2 ZeRO 三阶段</a></li><li class="sub-item"><a href="#833-zero-offload-zero-infinity">8.3.3 ZeRO-Offload 与 ZeRO-Infinity</a></li><li class="sub-item"><a href="#841">8.4.1 基本原理</a></li><li class="sub-item"><a href="#842-tp">8.4.2 TP 的通信模式</a></li><li class="sub-item"><a href="#843-tp">8.4.3 TP 的适用条件</a></li><li class="sub-item"><a href="#851">8.5.1 基本原理</a></li><li class="sub-item"><a href="#852-pp">8.5.2 PP 气泡问题</a></li><li class="sub-item"><a href="#853-1f1b">8.5.3 1F1B 调度</a></li><li class="sub-item"><a href="#854-interleaved-1f1b">8.5.4 Interleaved 1F1B 🔥</a></li><li class="sub-item"><a href="#854-pp">8.5.4 PP 的优缺点</a></li><li class="sub-item"><a href="#861-sp">8.6.1 为什么需要 SP</a></li><li class="sub-item"><a href="#862-ring-attention">8.6.2 Ring Attention</a></li><li class="sub-item"><a href="#871-fsdp">8.7.1 FSDP 的原理</a></li><li class="sub-item"><a href="#872-fsdp-sharding-strategy">8.7.2 FSDP 的 Sharding Strategy</a></li><li class="sub-item"><a href="#873-fsdp-zero-3">8.7.3 FSDP 与 ZeRO-3 的对比</a></li><li class="sub-item"><a href="#881-ep">8.8.1 为什么需要 EP</a></li><li class="sub-item"><a href="#882-ep">8.8.2 EP 的基本流程</a></li><li class="sub-item"><a href="#883-ep-vs-tp-vs-dp">8.8.3 EP vs TP vs DP</a></li><li class="sub-item"><a href="#884-megascale-moe">8.8.4 混合并行策略（MegaScale-MoE）</a></li><li class="sub-item"><a href="#891">8.9.1 路由不均导致的计算倾斜</a></li><li class="sub-item"><a href="#892">8.9.2 显存规划</a></li><li class="sub-item"><a href="#893">8.9.3 通信瓶颈</a></li><li class="sub-item"><a href="#8101">8.10.1 节点内通信</a></li><li class="sub-item"><a href="#8102">8.10.2 跨节点通信</a></li><li class="sub-item"><a href="#8111-fp16-bf16-fp8">8.11.1 FP16 / BF16 / FP8</a></li><li class="sub-item"><a href="#8112-loss-scaling">8.11.2 Loss Scaling</a></li><li class="sub-item"><a href="#_1">按模型规模推荐并行策略</a></li><li class="sub-item"><a href="#_2">典型训练脚本配置</a></li></ul></details></li><li><details><summary><a href="#09-推理">09 推理优化</a></summary><ul class="sub-toc"><li class="sub-item"><a href="#911-greedy-decoding-vs">9.1.1 Greedy Decoding vs 随机采样</a></li><li class="sub-item"><a href="#912-top-k">9.1.2 Top-K 采样</a></li><li class="sub-item"><a href="#913-top-pnucleus">9.1.3 Top-p（Nucleus）采样</a></li><li class="sub-item"><a href="#914-temperature">9.1.4 Temperature 缩放</a></li><li class="sub-item"><a href="#915-mirostatouroboros">9.1.5 Mirostat（Ouroboros）</a></li><li class="sub-item"><a href="#916-beam-search">9.1.6 Beam Search</a></li><li class="sub-item"><a href="#921-kv-cache">9.2.1 为什么需要 KV Cache</a></li><li class="sub-item"><a href="#922-kv-cache">9.2.2 KV Cache 大小</a></li><li class="sub-item"><a href="#923-kv-cache">9.2.3 长序列的 KV Cache 挑战</a></li><li class="sub-item"><a href="#924-prefix-radixattention">9.2.4 共享 Prefix 与 RadixAttention</a></li><li class="sub-item"><a href="#931-flashattention">9.3.1 FlashAttention</a></li><li class="sub-item"><a href="#932-speculative-decoding">9.3.2 投机解码（Speculative Decoding）</a></li><li class="sub-item"><a href="#933">9.3.3 并行解码技术</a></li><li class="sub-item"><a href="#941">9.4.1 量化概述</a></li><li class="sub-item"><a href="#942">9.4.2 量化方案对比</a></li><li class="sub-item"><a href="#943">9.4.3 主要量化方法</a></li><li class="sub-item"><a href="#944">9.4.4 量化效果速查</a></li><li class="sub-item"><a href="#951-mqa-gqa">9.5.1 MQA / GQA 的推理收益</a></li><li class="sub-item"><a href="#952-mla-kv-cache">9.5.2 MLA 的 KV Cache 压缩</a></li><li class="sub-item"><a href="#953-deepseek-v4-csa-hca">9.5.3 DeepSeek-V4 的混合注意力（CSA + HCA）</a></li><li class="sub-item"><a href="#954-continuous-batching">9.5.4 Continuous Batching</a></li><li class="sub-item"><a href="#961">9.6.1 位置编码外推</a></li><li class="sub-item"><a href="#962-kv-cache">9.6.2 KV Cache 压缩</a></li><li class="sub-item"><a href="#971-vllm">9.7.1 vLLM</a></li><li class="sub-item"><a href="#972-tensorrt-llm">9.7.2 TensorRT-LLM</a></li><li class="sub-item"><a href="#973-sglang">9.7.3 SGLang</a></li><li class="sub-item"><a href="#974-deepseek-deepspec">9.7.4 DeepSeek DeepSpec</a></li><li class="sub-item"><a href="#981">9.8.1 模型权重</a></li><li class="sub-item"><a href="#982-kv-cache">9.8.2 KV Cache（推理时）</a></li><li class="sub-item"><a href="#983">9.8.3 推理总显存速算</a></li></ul></details></li><li><details><summary><a href="#10-Agent">10 Agent 与大模型应用</a></summary><ul class="sub-toc"><li class="sub-item"><a href="#1011-agent-vs-llm">10.1.1 Agent vs 简单 LLM 调用</a></li><li class="sub-item"><a href="#1012-agent">10.1.2 Agent 的核心架构模式</a></li><li class="sub-item"><a href="#1021">10.2.1 主要基准一览</a></li><li class="sub-item"><a href="#1022-swe-bench">10.2.2 SWE-bench 详解</a></li><li class="sub-item"><a href="#1023-terminal-bench">10.2.3 Terminal-Bench 详解</a></li><li class="sub-item"><a href="#1024-agent">10.2.4 评估 agent 的独特挑战</a></li><li class="sub-item"><a href="#1025">10.2.5 如何选择基准</a></li><li class="sub-item"><a href="#1031-harness">10.3.1 架构总览：五层 Harness</a></li><li class="sub-item"><a href="#1032">10.3.2 十三项设计原则</a></li><li class="sub-item"><a href="#1033">10.3.3 三層记忆系统</a></li><li class="sub-item"><a href="#1041">10.4.1 核心架构</a></li><li class="sub-item"><a href="#1042-hermes">10.4.2 Hermes 的核心创新：学习循环</a></li><li class="sub-item"><a href="#agent">三大 Agent 快速对比</a></li><li class="sub-item"><a href="#1061-langchain-langgraph">10.6.1 LangChain / LangGraph</a></li><li class="sub-item"><a href="#1062-mcp">10.6.2 MCP 协议深度解析</a></li><li class="sub-item"><a href="#1071-token">10.7.1 上下文管理与 Token 预算策略</a></li><li class="sub-item"><a href="#1072">10.7.2 工具调用编排与权限系统</a></li><li class="sub-item"><a href="#1073-agent">10.7.3 多 Agent 协作实现内幕</a></li><li class="sub-item"><a href="#1074-agent">10.7.4 三大 Agent 技术实现深度对比</a></li><li class="sub-item"><a href="#1081-agent">10.8.1 为什么 Agent 需要专门训练？</a></li><li class="sub-item"><a href="#1082-terminal-bench-rl-agent-grpo">10.8.2 terminal-bench-rl：终端 Agent 的 GRPO 训练</a></li><li class="sub-item"><a href="#1083-verl-agent-agent-rl">10.8.3 verl-agent：字节跳动的 Agent RL 框架</a></li><li class="sub-item"><a href="#1084-ahe-harness">10.8.4 AHE：不训练模型，训练 Harness</a></li><li class="sub-item"><a href="#1085">10.8.5 训练路径选择</a></li><li class="sub-item"><a href="#1086-swe-rl-agent-rl">10.8.6 SWE-RL：软件演化数据驱动的 Agent RL</a></li><li class="sub-item"><a href="#1087-agent-rl">10.8.7 其他重要 Agent RL 方法</a></li><li class="sub-item"><a href="#1088-agentless">10.8.8 Agentless 的启示：训练模型还是训练框架？</a></li><li class="sub-item"><a href="#1091-agent">10.9.1 自主编程 Agent 的军备竞赛</a></li><li class="sub-item"><a href="#1092-agent">10.9.2 多 Agent 协作系统</a></li><li class="sub-item"><a href="#1093-agentcomputer-use">10.9.3 计算机使用 Agent（Computer Use）</a></li><li class="sub-item"><a href="#1094">10.9.4 长期自主执行</a></li><li class="sub-item"><a href="#1095-2025">10.9.5 产品化浪潮：2025 年的关键产品</a></li><li class="sub-item"><a href="#1096-harness-vs-model-capability2025">10.9.6 Harness vs Model Capability：2025 年的核心辩论</a></li><li class="sub-item"><a href="#1097-mcp">10.9.7 MCP 协议的行业采用</a></li><li class="sub-item"><a href="#1098">10.9.8 评估污染与基准危机</a></li><li class="sub-item"><a href="#1099-a2a-agent">10.9.9 A2A 协议与 Agent 通信标准</a></li><li class="sub-item"><a href="#10910">10.9.10 关键趋势总结</a></li></ul></details></li><li><details><summary><a href="#11-常用算法细讲">11 常用算法细讲</a></summary><ul class="sub-toc"><li class="sub-item"><a href="#1111-scaled-dot-product-attention">11.1.1 Scaled Dot-Product Attention</a></li><li class="sub-item"><a href="#1112-multi-head-attention-30">11.1.2 Multi-Head Attention（完整实现 ~30 行）</a></li><li class="sub-item"><a href="#1113-flashattention">11.1.3 FlashAttention 原理与伪码</a></li><li class="sub-item"><a href="#1114-pagedattention">11.1.4 PagedAttention 原理</a></li><li class="sub-item"><a href="#1121-rope">11.2.1 RoPE 数学与实现</a></li><li class="sub-item"><a href="#1122-rope">11.2.2 RoPE 外推方法对比</a></li><li class="sub-item"><a href="#1131-layernorm-vs-rmsnorm">11.3.1 LayerNorm vs RMSNorm</a></li><li class="sub-item"><a href="#1132-pre-ln-vs-post-ln-vs-sandwich">11.3.2 Pre-LN vs Post-LN vs Sandwich</a></li><li class="sub-item"><a href="#1133-swiglu">11.3.3 SwiGLU 解剖</a></li><li class="sub-item"><a href="#1141-bpebyte-pair-encoding">11.4.1 BPE（Byte Pair Encoding）</a></li><li class="sub-item"><a href="#1142-unigram-lm">11.4.2 Unigram LM</a></li><li class="sub-item"><a href="#1151-cross-entropy-llm">11.5.1 Cross-Entropy 在 LLM 中的多种形式</a></li><li class="sub-item"><a href="#1152-kl">11.5.2 KL 散度家族</a></li><li class="sub-item"><a href="#1153">11.5.3 各阶段损失函数组成一览</a></li><li class="sub-item"><a href="#1154-contrastive-learning">11.5.4 对比学习（Contrastive Learning）</a></li></ul></details></li><li><details><summary><a href="#12-框架指南">12 常用框架指南</a></summary><ul class="sub-toc"><li class="sub-item"><a href="#1221">12.2.1 定位</a></li><li class="sub-item"><a href="#1222">12.2.2 核心组件</a></li><li class="sub-item"><a href="#1223-trainer-vs-accelerate">12.2.3 Trainer vs Accelerate</a></li><li class="sub-item"><a href="#1224-deepspeed-fsdp">12.2.4 集成 DeepSpeed 和 FSDP</a></li><li class="sub-item"><a href="#1225">12.2.5 适用场景</a></li><li class="sub-item"><a href="#1231">12.3.1 定位</a></li><li class="sub-item"><a href="#1232">12.3.2 三种并行策略</a></li><li class="sub-item"><a href="#1233">12.3.3 组合策略</a></li><li class="sub-item"><a href="#1234-megatron-transformers">12.3.4 Megatron 与 Transformers 的对比</a></li><li class="sub-item"><a href="#1235">12.3.5 适用场景</a></li><li class="sub-item"><a href="#1241">12.4.1 定位</a></li><li class="sub-item"><a href="#1242-zero">12.4.2 ZeRO 系列（核心创新）</a></li><li class="sub-item"><a href="#1243-zero-offload">12.4.3 ZeRO Offload</a></li><li class="sub-item"><a href="#1244-deepspeed-moe">12.4.4 DeepSpeed MoE</a></li><li class="sub-item"><a href="#1245-deepspeed">12.4.5 DeepSpeed 配置示例</a></li><li class="sub-item"><a href="#1246">12.4.6 适用场景</a></li><li class="sub-item"><a href="#1251">12.5.1 定位</a></li><li class="sub-item"><a href="#1252">12.5.2 核心组件</a></li><li class="sub-item"><a href="#1253">12.5.3 支持的算法</a></li><li class="sub-item"><a href="#1254-deepspeed">12.5.4 与 DeepSpeed 的集成</a></li><li class="sub-item"><a href="#1255">12.5.5 适用场景</a></li><li class="sub-item"><a href="#1261">12.6.1 定位</a></li><li class="sub-item"><a href="#1262-pagedattention">12.6.2 PagedAttention</a></li><li class="sub-item"><a href="#1263">12.6.3 关键功能</a></li><li class="sub-item"><a href="#1264">12.6.4 使用方式</a></li><li class="sub-item"><a href="#1265">12.6.5 适用场景</a></li><li class="sub-item"><a href="#1271">12.7.1 定位</a></li><li class="sub-item"><a href="#1272">12.7.2 支持的微调方法</a></li><li class="sub-item"><a href="#1273">12.7.3 训练覆盖范围</a></li><li class="sub-item"><a href="#1274">12.7.4 适用场景</a></li><li class="sub-item"><a href="#1281">12.8.1 定位</a></li><li class="sub-item"><a href="#1282">12.8.2 核心特性</a></li><li class="sub-item"><a href="#1283-llama-factory">12.8.3 与 LLaMA-Factory 对比</a></li><li class="sub-item"><a href="#1284">12.8.4 适用场景</a></li><li class="sub-item"><a href="#_1">场景 → 框架映射</a></li><li class="sub-item"><a href="#_2">框架组合模式</a></li></ul></details></li><li><details><summary><a href="#13-参考文献">13 参考文献与延伸阅读</a></summary><ul class="sub-toc"><li class="sub-item"><a href="#agent">Agent</a></li><li class="sub-item"><a href="#continue-pretrain">Continue-Pretrain</a></li><li class="sub-item"><a href="#peft">PEFT</a></li><li class="sub-item"><a href="#pretrain">Pretrain</a></li><li class="sub-item"><a href="#rl">RL</a></li><li class="sub-item"><a href="#sft">SFT</a></li><li class="sub-item"><a href="#_1">分布式训练</a></li><li class="sub-item"><a href="#_2">大模型基础结构</a></li><li class="sub-item"><a href="#_3">常用算法细讲</a></li><li class="sub-item"><a href="#_4">推理</a></li><li class="sub-item"><a href="#_5">数学基础</a></li><li class="sub-item"><a href="#_6">框架指南</a></li></ul></details></li><li><a href="#14-符号说明">14 常用符号说明</a></li></ul>
+    <ul><li><details><summary><a href="#01-数学基础">01 数学基础</a></summary><ul class="sub-toc"><li class="sub-item"><a href="#111">1.1.1 向量与矩阵基础</a></li><li class="sub-item"><a href="#112">1.1.2 矩阵分解</a></li><li class="sub-item"><a href="#113">1.1.3 矩阵微积分</a></li><li class="sub-item"><a href="#114">1.1.4 注意力中的线性代数</a></li><li class="sub-item"><a href="#121">1.2.1 基础分布与采样</a></li><li class="sub-item"><a href="#122-mle-cross-entropy-ppl">1.2.2 从 MLE 到 Cross-Entropy 到 PPL</a></li><li class="sub-item"><a href="#123-kl">1.2.3 KL 散度</a></li><li class="sub-item"><a href="#124-monte-carlo">1.2.4 Monte Carlo 与重要性采样</a></li><li class="sub-item"><a href="#131">1.3.1 熵与互信息</a></li><li class="sub-item"><a href="#132-tokenization">1.3.2 编码与 Tokenization 的信息论视角</a></li><li class="sub-item"><a href="#141">1.4.1 一阶优化算法</a></li><li class="sub-item"><a href="#142">1.4.2 学习率调度</a></li><li class="sub-item"><a href="#143">1.4.3 损失景观</a></li><li class="sub-item"><a href="#144-kl">1.4.4 约束优化与 KL 约束</a></li><li class="sub-item"><a href="#151">1.5.1 链式法则与反向传播</a></li><li class="sub-item"><a href="#152-softmax">1.5.2 Softmax 梯度</a></li><li class="sub-item"><a href="#153-taylor">1.5.3 Taylor 展开与量化</a></li></ul></details></li><li><details><summary><a href="#02-大模型基础结构">02 大模型基础结构</a></summary><ul class="sub-toc"><li class="sub-item"><a href="#211-transformer">2.1.1 原始 Transformer</a></li><li class="sub-item"><a href="#212-llm-decoder-only">2.1.2 为什么 LLM 全面转向 Decoder-Only？</a></li><li class="sub-item"><a href="#213-decoder-only">2.1.3 现代 Decoder-Only 架构总览</a></li><li class="sub-item"><a href="#221-attention-qkv">2.2.1 Attention 的直觉：Q/K/V 检索类比</a></li><li class="sub-item"><a href="#222-scaled-dot-product-attention">2.2.2 Scaled Dot-Product Attention</a></li><li class="sub-item"><a href="#223-causal-maskdecoder-only">2.2.3 Causal Mask：Decoder-Only 的基石</a></li><li class="sub-item"><a href="#224-multi-head-attentionmha">2.2.4 Multi-Head Attention（MHA）</a></li><li class="sub-item"><a href="#225-mqa-gqa">2.2.5 注意力变体：MQA / GQA</a></li><li class="sub-item"><a href="#226-multi-head-latent-attention-mla">2.2.6 Multi-Head Latent Attention (MLA)</a></li><li class="sub-item"><a href="#227-deepseek-v4-hybrid-attention-csa-hca">2.2.7 DeepSeek-V4 Hybrid Attention: CSA + HCA 🔥</a></li><li class="sub-item"><a href="#228-flashattention">2.2.8 FlashAttention 系列</a></li><li class="sub-item"><a href="#231-transformer">2.3.1 绝对位置编码（原始 Transformer）</a></li><li class="sub-item"><a href="#232-rotary-position-embedding-rope">2.3.2 Rotary Position Embedding (RoPE) ⭐</a></li><li class="sub-item"><a href="#233-alibi">2.3.3 ALiBi</a></li><li class="sub-item"><a href="#241-ffn-transformer">2.4.1 FFN 在 Transformer 中的角色</a></li><li class="sub-item"><a href="#242">2.4.2 激活函数的作用与数学意义</a></li><li class="sub-item"><a href="#243-ffn-relu">2.4.3 标准 FFN 与 ReLU</a></li><li class="sub-item"><a href="#244-gelugaussian-error-linear-unit">2.4.4 GELU（Gaussian Error Linear Unit）</a></li><li class="sub-item"><a href="#245-swish-silu">2.4.5 Swish / SiLU</a></li><li class="sub-item"><a href="#246-gated-ffn-swiglu">2.4.6 Gated FFN 与 SwiGLU</a></li><li class="sub-item"><a href="#247-relu-gelu-swiglu">2.4.7 激活函数选型：ReLU → GELU → SwiGLU 的演进</a></li><li class="sub-item"><a href="#251-layernorm-vs-rmsnorm">2.5.1 LayerNorm vs RMSNorm</a></li><li class="sub-item"><a href="#252-pre-norm-vs-post-norm">2.5.2 Pre-Norm vs Post-Norm</a></li><li class="sub-item"><a href="#253-manifold-constrained-hyper-connections-mhc">2.5.3 Manifold-Constrained Hyper-Connections (mHC) 🔥</a></li><li class="sub-item"><a href="#261-moe">2.6.1 MoE 基础原理</a></li><li class="sub-item"><a href="#262-load-balancing-loss">2.6.2 Load Balancing Loss</a></li><li class="sub-item"><a href="#263-moe">2.6.3 MoE 架构演进</a></li><li class="sub-item"><a href="#264-moedeepseekmoe">2.6.4 细粒度 MoE（DeepSeekMoE）</a></li><li class="sub-item"><a href="#265-deepseek-v3v4-moe">2.6.5 DeepSeek-V3/V4 的 MoE 实践</a></li></ul></details></li><li><details><summary><a href="#03-Pretrain">03 预训练 (Pretrain)</a></summary><ul class="sub-toc"><li class="sub-item"><a href="#_1">困惑度与模型能力</a></li><li class="sub-item"><a href="#321">3.2.1 数据来源</a></li><li class="sub-item"><a href="#322">3.2.2 数据清洗流水线</a></li><li class="sub-item"><a href="#323">3.2.3 数据质量评估</a></li><li class="sub-item"><a href="#331-scaling-laws">3.3.1 Scaling Laws</a></li><li class="sub-item"><a href="#332">3.3.2 数据混合的最优配比</a></li><li class="sub-item"><a href="#341-bpebyte-pair-encoding">3.4.1 BPE（Byte-Pair Encoding）</a></li><li class="sub-item"><a href="#342">3.4.2 词表大小选择</a></li><li class="sub-item"><a href="#343">3.4.3 分词器评估</a></li><li class="sub-item"><a href="#351">3.5.1 学习率调度</a></li><li class="sub-item"><a href="#352">3.5.2 权重初始化</a></li><li class="sub-item"><a href="#361-loss-spikes">3.6.1 Loss Spikes</a></li><li class="sub-item"><a href="#362">3.6.2 恢复策略</a></li><li class="sub-item"><a href="#363">3.6.3 监控最佳实践</a></li><li class="sub-item"><a href="#371">3.7.1 路由负载均衡</a></li><li class="sub-item"><a href="#372-token-dropping">3.7.2 专家容量与 Token Dropping</a></li><li class="sub-item"><a href="#373-moe-scaling-laws">3.7.3 MoE Scaling Laws</a></li><li class="sub-item"><a href="#374-moe">3.7.4 MoE 训练稳定性</a></li><li class="sub-item"><a href="#375-continue-pretrain-moe">3.7.5 Continue Pretrain 与 MoE</a></li><li class="sub-item"><a href="#381">3.8.1 从短序列到长序列</a></li><li class="sub-item"><a href="#382">3.8.2 从粗数据到精数据</a></li><li class="sub-item"><a href="#391">3.9.1 模型参数显存</a></li><li class="sub-item"><a href="#392-adamw">3.9.2 优化器状态（AdamW）</a></li><li class="sub-item"><a href="#393">3.9.3 梯度</a></li><li class="sub-item"><a href="#394-activation-memory">3.9.4 激活值（Activation Memory）</a></li><li class="sub-item"><a href="#395">3.9.5 总显存速算公式</a></li></ul></details></li><li><details><summary><a href="#04-Continue-Pretrain">04 持续预训练 (CPT)</a></summary><ul class="sub-toc"><li class="sub-item"><a href="#421-catastrophic-forgetting">4.2.1 灾难性遗忘（Catastrophic Forgetting）</a></li><li class="sub-item"><a href="#422-loss-spike">4.2.2 分布偏移与 Loss Spike</a></li><li class="sub-item"><a href="#423">4.2.3 知识干扰</a></li><li class="sub-item"><a href="#431">4.3.1 领域数据收集与清洗</a></li><li class="sub-item"><a href="#432-mixing-ratio">4.3.2 数据配比（Mixing Ratio）</a></li><li class="sub-item"><a href="#433-vs">4.3.3 质量 vs 多样性的平衡</a></li><li class="sub-item"><a href="#434">4.3.4 合成数据增强</a></li><li class="sub-item"><a href="#441">4.4.1 学习率调度</a></li><li class="sub-item"><a href="#442">4.4.2 冻结策略</a></li><li class="sub-item"><a href="#443">4.4.3 稳定性技术</a></li><li class="sub-item"><a href="#451">4.5.1 领域评估</a></li><li class="sub-item"><a href="#452">4.5.2 通用能力评估</a></li><li class="sub-item"><a href="#453">4.5.3 遗忘检测</a></li><li class="sub-item"><a href="#461">4.6.1 路由偏移问题</a></li><li class="sub-item"><a href="#462">4.6.2 负载均衡失控</a></li><li class="sub-item"><a href="#463">4.6.3 缓解策略</a></li><li class="sub-item"><a href="#464">4.6.4 实践建议</a></li></ul></details></li><li><details><summary><a href="#05-PEFT">05 参数高效微调 (PEFT)</a></summary><ul class="sub-toc"><li class="sub-item"><a href="#521">5.2.1 基本原理</a></li><li class="sub-item"><a href="#522">5.2.2 局限</a></li><li class="sub-item"><a href="#531">5.3.1 核心洞察</a></li><li class="sub-item"><a href="#532-lora">5.3.2 LoRA 的计算</a></li><li class="sub-item"><a href="#533-lora">5.3.3 梯度分析：LoRA 如何学习？</a></li><li class="sub-item"><a href="#535-rank">5.3.4 初始化与缩放：$\alpha$ 和 $r$ 的设计哲学</a></li><li class="sub-item"><a href="#541-qloraquantized-lora">5.3.5 秩（Rank）的选择：实验指南</a></li><li class="sub-item"><a href="#542-doraweight-decomposed-low-rank-adaptation">5.4.1 QLoRA（Quantized LoRA）</a></li><li class="sub-item"><a href="#543-moramoe-peft">5.4.2 DoRA（Weight-Decomposed Low-Rank Adaptation）</a></li><li class="sub-item"><a href="#544-pissa-lora">5.4.3 MoRA：MoE 模型的 PEFT 🔥</a></li><li class="sub-item"><a href="#545-rslora">5.4.4 PiSSA：用主奇异值初始化 LoRA 🔥</a></li><li class="sub-item"><a href="#546-reftrepresentation-fine-tuning">5.4.5 rsLoRA：高秩下的稳定缩放</a></li><li class="sub-item"><a href="#551-soft-prompt-prompt-tuning">5.4.6 ReFT（Representation Fine-Tuning）</a></li><li class="sub-item"><a href="#552-p-tuning-v1v2">5.5.1 Soft Prompt / Prompt Tuning</a></li><li class="sub-item"><a href="#553-prefix-tuning">5.5.2 P-Tuning v1/v2</a></li><li class="sub-item"><a href="#_1">5.5.3 Prefix Tuning</a></li><li class="sub-item"><a href="#571-multi-lora">选型决策流程</a></li><li class="sub-item"><a href="#572-lora-merge">5.7.1 Multi-LoRA 服务</a></li><li class="sub-item"><a href="#573-lora">5.7.2 LoRA Merge 与卸载</a></li><li class="sub-item"><a href="#574-lora">5.7.3 多 LoRA 组合</a></li></ul></details></li><li><details><summary><a href="#06-SFT">06 监督微调 (SFT)</a></summary><ul class="sub-toc"><li class="sub-item"><a href="#621">6.2.1 数据格式</a></li><li class="sub-item"><a href="#622-vs">6.2.2 人工标注 vs 合成数据</a></li><li class="sub-item"><a href="#623">6.2.3 数据多样性</a></li><li class="sub-item"><a href="#624">6.2.4 数据配方：比例是艺术</a></li><li class="sub-item"><a href="#625">6.2.5 课程学习：从简单到复杂</a></li><li class="sub-item"><a href="#626">6.2.6 数据质量筛选</a></li><li class="sub-item"><a href="#631-lima">6.3.1 LIMA 假设</a></li><li class="sub-item"><a href="#632-sft">6.3.2 何时需要大量 SFT 数据</a></li><li class="sub-item"><a href="#633">6.3.3 迭代自改进：模型教自己 🔥</a></li><li class="sub-item"><a href="#641-answer-only-loss">6.4.1 Answer-Only Loss</a></li><li class="sub-item"><a href="#642-loss-vs-answer-only">6.4.2 全序列 Loss vs Answer-Only</a></li><li class="sub-item"><a href="#643-loss-masking">6.4.3 多轮对话的 Loss Masking</a></li><li class="sub-item"><a href="#651">6.5.1 对话格式</a></li><li class="sub-item"><a href="#652-loss-masking">6.5.2 角色区分与 Loss Masking 策略</a></li><li class="sub-item"><a href="#653">6.5.3 多轮训练的关键技巧</a></li><li class="sub-item"><a href="#661">6.6.1 过拟合</a></li><li class="sub-item"><a href="#662">6.6.2 帮助性与安全性的平衡</a></li><li class="sub-item"><a href="#663">6.6.3 输出坍缩</a></li><li class="sub-item"><a href="#664-moe">6.6.4 MoE 微调中的路由破坏问题 🔥</a></li><li class="sub-item"><a href="#671">6.7.1 主要评测基准</a></li><li class="sub-item"><a href="#672-sft">6.7.2 SFT 特有的评估维度</a></li></ul></details></li><li><details><summary><a href="#07-RL">07 强化学习 (RL)</a></summary><ul class="sub-toc"><li class="sub-item"><a href="#rl">RL 对齐的核心公式</a></li><li class="sub-item"><a href="#721-rlhf">7.2.1 RLHF 的三阶段流程</a></li><li class="sub-item"><a href="#722-rlhf">7.2.2 RLHF 的挑战</a></li><li class="sub-item"><a href="#731-ppo">7.3.1 PPO 核心公式</a></li><li class="sub-item"><a href="#732">7.3.2 关键的辅助组件</a></li><li class="sub-item"><a href="#733-ppo">7.3.3 PPO 的优缺点</a></li><li class="sub-item"><a href="#741">7.4.1 核心洞察</a></li><li class="sub-item"><a href="#742-dpo">7.4.2 DPO 损失函数</a></li><li class="sub-item"><a href="#743-dpo-vs-ppo">7.4.3 DPO vs PPO</a></li><li class="sub-item"><a href="#751-grpo">7.5.1 GRPO 核心思想</a></li><li class="sub-item"><a href="#752-grpo">7.5.2 GRPO 的优势</a></li><li class="sub-item"><a href="#753-grpo">7.5.3 GRPO 的局限性 ⚠️</a></li><li class="sub-item"><a href="#754">7.5.4 改进方向</a></li><li class="sub-item"><a href="#761">7.6.1 核心思想</a></li><li class="sub-item"><a href="#762-opd">7.6.2 OPD 的定位</a></li><li class="sub-item"><a href="#763-opd-advantage">7.6.3 OPD+：修正的 Advantage 估计</a></li><li class="sub-item"><a href="#_1">如何选择</a></li><li class="sub-item"><a href="#781-moe-rl">7.8.1 MoE + RL 的三大挑战</a></li><li class="sub-item"><a href="#782">7.8.2 缓解策略</a></li><li class="sub-item"><a href="#783">7.8.3 实践中如何取舍</a></li><li class="sub-item"><a href="#791-orm-vs-prm">7.9.1 ORM vs PRM：为什么需要过程监督</a></li><li class="sub-item"><a href="#792-prm">7.9.2 PRM 的形式化定义</a></li><li class="sub-item"><a href="#793-prm">7.9.3 PRM 训练数据构建</a></li><li class="sub-item"><a href="#794-prm">7.9.4 PRM 训练方法</a></li><li class="sub-item"><a href="#795-prm-rl">7.9.5 PRM + RL：三种集成范式</a></li><li class="sub-item"><a href="#796">7.9.6 代表工作与局限性</a></li></ul></details></li><li><details><summary><a href="#08-分布式训练">08 大规模分布式训练</a></summary><ul class="sub-toc"><li class="sub-item"><a href="#821-ddp">8.2.1 DDP 原理</a></li><li class="sub-item"><a href="#822-gradient-accumulation">8.2.2 Gradient Accumulation</a></li><li class="sub-item"><a href="#831">8.3.1 训练状态的内存组成</a></li><li class="sub-item"><a href="#832-zero">8.3.2 ZeRO 三阶段</a></li><li class="sub-item"><a href="#833-zero-offload-zero-infinity">8.3.3 ZeRO-Offload 与 ZeRO-Infinity</a></li><li class="sub-item"><a href="#841">8.4.1 基本原理</a></li><li class="sub-item"><a href="#842-tp">8.4.2 TP 的通信模式</a></li><li class="sub-item"><a href="#843-tp">8.4.3 TP 的适用条件</a></li><li class="sub-item"><a href="#851">8.5.1 基本原理</a></li><li class="sub-item"><a href="#852-pp">8.5.2 PP 气泡问题</a></li><li class="sub-item"><a href="#853-1f1b">8.5.3 1F1B 调度</a></li><li class="sub-item"><a href="#854-interleaved-1f1b">8.5.4 Interleaved 1F1B 🔥</a></li><li class="sub-item"><a href="#854-pp">8.5.4 PP 的优缺点</a></li><li class="sub-item"><a href="#861-sp">8.6.1 为什么需要 SP</a></li><li class="sub-item"><a href="#862-ring-attention">8.6.2 Ring Attention</a></li><li class="sub-item"><a href="#871-fsdp">8.7.1 FSDP 的原理</a></li><li class="sub-item"><a href="#872-fsdp-sharding-strategy">8.7.2 FSDP 的 Sharding Strategy</a></li><li class="sub-item"><a href="#873-fsdp-zero-3">8.7.3 FSDP 与 ZeRO-3 的对比</a></li><li class="sub-item"><a href="#881-ep">8.8.1 为什么需要 EP</a></li><li class="sub-item"><a href="#882-ep">8.8.2 EP 的基本流程</a></li><li class="sub-item"><a href="#883-ep-vs-tp-vs-dp">8.8.3 EP vs TP vs DP</a></li><li class="sub-item"><a href="#884-megascale-moe">8.8.4 混合并行策略（MegaScale-MoE）</a></li><li class="sub-item"><a href="#891">8.9.1 路由不均导致的计算倾斜</a></li><li class="sub-item"><a href="#892">8.9.2 显存规划</a></li><li class="sub-item"><a href="#893">8.9.3 通信瓶颈</a></li><li class="sub-item"><a href="#8101">8.10.1 节点内通信</a></li><li class="sub-item"><a href="#8102">8.10.2 跨节点通信</a></li><li class="sub-item"><a href="#8111-fp16-bf16-fp8">8.11.1 FP16 / BF16 / FP8</a></li><li class="sub-item"><a href="#8112-loss-scaling">8.11.2 Loss Scaling</a></li><li class="sub-item"><a href="#_1">按模型规模推荐并行策略</a></li><li class="sub-item"><a href="#_2">典型训练脚本配置</a></li></ul></details></li><li><details><summary><a href="#09-推理">09 推理优化</a></summary><ul class="sub-toc"><li class="sub-item"><a href="#911-greedy-decoding-vs">9.1.1 Greedy Decoding vs 随机采样</a></li><li class="sub-item"><a href="#912-top-k">9.1.2 Top-K 采样</a></li><li class="sub-item"><a href="#913-top-pnucleus">9.1.3 Top-p（Nucleus）采样</a></li><li class="sub-item"><a href="#914-temperature">9.1.4 Temperature 缩放</a></li><li class="sub-item"><a href="#915-mirostatouroboros">9.1.5 Mirostat（Ouroboros）</a></li><li class="sub-item"><a href="#916-beam-search">9.1.6 Beam Search</a></li><li class="sub-item"><a href="#921-kv-cache">9.2.1 为什么需要 KV Cache</a></li><li class="sub-item"><a href="#922-kv-cache">9.2.2 KV Cache 大小</a></li><li class="sub-item"><a href="#923-kv-cache">9.2.3 长序列的 KV Cache 挑战</a></li><li class="sub-item"><a href="#924-prefix-radixattention">9.2.4 共享 Prefix 与 RadixAttention</a></li><li class="sub-item"><a href="#931-flashattention">9.3.1 FlashAttention</a></li><li class="sub-item"><a href="#932-speculative-decoding">9.3.2 投机解码（Speculative Decoding）</a></li><li class="sub-item"><a href="#933">9.3.3 并行解码技术</a></li><li class="sub-item"><a href="#941">9.4.1 量化概述</a></li><li class="sub-item"><a href="#942">9.4.2 量化方案对比</a></li><li class="sub-item"><a href="#943">9.4.3 主要量化方法</a></li><li class="sub-item"><a href="#944">9.4.4 量化效果速查</a></li><li class="sub-item"><a href="#951-mqa-gqa">9.5.1 MQA / GQA 的推理收益</a></li><li class="sub-item"><a href="#952-mla-kv-cache">9.5.2 MLA 的 KV Cache 压缩</a></li><li class="sub-item"><a href="#953-deepseek-v4-csa-hca">9.5.3 DeepSeek-V4 的混合注意力（CSA + HCA）</a></li><li class="sub-item"><a href="#954-continuous-batching">9.5.4 Continuous Batching</a></li><li class="sub-item"><a href="#961">9.6.1 位置编码外推</a></li><li class="sub-item"><a href="#962-kv-cache">9.6.2 KV Cache 压缩</a></li><li class="sub-item"><a href="#971-vllm">9.7.1 vLLM</a></li><li class="sub-item"><a href="#972-tensorrt-llm">9.7.2 TensorRT-LLM</a></li><li class="sub-item"><a href="#973-sglang">9.7.3 SGLang</a></li><li class="sub-item"><a href="#974-deepseek-deepspec">9.7.4 DeepSeek DeepSpec</a></li><li class="sub-item"><a href="#981">9.8.1 模型权重</a></li><li class="sub-item"><a href="#982-kv-cache">9.8.2 KV Cache（推理时）</a></li><li class="sub-item"><a href="#983">9.8.3 推理总显存速算</a></li></ul></details></li><li><details><summary><a href="#10-Agent">10 Agent 与大模型应用</a></summary><ul class="sub-toc"><li class="sub-item"><a href="#1011-agent-vs-llm">10.1.1 Agent vs 简单 LLM 调用</a></li><li class="sub-item"><a href="#1012-agent">10.1.2 Agent 的核心架构模式</a></li><li class="sub-item"><a href="#1021-function-calling-agent">10.2.1 Function Calling Agent</a></li><li class="sub-item"><a href="#1022-react-agent">10.2.2 ReAct Agent</a></li><li class="sub-item"><a href="#1023-plan-and-execute-agent">10.2.3 Plan-and-Execute Agent</a></li><li class="sub-item"><a href="#1031">10.3.1 主要基准一览</a></li><li class="sub-item"><a href="#1032-swe-bench">10.3.2 SWE-bench 详解</a></li><li class="sub-item"><a href="#1033-terminal-bench">10.3.3 Terminal-Bench 详解</a></li><li class="sub-item"><a href="#1034-agent">10.3.4 评估 agent 的独特挑战</a></li><li class="sub-item"><a href="#1035">10.3.5 如何选择基准</a></li><li class="sub-item"><a href="#1041-harness">10.4.1 架构总览：五层 Harness</a></li><li class="sub-item"><a href="#1042">10.4.2 十三项设计原则</a></li><li class="sub-item"><a href="#1043">10.4.3 三層记忆系统</a></li><li class="sub-item"><a href="#1051">10.5.1 核心架构</a></li><li class="sub-item"><a href="#1052-hermes">10.5.2 Hermes 的核心创新：学习循环</a></li><li class="sub-item"><a href="#agent">三大 Agent 快速对比</a></li><li class="sub-item"><a href="#1071-langchain-langgraph">10.7.1 LangChain / LangGraph</a></li><li class="sub-item"><a href="#1072-mcp">10.7.2 MCP 协议深度解析</a></li><li class="sub-item"><a href="#1081-token">10.8.1 上下文管理与 Token 预算策略</a></li><li class="sub-item"><a href="#1082">10.8.2 工具调用编排与权限系统</a></li><li class="sub-item"><a href="#1083-agent">10.8.3 多 Agent 协作实现内幕</a></li><li class="sub-item"><a href="#1084-agent">10.8.4 三大 Agent 技术实现深度对比</a></li><li class="sub-item"><a href="#1091-agent">10.9.1 为什么 Agent 需要专门训练？</a></li><li class="sub-item"><a href="#1092-terminal-bench-rl-agent-grpo">10.9.2 terminal-bench-rl：终端 Agent 的 GRPO 训练</a></li><li class="sub-item"><a href="#1093-verl-agent-agent-rl">10.9.3 verl-agent：字节跳动的 Agent RL 框架</a></li><li class="sub-item"><a href="#1094-ahe-harness">10.9.4 AHE：不训练模型，训练 Harness</a></li><li class="sub-item"><a href="#1095">10.9.5 训练路径选择</a></li><li class="sub-item"><a href="#1096-swe-rl-agent-rl">10.9.6 SWE-RL：软件演化数据驱动的 Agent RL</a></li><li class="sub-item"><a href="#1097-agent-rl">10.9.7 其他重要 Agent RL 方法</a></li><li class="sub-item"><a href="#1098-agentless">10.9.8 Agentless 的启示：训练模型还是训练框架？</a></li><li class="sub-item"><a href="#10101-agent">10.10.1 自主编程 Agent 的军备竞赛</a></li><li class="sub-item"><a href="#10102-agent">10.10.2 多 Agent 协作系统</a></li><li class="sub-item"><a href="#10103-agentcomputer-use">10.10.3 计算机使用 Agent（Computer Use）</a></li><li class="sub-item"><a href="#10104">10.10.4 长期自主执行</a></li><li class="sub-item"><a href="#10105-2025">10.10.5 产品化浪潮：2025 年的关键产品</a></li><li class="sub-item"><a href="#10106-harness-vs-model-capability2025">10.10.6 Harness vs Model Capability：2025 年的核心辩论</a></li><li class="sub-item"><a href="#10107-mcp">10.10.7 MCP 协议的行业采用</a></li><li class="sub-item"><a href="#10108">10.10.8 评估污染与基准危机</a></li><li class="sub-item"><a href="#10109-a2a-agent">10.10.9 A2A 协议与 Agent 通信标准</a></li><li class="sub-item"><a href="#101010">10.10.10 关键趋势总结</a></li></ul></details></li><li><details><summary><a href="#11-常用算法细讲">11 常用算法细讲</a></summary><ul class="sub-toc"><li class="sub-item"><a href="#1111-scaled-dot-product-attention">11.1.1 Scaled Dot-Product Attention</a></li><li class="sub-item"><a href="#1112-multi-head-attention-30">11.1.2 Multi-Head Attention（完整实现 ~30 行）</a></li><li class="sub-item"><a href="#1113-flashattention">11.1.3 FlashAttention 原理与伪码</a></li><li class="sub-item"><a href="#1114-pagedattention">11.1.4 PagedAttention 原理</a></li><li class="sub-item"><a href="#1121-rope">11.2.1 RoPE 数学与实现</a></li><li class="sub-item"><a href="#1122-rope">11.2.2 RoPE 外推方法对比</a></li><li class="sub-item"><a href="#1131-layernorm-vs-rmsnorm">11.3.1 LayerNorm vs RMSNorm</a></li><li class="sub-item"><a href="#1132-pre-ln-vs-post-ln-vs-sandwich">11.3.2 Pre-LN vs Post-LN vs Sandwich</a></li><li class="sub-item"><a href="#1133-swiglu">11.3.3 SwiGLU 解剖</a></li><li class="sub-item"><a href="#1141-bpebyte-pair-encoding">11.4.1 BPE（Byte Pair Encoding）</a></li><li class="sub-item"><a href="#1142-unigram-lm">11.4.2 Unigram LM</a></li><li class="sub-item"><a href="#1151-cross-entropy-llm">11.5.1 Cross-Entropy 在 LLM 中的多种形式</a></li><li class="sub-item"><a href="#1152-kl">11.5.2 KL 散度家族</a></li><li class="sub-item"><a href="#1153">11.5.3 各阶段损失函数组成一览</a></li><li class="sub-item"><a href="#1154-contrastive-learning">11.5.4 对比学习（Contrastive Learning）</a></li></ul></details></li><li><details><summary><a href="#12-框架指南">12 常用框架指南</a></summary><ul class="sub-toc"><li class="sub-item"><a href="#1221">12.2.1 定位</a></li><li class="sub-item"><a href="#1222">12.2.2 核心组件</a></li><li class="sub-item"><a href="#1223-trainer-vs-accelerate">12.2.3 Trainer vs Accelerate</a></li><li class="sub-item"><a href="#1224-deepspeed-fsdp">12.2.4 集成 DeepSpeed 和 FSDP</a></li><li class="sub-item"><a href="#1225">12.2.5 适用场景</a></li><li class="sub-item"><a href="#1231">12.3.1 定位</a></li><li class="sub-item"><a href="#1232">12.3.2 三种并行策略</a></li><li class="sub-item"><a href="#1233">12.3.3 组合策略</a></li><li class="sub-item"><a href="#1234-megatron-transformers">12.3.4 Megatron 与 Transformers 的对比</a></li><li class="sub-item"><a href="#1235">12.3.5 适用场景</a></li><li class="sub-item"><a href="#1241">12.4.1 定位</a></li><li class="sub-item"><a href="#1242-zero">12.4.2 ZeRO 系列（核心创新）</a></li><li class="sub-item"><a href="#1243-zero-offload">12.4.3 ZeRO Offload</a></li><li class="sub-item"><a href="#1244-deepspeed-moe">12.4.4 DeepSpeed MoE</a></li><li class="sub-item"><a href="#1245-deepspeed">12.4.5 DeepSpeed 配置示例</a></li><li class="sub-item"><a href="#1246">12.4.6 适用场景</a></li><li class="sub-item"><a href="#1251">12.5.1 定位</a></li><li class="sub-item"><a href="#1252">12.5.2 核心组件</a></li><li class="sub-item"><a href="#1253">12.5.3 支持的算法</a></li><li class="sub-item"><a href="#1254-deepspeed">12.5.4 与 DeepSpeed 的集成</a></li><li class="sub-item"><a href="#1255">12.5.5 适用场景</a></li><li class="sub-item"><a href="#1261">12.6.1 定位</a></li><li class="sub-item"><a href="#1262-pagedattention">12.6.2 PagedAttention</a></li><li class="sub-item"><a href="#1263">12.6.3 关键功能</a></li><li class="sub-item"><a href="#1264">12.6.4 使用方式</a></li><li class="sub-item"><a href="#1265">12.6.5 适用场景</a></li><li class="sub-item"><a href="#1271">12.7.1 定位</a></li><li class="sub-item"><a href="#1272">12.7.2 支持的微调方法</a></li><li class="sub-item"><a href="#1273">12.7.3 训练覆盖范围</a></li><li class="sub-item"><a href="#1274">12.7.4 适用场景</a></li><li class="sub-item"><a href="#1281">12.8.1 定位</a></li><li class="sub-item"><a href="#1282">12.8.2 核心特性</a></li><li class="sub-item"><a href="#1283-llama-factory">12.8.3 与 LLaMA-Factory 对比</a></li><li class="sub-item"><a href="#1284">12.8.4 适用场景</a></li><li class="sub-item"><a href="#_1">场景 → 框架映射</a></li><li class="sub-item"><a href="#_2">框架组合模式</a></li></ul></details></li><li><details><summary><a href="#13-参考文献">13 参考文献与延伸阅读</a></summary><ul class="sub-toc"><li class="sub-item"><a href="#agent">Agent</a></li><li class="sub-item"><a href="#continue-pretrain">Continue-Pretrain</a></li><li class="sub-item"><a href="#peft">PEFT</a></li><li class="sub-item"><a href="#pretrain">Pretrain</a></li><li class="sub-item"><a href="#rl">RL</a></li><li class="sub-item"><a href="#sft">SFT</a></li><li class="sub-item"><a href="#_1">分布式训练</a></li><li class="sub-item"><a href="#_2">大模型基础结构</a></li><li class="sub-item"><a href="#_3">常用算法细讲</a></li><li class="sub-item"><a href="#_4">推理</a></li><li class="sub-item"><a href="#_5">数学基础</a></li><li class="sub-item"><a href="#_6">框架指南</a></li></ul></details></li><li><a href="#14-符号说明">14 常用符号说明</a></li></ul>
 </nav>
 
 <div class="main-content">
@@ -5867,9 +5867,251 @@ Target Model（大，慢） → 一次 forward 验证 K 个 token
 </tbody>
 </table>
 <hr />
-<h2 id="102-agent">10.2 Agent 评测基准</h2>
+<h2 id="102-agent">10.2 Agent 基础范式</h2>
+<p>在深入具体系统和产品之前，必须先理解 Agent 的几种基础范式。这些范式是后续所有复杂 Agent 系统（Claude Code、Hermes、Devin 等）的构建基石。</p>
+<h3 id="1021-function-calling-agent">10.2.1 Function Calling Agent</h3>
+<p>Function Calling（函数调用）是最基础、最通用的 Agent 范式。核心思想：LLM 输出<strong>结构化的函数调用指令</strong>（函数名 + 参数），由外部系统执行后将结果返回给 LLM，LLM 再根据结果继续推理或生成最终回复。</p>
+<div class="codehilite"><pre><span></span><code>┌─────────────────────────────────────────────┐
+│<span class="w">              </span><span class="nv">Function</span><span class="w"> </span><span class="nv">Calling</span><span class="w"> </span><span class="k">Loop</span><span class="w">           </span>│
+│<span class="w">                                             </span>│
+│<span class="w">   </span><span class="nv">User</span><span class="w"> </span><span class="nv">Query</span><span class="w"> </span>──▶<span class="w"> </span><span class="nv">LLM</span><span class="w"> </span>──▶<span class="w"> </span><span class="nv">Function</span><span class="w"> </span><span class="nv">Call</span>?<span class="w">     </span>│
+│<span class="w">                    </span>▲<span class="w">           </span>│<span class="w">            </span>│
+│<span class="w">                    </span>│<span class="w">           </span>▼<span class="w">            </span>│
+│<span class="w">                    </span>│<span class="w">      </span><span class="nv">Execute</span><span class="w"> </span><span class="nv">Tool</span><span class="w">      </span>│
+│<span class="w">                    </span>│<span class="w">           </span>│<span class="w">            </span>│
+│<span class="w">                    </span>│<span class="w">           </span>▼<span class="w">            </span>│
+│<span class="w">                    </span>└────<span class="w"> </span><span class="nv">Tool</span><span class="w"> </span><span class="nb">Result</span><span class="w">         </span>│
+│<span class="w">                                             </span>│
+│<span class="w">   </span><span class="nv">LLM</span><span class="w"> </span><span class="nv">generates</span><span class="w"> </span><span class="nv">final</span><span class="w"> </span><span class="nv">text</span><span class="w"> </span><span class="nv">response</span><span class="w">         </span>│
+└─────────────────────────────────────────────┘
+</code></pre></div>
+
+<p><strong>OpenAI Function Calling 示例</strong>：</p>
+<div class="codehilite"><pre><span></span><code><span class="kn">import</span> <span class="nn">openai</span>
+
+<span class="n">tools</span> <span class="o">=</span> <span class="p">[{</span>
+    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;function&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;function&quot;</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;get_weather&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;description&quot;</span><span class="p">:</span> <span class="s2">&quot;获取指定城市的天气&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;parameters&quot;</span><span class="p">:</span> <span class="p">{</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;object&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;properties&quot;</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">&quot;city&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;string&quot;</span><span class="p">,</span> <span class="s2">&quot;description&quot;</span><span class="p">:</span> <span class="s2">&quot;城市名&quot;</span><span class="p">}</span>
+            <span class="p">},</span>
+            <span class="s2">&quot;required&quot;</span><span class="p">:</span> <span class="p">[</span><span class="s2">&quot;city&quot;</span><span class="p">]</span>
+        <span class="p">}</span>
+    <span class="p">}</span>
+<span class="p">}]</span>
+
+<span class="n">response</span> <span class="o">=</span> <span class="n">openai</span><span class="o">.</span><span class="n">chat</span><span class="o">.</span><span class="n">completions</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="s2">&quot;gpt-4o&quot;</span><span class="p">,</span>
+    <span class="n">messages</span><span class="o">=</span><span class="p">[{</span><span class="s2">&quot;role&quot;</span><span class="p">:</span> <span class="s2">&quot;user&quot;</span><span class="p">,</span> <span class="s2">&quot;content&quot;</span><span class="p">:</span> <span class="s2">&quot;北京今天天气怎么样？&quot;</span><span class="p">}],</span>
+    <span class="n">tools</span><span class="o">=</span><span class="n">tools</span><span class="p">,</span>
+    <span class="n">tool_choice</span><span class="o">=</span><span class="s2">&quot;auto&quot;</span>
+<span class="p">)</span>
+<span class="c1"># LLM 返回 tool_call，而非文本</span>
+<span class="n">tool_call</span> <span class="o">=</span> <span class="n">response</span><span class="o">.</span><span class="n">choices</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">message</span><span class="o">.</span><span class="n">tool_calls</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+<span class="c1"># → function.name = &quot;get_weather&quot;, arguments = &#39;{&quot;city&quot;: &quot;北京&quot;}&#39;</span>
+
+<span class="c1"># 执行工具，结果返回 LLM</span>
+<span class="n">result</span> <span class="o">=</span> <span class="n">execute_get_weather</span><span class="p">(</span><span class="s2">&quot;北京&quot;</span><span class="p">)</span>
+<span class="n">messages</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s2">&quot;role&quot;</span><span class="p">:</span> <span class="s2">&quot;tool&quot;</span><span class="p">,</span> <span class="s2">&quot;content&quot;</span><span class="p">:</span> <span class="n">result</span><span class="p">,</span> <span class="s2">&quot;tool_call_id&quot;</span><span class="p">:</span> <span class="n">tool_call</span><span class="o">.</span><span class="n">id</span><span class="p">})</span>
+<span class="n">final</span> <span class="o">=</span> <span class="n">openai</span><span class="o">.</span><span class="n">chat</span><span class="o">.</span><span class="n">completions</span><span class="o">.</span><span class="n">create</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">&quot;gpt-4o&quot;</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="n">messages</span><span class="p">)</span>
+</code></pre></div>
+
+<p><strong>关键设计选择</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>设计点</th>
+<th>选项</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>工具定义方式</td>
+<td>JSON Schema / Python docstring / MCP</td>
+<td>JSON Schema 最通用，MCP 正在成为标准</td>
+</tr>
+<tr>
+<td>调用模式</td>
+<td><code>tool_choice="auto"</code> / <code>"required"</code> / <code>"none"</code></td>
+<td>auto 让模型判断是否需要工具</td>
+</tr>
+<tr>
+<td>并行调用</td>
+<td>支持 / 不支持</td>
+<td>GPT-4o/Claude 3.5+ 支持一次返回多个 tool_call</td>
+</tr>
+<tr>
+<td>错误处理</td>
+<td>重试 / 降级 / 向用户求助</td>
+<td>常见策略：tool 返回错误消息，LLM 自行修正参数后重试</td>
+</tr>
+</tbody>
+</table>
+<h3 id="1022-react-agent">10.2.2 ReAct Agent</h3>
+<p>ReAct（<strong>Re</strong>asoning + <strong>Act</strong>ing）由 Yao et al. (2022) 提出，是影响最深远的 Agent 范式。核心循环：<strong>Thought → Action → Observation → Thought → ...</strong></p>
+<div class="codehilite"><pre><span></span><code>┌──────────────────────────────────────────────────┐
+│<span class="w">                </span><span class="nv">ReAct</span><span class="w"> </span><span class="k">Loop</span><span class="w">                         </span>│
+│<span class="w">                                                  </span>│
+│<span class="w">  </span>┌──────────┐<span class="w">    </span>┌──────────┐<span class="w">    </span>┌────────────┐<span class="w">  </span>│
+│<span class="w">  </span>│<span class="w"> </span><span class="nv">Thought</span><span class="w">  </span>│───▶│<span class="w">  </span><span class="nv">Action</span><span class="w">  </span>│───▶│<span class="w"> </span><span class="nv">Observation</span>│<span class="w">  </span>│
+│<span class="w">  </span>│<span class="w"> </span>思考下一步<span class="w"> </span>│<span class="w">    </span>│<span class="w"> </span>执行工具<span class="w">  </span>│<span class="w">    </span>│<span class="w"> </span>观察结果<span class="w">    </span>│<span class="w">  </span>│
+│<span class="w">  </span>└──────────┘<span class="w">    </span>└──────────┘<span class="w">    </span>└────────────┘<span class="w">  </span>│
+│<span class="w">        </span>▲<span class="w">                              </span>│<span class="w">          </span>│
+│<span class="w">        </span>└──────────────────────────────┘<span class="w">          </span>│
+│<span class="w">              </span>反馈循环，直到任务完成<span class="w">                 </span>│
+└──────────────────────────────────────────────────┘
+</code></pre></div>
+
+<p><strong>ReAct 的关键特征</strong>：</p>
+<ol>
+<li><strong>Thought（思考）</strong>：模型在每次行动前显式写出推理过程——"我需要先查天气，然后根据天气决定是否带伞"</li>
+<li><strong>Action（行动）</strong>：执行具体操作——搜索、计算、调用 API</li>
+<li><strong>Observation（观察）</strong>：获取行动结果，作为下一步推理的输入</li>
+</ol>
+<p><strong>ReAct Prompt 示例</strong>（LangChain 风格）：</p>
+<div class="codehilite"><pre><span></span><code><span class="n">You</span><span class="w"> </span><span class="n">are</span><span class="w"> </span><span class="n">an</span><span class="w"> </span><span class="n">assistant</span><span class="w"> </span><span class="n">that</span><span class="w"> </span><span class="n">can</span><span class="w"> </span><span class="n">use</span><span class="w"> </span><span class="n">tools</span><span class="o">.</span><span class="w"> </span><span class="n">Use</span><span class="w"> </span><span class="n">the</span><span class="w"> </span><span class="n">following</span><span class="w"> </span><span class="n">format</span><span class="p">:</span>
+
+<span class="n">Question</span><span class="p">:</span><span class="w"> </span><span class="n">the</span><span class="w"> </span><span class="n">input</span><span class="w"> </span><span class="n">question</span><span class="w"> </span><span class="n">you</span><span class="w"> </span><span class="n">must</span><span class="w"> </span><span class="n">answer</span>
+<span class="n">Thought</span><span class="p">:</span><span class="w"> </span><span class="n">you</span><span class="w"> </span><span class="n">should</span><span class="w"> </span><span class="n">always</span><span class="w"> </span><span class="n">think</span><span class="w"> </span><span class="n">about</span><span class="w"> </span><span class="n">what</span><span class="w"> </span><span class="n">to</span><span class="w"> </span><span class="n">do</span>
+<span class="n">Action</span><span class="p">:</span><span class="w"> </span><span class="n">the</span><span class="w"> </span><span class="n">action</span><span class="w"> </span><span class="n">to</span><span class="w"> </span><span class="n">take</span><span class="p">,</span><span class="w"> </span><span class="n">should</span><span class="w"> </span><span class="n">be</span><span class="w"> </span><span class="n">one</span><span class="w"> </span><span class="n">of</span><span class="w"> </span><span class="p">[</span><span class="n">search</span><span class="p">,</span><span class="w"> </span><span class="n">calculator</span><span class="p">]</span>
+<span class="n">Action</span><span class="w"> </span><span class="n">Input</span><span class="p">:</span><span class="w"> </span><span class="n">the</span><span class="w"> </span><span class="n">input</span><span class="w"> </span><span class="n">to</span><span class="w"> </span><span class="n">the</span><span class="w"> </span><span class="n">action</span>
+<span class="n">Observation</span><span class="p">:</span><span class="w"> </span><span class="n">the</span><span class="w"> </span><span class="n">result</span><span class="w"> </span><span class="n">of</span><span class="w"> </span><span class="n">the</span><span class="w"> </span><span class="n">action</span>
+<span class="o">...</span><span class="w"> </span><span class="p">(</span><span class="n">this</span><span class="w"> </span><span class="n">Thought</span><span class="o">/</span><span class="n">Action</span><span class="o">/</span><span class="n">Action</span><span class="w"> </span><span class="n">Input</span><span class="o">/</span><span class="n">Observation</span><span class="w"> </span><span class="n">can</span><span class="w"> </span><span class="n">repeat</span><span class="w"> </span><span class="n">N</span><span class="w"> </span><span class="n">times</span><span class="p">)</span>
+<span class="n">Thought</span><span class="p">:</span><span class="w"> </span><span class="n">I</span><span class="w"> </span><span class="n">now</span><span class="w"> </span><span class="n">know</span><span class="w"> </span><span class="n">the</span><span class="w"> </span><span class="n">final</span><span class="w"> </span><span class="n">answer</span>
+<span class="n">Final</span><span class="w"> </span><span class="n">Answer</span><span class="p">:</span><span class="w"> </span><span class="n">the</span><span class="w"> </span><span class="n">final</span><span class="w"> </span><span class="n">answer</span><span class="w"> </span><span class="n">to</span><span class="w"> </span><span class="n">the</span><span class="w"> </span><span class="n">original</span><span class="w"> </span><span class="n">input</span><span class="w"> </span><span class="n">question</span>
+
+<span class="n">Question</span><span class="p">:</span><span class="w"> </span><span class="mi">2024</span><span class="err">年奥运会金牌最多的国家是哪个？该国的</span><span class="n">GDP是多少</span><span class="err">？</span>
+<span class="n">Thought</span><span class="p">:</span><span class="w"> </span><span class="err">我需要先搜索</span><span class="mi">2024</span><span class="err">年奥运会金牌最多的国家</span>
+<span class="n">Action</span><span class="p">:</span><span class="w"> </span><span class="n">search</span>
+<span class="n">Action</span><span class="w"> </span><span class="n">Input</span><span class="p">:</span><span class="w"> </span><span class="mi">2024</span><span class="err">年奥运会金牌最多国家</span>
+<span class="n">Observation</span><span class="p">:</span><span class="w"> </span><span class="mi">2024</span><span class="err">年巴黎奥运会金牌最多的是美国，共获得</span><span class="mi">40</span><span class="err">枚金牌</span>
+<span class="n">Thought</span><span class="p">:</span><span class="w"> </span><span class="err">现在我需要查询美国的</span><span class="n">GDP</span>
+<span class="n">Action</span><span class="p">:</span><span class="w"> </span><span class="n">search</span>
+<span class="n">Action</span><span class="w"> </span><span class="n">Input</span><span class="p">:</span><span class="w"> </span><span class="err">美国</span><span class="mi">2024</span><span class="err">年</span><span class="n">GDP</span>
+<span class="n">Observation</span><span class="p">:</span><span class="w"> </span><span class="err">美国</span><span class="mi">2024</span><span class="err">年</span><span class="n">GDP约为29</span><span class="o">.</span><span class="mi">2</span><span class="err">万亿美元</span>
+<span class="n">Thought</span><span class="p">:</span><span class="w"> </span><span class="n">I</span><span class="w"> </span><span class="n">now</span><span class="w"> </span><span class="n">know</span><span class="w"> </span><span class="n">the</span><span class="w"> </span><span class="n">final</span><span class="w"> </span><span class="n">answer</span>
+<span class="n">Final</span><span class="w"> </span><span class="n">Answer</span><span class="p">:</span><span class="w"> </span><span class="mi">2024</span><span class="err">年奥运会金牌最多的是美国（</span><span class="mi">40</span><span class="err">枚金牌），其</span><span class="mi">2024</span><span class="err">年</span><span class="n">GDP约为29</span><span class="o">.</span><span class="mi">2</span><span class="err">万亿美元。</span>
+</code></pre></div>
+
+<p><strong>ReAct vs 纯 Function Calling</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>维度</th>
+<th>ReAct</th>
+<th>纯 Function Calling</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>推理可见性</td>
+<td>显式 Thought，可审计</td>
+<td>隐式推理，不可见</td>
+</tr>
+<tr>
+<td>多步复杂度</td>
+<td>天然支持链式推理</td>
+<td>需额外编排逻辑</td>
+</tr>
+<tr>
+<td>Token 消耗</td>
+<td>较高（Thought 占 token）</td>
+<td>较低</td>
+</tr>
+<tr>
+<td>容错性</td>
+<td>观察后可调整策略</td>
+<td>需预设错误处理</td>
+</tr>
+<tr>
+<td>典型实现</td>
+<td>LangChain AgentExecutor</td>
+<td>OpenAI tool_choice</td>
+</tr>
+</tbody>
+</table>
+<h3 id="1023-plan-and-execute-agent">10.2.3 Plan-and-Execute Agent</h3>
+<p>Plan-and-Execute（先规划后执行）将 Agent 的任务分解为<strong>规划阶段</strong>和<strong>执行阶段</strong>，适合需要多步完成、有时间跨度的复杂任务。</p>
+<div class="codehilite"><pre><span></span><code>┌─────────────────────────────────────────────────┐
+│<span class="w">           </span><span class="nv">Plan</span><span class="o">-</span><span class="nv">and</span><span class="o">-</span><span class="nv">Execute</span><span class="w">                      </span>│
+│<span class="w">                                                 </span>│
+│<span class="w">  </span><span class="nv">Phase</span><span class="w"> </span><span class="mi">1</span>:<span class="w"> </span><span class="nv">PLAN</span><span class="w">                                  </span>│
+│<span class="w">    </span><span class="nv">User</span><span class="w"> </span><span class="nv">Goal</span><span class="w"> </span>──▶<span class="w"> </span><span class="nv">LLM</span><span class="w"> </span>──▶<span class="w"> </span>[<span class="nv">Step1</span>,<span class="w"> </span><span class="nv">Step2</span>,<span class="w"> </span><span class="nv">Step3</span>]<span class="w">  </span>│
+│<span class="w">                                                 </span>│
+│<span class="w">  </span><span class="nv">Phase</span><span class="w"> </span><span class="mi">2</span>:<span class="w"> </span><span class="nv">EXECUTE</span><span class="w">                               </span>│
+│<span class="w">    </span><span class="k">For</span><span class="w"> </span><span class="nv">each</span><span class="w"> </span><span class="nv">Step</span>:<span class="w">                               </span>│
+│<span class="w">      </span><span class="nv">Execute</span><span class="w"> </span><span class="nv">Step</span><span class="w"> </span>──▶<span class="w"> </span><span class="nv">Observe</span><span class="w"> </span><span class="nb">Result</span><span class="w">            </span>│
+│<span class="w">      </span><span class="k">If</span><span class="w"> </span><span class="nv">failed</span><span class="w"> </span>→<span class="w"> </span><span class="nv">Replan</span><span class="w"> </span><span class="nv">affected</span><span class="w"> </span><span class="nv">steps</span><span class="w">          </span>│
+│<span class="w">                                                 </span>│
+│<span class="w">  </span><span class="nv">Phase</span><span class="w"> </span><span class="mi">3</span>:<span class="w"> </span><span class="nv">VERIFY</span><span class="w">                                </span>│
+│<span class="w">    </span><span class="nv">Check</span><span class="w"> </span><span class="nv">all</span><span class="w"> </span><span class="nv">steps</span><span class="w"> </span><span class="nv">done</span><span class="w"> </span>→<span class="w"> </span><span class="nv">Final</span><span class="w"> </span><span class="nv">Answer</span><span class="w">          </span>│
+└─────────────────────────────────────────────────┘
+</code></pre></div>
+
+<p><strong>实现示例</strong>（简化版）：</p>
+<div class="codehilite"><pre><span></span><code><span class="k">def</span> <span class="nf">plan_and_execute</span><span class="p">(</span><span class="n">goal</span><span class="p">,</span> <span class="n">tools</span><span class="p">,</span> <span class="n">llm</span><span class="p">):</span>
+    <span class="c1"># Phase 1: Plan</span>
+    <span class="n">plan_prompt</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;&quot;&quot;You are a planner. Break down the goal into steps.</span>
+<span class="s2">Goal: </span><span class="si">{</span><span class="n">goal</span><span class="si">}</span>
+<span class="s2">Available tools: </span><span class="si">{</span><span class="p">[</span><span class="n">t</span><span class="p">[</span><span class="s1">&#39;name&#39;</span><span class="p">]</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">tools</span><span class="p">]</span><span class="si">}</span>
+<span class="s2">Output a JSON list of steps, each with &#39;description&#39; and &#39;tool&#39; fields.&quot;&quot;&quot;</span>
+
+    <span class="n">plan</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">llm</span><span class="p">(</span><span class="n">plan_prompt</span><span class="p">))</span>
+
+    <span class="c1"># Phase 2: Execute with monitoring</span>
+    <span class="n">results</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">step</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">plan</span><span class="p">):</span>
+        <span class="n">result</span> <span class="o">=</span> <span class="n">execute_tool</span><span class="p">(</span><span class="n">step</span><span class="p">[</span><span class="s1">&#39;tool&#39;</span><span class="p">],</span> <span class="n">step</span><span class="p">[</span><span class="s1">&#39;params&#39;</span><span class="p">])</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">result</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">is_failed</span><span class="p">(</span><span class="n">result</span><span class="p">):</span>
+            <span class="n">remaining</span> <span class="o">=</span> <span class="n">plan</span><span class="p">[</span><span class="n">i</span><span class="o">+</span><span class="mi">1</span><span class="p">:]</span>
+            <span class="n">new_steps</span> <span class="o">=</span> <span class="n">replan</span><span class="p">(</span><span class="n">llm</span><span class="p">,</span> <span class="n">goal</span><span class="p">,</span> <span class="n">results</span><span class="p">,</span> <span class="n">remaining</span><span class="p">,</span> <span class="n">tools</span><span class="p">)</span>
+            <span class="n">plan</span> <span class="o">=</span> <span class="n">plan</span><span class="p">[:</span><span class="n">i</span><span class="o">+</span><span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="n">new_steps</span>
+
+    <span class="c1"># Phase 3: Synthesize</span>
+    <span class="k">return</span> <span class="n">synthesize</span><span class="p">(</span><span class="n">llm</span><span class="p">,</span> <span class="n">goal</span><span class="p">,</span> <span class="n">results</span><span class="p">)</span>
+</code></pre></div>
+
+<p><strong>三种范式对比</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>范式</th>
+<th>最适合</th>
+<th>不适合</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Function Calling</td>
+<td>单轮工具调用、API 集成</td>
+<td>复杂多步推理</td>
+</tr>
+<tr>
+<td>ReAct</td>
+<td>需要推理可见性、探索性任务</td>
+<td>Token 敏感场景</td>
+</tr>
+<tr>
+<td>Plan-and-Execute</td>
+<td>多步确定性任务、长时间执行</td>
+<td>高度不确定的探索任务</td>
+</tr>
+</tbody>
+</table>
+<p><strong>实际工程中的混合使用</strong>：现代 Agent（Claude Code、Devin、Hermes）通常混合使用三种范式：
+- 高层用 <strong>Plan-and-Execute</strong>：分解 user story 为子任务
+- 中层用 <strong>ReAct</strong>：每个子任务内 Thought→Action→Observation
+- 底层用 <strong>Function Calling</strong>：具体工具调用用标准 tool_call 协议</p>
+<hr />
+<h2 id="103-agent">10.3 Agent 评测基准</h2>
 <p>在深入具体系统之前，首先需要知道如何评估一个 Agent。评估 agent 能力比评估 LLM 单模型复杂得多——不仅看模型智力，还看工具使用、规划、容错和长程任务执行能力。</p>
-<h3 id="1021">10.2.1 主要基准一览</h3>
+<h3 id="1031">10.3.1 主要基准一览</h3>
 <table>
 <thead>
 <tr>
@@ -5964,7 +6206,7 @@ Target Model（大，慢） → 一次 forward 验证 K 个 token
 </tr>
 </tbody>
 </table>
-<h3 id="1022-swe-bench">10.2.2 SWE-bench 详解</h3>
+<h3 id="1032-swe-bench">10.3.2 SWE-bench 详解</h3>
 <p>SWE-bench 是最具影响力的 agent 编码基准，由普林斯顿大学团队开发。方法：</p>
 <ol>
 <li>从真实 GitHub 仓库中提取 Issue + 对应的 PR（合并后的 patch 作为 ground truth）</li>
@@ -5985,7 +6227,7 @@ Target Model（大，慢） → 一次 forward 验证 K 个 token
 - 有团队发现可以利用 benchmark 取巧（如直接输出常见的 commit message 模式）
 - <strong>SWE-bench Pro</strong> 进一步提高了标注质量
 - 2026 年有研究发现 8 个主流 agent benchmark 存在系统性瑕疵，包括数据泄露</p>
-<h3 id="1023-terminal-bench">10.2.3 Terminal-Bench 详解</h3>
+<h3 id="1033-terminal-bench">10.3.3 Terminal-Bench 详解</h3>
 <p>Terminal-Bench（2601.11868）更注重<strong>真实的工程环境</strong>：</p>
 <ul>
 <li><strong>任务类型</strong>：配置 legacy 系统、部署服务、调试复杂 bug、搭建 CI/CD 等</li>
@@ -5994,7 +6236,7 @@ Target Model（大，慢） → 一次 forward 验证 K 个 token
 <li><strong>v2.1</strong> 增加了人工验证减少误判</li>
 </ul>
 <p>这是目前最能反映"一个工程师在终端上日常做什么"的基准。</p>
-<h3 id="1024-agent">10.2.4 评估 agent 的独特挑战</h3>
+<h3 id="1034-agent">10.3.4 评估 agent 的独特挑战</h3>
 <ol>
 <li><strong>结果（outcome）vs 过程（process）</strong>：两个 agent 都通过了测试，但一个用了 2 步、一个用了 20 步——如何公平比较？</li>
 <li><strong>环境一致性</strong>：agent 的运行环境（Python 版本、依赖版本、网络条件）不同，结果可能大不同</li>
@@ -6002,7 +6244,7 @@ Target Model（大，慢） → 一次 forward 验证 K 个 token
 <li><strong>数据泄露</strong>：如果训练数据包含 benchmark 的测试用例，得分就会虚高</li>
 <li><strong>工具依赖</strong>：agent 得分在很大程度上取决于可用的工具集，而不仅仅是模型能力</li>
 </ol>
-<h3 id="1025">10.2.5 如何选择基准</h3>
+<h3 id="1035">10.3.5 如何选择基准</h3>
 <table>
 <thead>
 <tr>
@@ -6039,9 +6281,9 @@ Target Model（大，慢） → 一次 forward 验证 K 个 token
 </table>
 <p>（参考：SWE-bench [swebench.com]；Terminal-Bench [2601.11868]；GAIA；"How We Broke Top AI Agent Benchmarks" [moogician.github.io]）</p>
 <hr />
-<h2 id="103-claude-code">10.3 Claude Code 架构深度分析</h2>
+<h2 id="104-claude-code">10.4 Claude Code 架构深度分析</h2>
 <p>Claude Code 是 Anthropic 推出的终端原生 coding agent。2026 年 3 月，其约 512,000 行 TypeScript 源码意外泄露（因 npm 包中包含 60MB 调试文件），引发了社区对 agent 系统架构的广泛研究。以下分析基于 VILA-Lab 的逆向工程论文 [2604.14228] 和社区研究成果。</p>
-<h3 id="1031-harness">10.3.1 架构总览：五层 Harness</h3>
+<h3 id="1041-harness">10.4.1 架构总览：五层 Harness</h3>
 <p>Claude Code 的核心不是模型能力，而是 <strong>Harness（框架层）</strong>——一个精密的执行系统，将模型能力安全地嵌入终端环境。社区将其架构总结为五层：</p>
 <div class="codehilite"><pre><span></span><code>┌─────────────────────────────────────────────────┐
 │  ① 工具层 (Tool Layer)                           │
@@ -6080,7 +6322,7 @@ Target Model（大，慢） → 一次 forward 验证 K 个 token
 └─────────────────────────────────────────────────┘
 </code></pre></div>
 
-<h3 id="1032">10.3.2 十三项设计原则</h3>
+<h3 id="1042">10.4.2 十三项设计原则</h3>
 <p>VILA-Lab 的论文从 5 项 Human Values 推导出 13 项设计原则：</p>
 <table>
 <thead>
@@ -6112,7 +6354,7 @@ Target Model（大，慢） → 一次 forward 验证 K 个 token
 </tr>
 </tbody>
 </table>
-<h3 id="1033">10.3.3 三層记忆系统</h3>
+<h3 id="1043">10.4.3 三層记忆系统</h3>
 <p>Claude Code 的记忆架构被认为是一个重要创新：</p>
 <ol>
 <li><strong>Inline</strong>（当前对话）：直接写在 system prompt 中的短期指令</li>
@@ -6122,9 +6364,9 @@ Target Model（大，慢） → 一次 forward 验证 K 个 token
 <p>关键的 self-healing 机制：当 Claude Code 空闲时，会自动触发子代理阅读文件、更新文档——把"维护项目知识"变成后台任务。</p>
 <p>（参考：VILA-Lab, 2026, "Dive into Claude Code: The Design Space of Today's and Future AI Agent Systems" [2604.14228]；Engineer's Codex 深度分析；Ken Huang 的 10 个设计模式分析）</p>
 <hr />
-<h2 id="104-hermes-agent">10.4 Hermes Agent 架构分析</h2>
+<h2 id="105-hermes-agent">10.5 Hermes Agent 架构分析</h2>
 <p>Hermes Agent 是 Nous Research 开发的开源 agent 系统，其核心理念是<strong>自我改进的学习循环</strong>。</p>
-<h3 id="1041">10.4.1 核心架构</h3>
+<h3 id="1051">10.5.1 核心架构</h3>
 <div class="codehilite"><pre><span></span><code>┌─────────────────────────────────────────────────┐
 │<span class="w">  </span>①<span class="w"> </span><span class="nv">Agent</span><span class="w"> </span><span class="k">Loop</span><span class="w"> </span><span class="ss">(</span>单<span class="w"> </span><span class="nv">Agent</span><span class="w"> </span>持久循环<span class="ss">)</span><span class="w">                 </span>│
 │<span class="w">  </span>┌─────────────────────────────────────────────┐<span class="w"> </span>│
@@ -6162,7 +6404,7 @@ Target Model（大，慢） → 一次 forward 验证 K 个 token
 └─────────────────────────────────────────────────┘
 </code></pre></div>
 
-<h3 id="1042-hermes">10.4.2 Hermes 的核心创新：学习循环</h3>
+<h3 id="1052-hermes">10.5.2 Hermes 的核心创新：学习循环</h3>
 <p>与 Claude Code 强调"安全精确的 harness"不同，Hermes 的独特价值在于 <strong>Learning Loop</strong>：</p>
 <div class="codehilite"><pre><span></span><code>用户完成任务 → agent 反思过程
   → 发现重复模式 → 自动创建 SKILL.md
@@ -6173,7 +6415,7 @@ Target Model（大，慢） → 一次 forward 验证 K 个 token
 <p>这种设计让 Hermes 具备<strong>跨会话的能力进化</strong>——用得越多，对用户的工作方式越了解。</p>
 <p>（参考：Nous Research, "Hermes Agent Documentation" [hermes-agent.nousresearch.com]；VILA-Lab [2604.14228]）</p>
 <hr />
-<h2 id="105-openclaw">10.5 OpenClaw 架构分析</h2>
+<h2 id="106-openclaw">10.6 OpenClaw 架构分析</h2>
 <p>OpenClaw 是一个独立的开源 agent 框架，设计定位与 Claude Code 类似但完全开源。其架构深度分析如下。</p>
 <p><strong>Agent Loop 设计</strong>：</p>
 <p>与 Claude Code 的五层 harness 和 Hermes 的单层 while 循环不同，OpenClaw 采用<strong>模块化可替换</strong>的 agent loop 架构：</p>
@@ -6283,9 +6525,9 @@ Target Model（大，慢） → 一次 forward 验证 K 个 token
 - <strong>Hermes</strong> 赢在 Learning Loop——是目前唯一能在运行时自建技能、跨会话进化的 agent
 - <strong>OpenClaw</strong> 作为开源参考实现，提供了模块化可定制的 agent 框架</p>
 <hr />
-<h2 id="106-agent">10.6 Agent 框架与协议全景</h2>
+<h2 id="107-agent">10.7 Agent 框架与协议全景</h2>
 <p>了解了三大 Agent 系统后，再看支撑它们的框架和协议生态。</p>
-<h3 id="1061-langchain-langgraph">10.6.1 LangChain / LangGraph</h3>
+<h3 id="1071-langchain-langgraph">10.7.1 LangChain / LangGraph</h3>
 <p>LangChain 是最广泛使用的 agent 开发框架，提供完整的工具链：</p>
 <ul>
 <li><strong>LangChain Core</strong>：基础的 LLM 调用、Prompt 模板、工具接口</li>
@@ -6298,7 +6540,7 @@ Target Model（大，慢） → 一次 forward 验证 K 个 token
 - <strong>AgentExecutor</strong>：ReAct 风格的 agent loop
 - <strong>Memory</strong>：ConversationBufferMemory、SummaryMemory 等
 - <strong>Runnable</strong>：可组合的执行链</p>
-<h3 id="1062-mcp">10.6.2 MCP 协议深度解析</h3>
+<h3 id="1072-mcp">10.7.2 MCP 协议深度解析</h3>
 <p>MCP（Model Context Protocol）由 Anthropic 在 2024.11 开源，正逐步成为 Agent-to-Tool 通信的行业标准。与高层概述不同，本节深入协议实现层面。</p>
 <p><strong>协议栈</strong>：</p>
 <div class="codehilite"><pre><span></span><code><span class="err">┌──────────────────────────────────────┐</span>
@@ -6392,9 +6634,9 @@ Target Model（大，慢） → 一次 forward 验证 K 个 token
 </ol>
 <p>（参考：MCP 官方规范 [modelcontextprotocol.io]；Hermes Agent 原生 MCP 参考文档）</p>
 <hr />
-<h2 id="107-agent">10.7 Agent 核心技术内幕</h2>
+<h2 id="108-agent">10.8 Agent 核心技术内幕</h2>
 <p>前三节从架构层面分析了三大 Agent 系统的设计哲学。本节下沉到实现层面，聚焦决定 Agent 可靠性和效率的核心技术——上下文管理、工具编排、多 Agent 协作。它们是各大 Agent 系统差异化的真正所在。</p>
-<h3 id="1071-token">10.7.1 上下文管理与 Token 预算策略</h3>
+<h3 id="1081-token">10.8.1 上下文管理与 Token 预算策略</h3>
 <p>Agent 面临一个根本矛盾：<strong>上下文窗口有限，但 Agent 对话天然无界</strong>。一次典型的长任务可能产生数百轮 LLM 调用，累积数十万 token 的对话历史。如何管理这个矛盾是 Agent 工程的核心问题。</p>
 <p><strong>五类上下文管理策略</strong>：</p>
 <table>
@@ -6476,7 +6718,7 @@ Target Model（大，慢） → 一次 forward 验证 K 个 token
 - <strong>工具 Schema 瘦身</strong>：Hermes 的 toolsets 机制按需注册工具（而非全局加载），大幅减少 token 开销。例如 cronjob 工具集仅在需要调度任务时才注册
 - <strong>工具结果截断</strong>：工具返回的超大结果（如 <code>read_file</code> 返回 500 行代码）在注入上下文前会被截断——保留头尾，丢弃中间——防止一次工具调用耗尽全部预算
 - <strong>System Prompt 缓存</strong>：Anthropic/OpenAI 提供 prompt caching——固定前缀（system prompt + 前几轮对话）可被缓存，后续轮次仅发送增量，显著降低 token 消耗和延迟</p>
-<h3 id="1072">10.7.2 工具调用编排与权限系统</h3>
+<h3 id="1082">10.8.2 工具调用编排与权限系统</h3>
 <p>Agent 的本质是 LLM + 工具循环。工具调用的编排质量直接影响 Agent 的可靠性和效率。</p>
 <p><strong>工具 Schema 设计：隐含的 Prompt 工程</strong></p>
 <p>工具对 LLM 的可见形式是一段 JSON Schema 描述——<code>name</code>、<code>description</code>、<code>parameters</code>。这段描述的质量决定了 LLM 选择该工具的准确率。核心原则：</p>
@@ -6593,7 +6835,7 @@ Target Model（大，慢） → 一次 forward 验证 K 个 token
 </tbody>
 </table>
 <p>Claude Code 在错误恢复上的投入最多——有专门的 <code>Error Recovery</code> 层（执行层），自动检测失败模式并回退重试。Hermes 依赖 LLM 自身的错误解读能力 + 工具调用循环中的重试逻辑。</p>
-<h3 id="1073-agent">10.7.3 多 Agent 协作实现内幕</h3>
+<h3 id="1083-agent">10.8.3 多 Agent 协作实现内幕</h3>
 <p>从单一 Agent 到多 Agent 协作，核心挑战不是"让更多 Agent 一起工作"，而是以下几个工程问题。</p>
 <p><strong>通信拓扑与消息路由</strong></p>
 <p>多 Agent 系统的通信拓扑决定了系统的可扩展性和容错能力：</p>
@@ -6678,7 +6920,7 @@ Target Model（大，慢） → 一次 forward 验证 K 个 token
 </tr>
 </tbody>
 </table>
-<h3 id="1074-agent">10.7.4 三大 Agent 技术实现深度对比</h3>
+<h3 id="1084-agent">10.8.4 三大 Agent 技术实现深度对比</h3>
 <p>下表将 Claude Code、Hermes Agent、OpenClaw 三者的核心技术维度并排比较——聚焦"under the hood"而非产品功能：</p>
 <table>
 <thead>
@@ -6801,9 +7043,9 @@ Target Model（大，慢） → 一次 forward 验证 K 个 token
 </tbody>
 </table>
 <hr />
-<h2 id="108-agent">10.8 Agent 训练方法 🔥</h2>
+<h2 id="109-agent">10.9 Agent 训练方法 🔥</h2>
 <p>Agent 能力的获取已从"靠更大的基座模型 + 更精巧的 prompt"转向<strong>专门的 Agent RL 训练</strong>。2025-2026 年，学术界和工业界在这条路径上取得了实质性突破。</p>
-<h3 id="1081-agent">10.8.1 为什么 Agent 需要专门训练？</h3>
+<h3 id="1091-agent">10.9.1 为什么 Agent 需要专门训练？</h3>
 <p>SFT 教模型"按格式回答"，但 Agent 需要的能力远超格式跟随：</p>
 <table>
 <thead>
@@ -6841,7 +7083,7 @@ Target Model（大，慢） → 一次 forward 验证 K 个 token
 </tr>
 </tbody>
 </table>
-<h3 id="1082-terminal-bench-rl-agent-grpo">10.8.2 terminal-bench-rl：终端 Agent 的 GRPO 训练</h3>
+<h3 id="1092-terminal-bench-rl-agent-grpo">10.9.2 terminal-bench-rl：终端 Agent 的 GRPO 训练</h3>
 <p><a href="https://github.com/Danau5tin/terminal-bench-rl">terminal-bench-rl</a> 是首个将 GRPO 大规模应用于终端 Agent 训练的完整 pipeline。</p>
 <p><strong>核心设计</strong>（Stanford Terminal-Bench #1）：</p>
 <ol>
@@ -6852,7 +7094,7 @@ Target Model（大，慢） → 一次 forward 验证 K 个 token
 </ol>
 <p><strong>关键洞察</strong>：纯 SFT 的训练数据无法覆盖终端任务的多样性（command 组合爆炸），RL 的探索机制天然适合这个场景。GRPO 的无 critic 设计降低了训练复杂度。</p>
 <p>（参考：terminal-bench-rl GitHub, ⭐392）</p>
-<h3 id="1083-verl-agent-agent-rl">10.8.3 verl-agent：字节跳动的 Agent RL 框架</h3>
+<h3 id="1093-verl-agent-agent-rl">10.9.3 verl-agent：字节跳动的 Agent RL 框架</h3>
 <p><a href="https://github.com/langfengQ/verl-agent">verl-agent</a> 是 veRL 的 Agent 扩展（⭐1,991, NeurIPS 2025），国内团队的最佳起点。</p>
 <p><strong>核心算法</strong>：</p>
 <table>
@@ -6889,7 +7131,7 @@ Target Model（大，慢） → 一次 forward 验证 K 个 token
 <blockquote>
 <p>对于国内团队，verl-agent 是目前最成熟的 Agent RL 训练方案——不需要从零搭建 pipeline。</p>
 </blockquote>
-<h3 id="1084-ahe-harness">10.8.4 AHE：不训练模型，训练 Harness</h3>
+<h3 id="1094-ahe-harness">10.9.4 AHE：不训练模型，训练 Harness</h3>
 <p>Agentic Harness Engineering（AHE, ⭐542）提出了一条<strong>完全不同的路径</strong>：固定基座模型，自动进化包围模型的 harness 组件。</p>
 <p><strong>三层可观测性</strong>：
 1. <strong>Component Observability</strong>：将 harness 分解为 7 个正交组件（系统提示词、工具描述、中间件、skills 等），每个组件 git 版本管理
@@ -6899,7 +7141,7 @@ Target Model（大，慢） → 一次 forward 验证 K 个 token
 <blockquote>
 <p>AHE 的洞见：<strong>RL 优化的是模型，AHE 优化的是包围模型的壳。</strong> 两者可以叠加——先用 AHE 找到最优 harness 配置，再对配置下的模型做 RL。</p>
 </blockquote>
-<h3 id="1085">10.8.5 训练路径选择</h3>
+<h3 id="1095">10.9.5 训练路径选择</h3>
 <table>
 <thead>
 <tr>
@@ -6931,7 +7173,7 @@ Target Model（大，慢） → 一次 forward 验证 K 个 token
 </tr>
 </tbody>
 </table>
-<h3 id="1086-swe-rl-agent-rl">10.8.6 SWE-RL：软件演化数据驱动的 Agent RL</h3>
+<h3 id="1096-swe-rl-agent-rl">10.9.6 SWE-RL：软件演化数据驱动的 Agent RL</h3>
 <p><a href="https://arxiv.org/abs/2502.18449">SWE-RL</a>（Meta/ByteDance, 2025.02）提出了一个核心洞察：<strong>开源软件的演化历史本身就是天然的 Agent RL 训练数据</strong>。</p>
 <p>方法：从真实 GitHub 仓库中挖掘 bug-fix pairs——buggy code 作为 state，correct fix 作为 target action——模型学习「从问题状态推理到正确修复」的完整过程，而非简单的 pattern matching。</p>
 <table>
@@ -6959,7 +7201,7 @@ Target Model（大，慢） → 一次 forward 验证 K 个 token
 <blockquote>
 <p>SWE-RL 的启示：Agent 训练数据不一定需要人工构造——真实世界的软件演化就是最好的「专家演示」。</p>
 </blockquote>
-<h3 id="1087-agent-rl">10.8.7 其他重要 Agent RL 方法</h3>
+<h3 id="1097-agent-rl">10.9.7 其他重要 Agent RL 方法</h3>
 <p>除了 terminal-bench-rl 和 verl-agent 两条主线，2025 年还涌现了多项关键技术：</p>
 <p><strong>DeepSWE：Online RL on SWE-bench（2025.04）</strong>
 让模型<strong>实时</strong>与代码仓库交互并接收反馈——不同于 offline RL 从固定数据集学习。online RL 的探索机制使模型可以主动尝试不同的修复路径并从失败中恢复，在 SWE-bench Verified 上达到 ~45%（中等规模模型）。核心发现：online RL 显著优于 offline——因为模型可以在训练中主动探索 fail→recover 的完整路径。</p>
@@ -6967,7 +7209,7 @@ Target Model（大，慢） → 一次 forward 验证 K 个 token
 针对 agent 场景中 reward sparsity 问题设计：(a) 当 agent 在某个 task 上持续失败时，自动提高采样温度增加探索性；(b) 引入 hindsight experience replay——将失败的 trajectory 重新标注为正确路径的一部分。在多个 agent benchmark 上（coding、web navigation）取得一致提升。</p>
 <p><strong>AgentRx：Execution Feedback 嵌入 RL Loop（2025.06）</strong>
 核心创新是将 execution sandbox 直接嵌入 RL training loop——模型生成代码 → 沙箱执行 → 获取 stdout/stderr + exit code 作为 reward 信号。这是客观且 scalable 的 reward：结合 test-passing reward + code-quality reward（linting、formatting）的多目标 RL，防止模型产生「通过测试但代码质量差」的 reward hacking。仅需 ~1000 条训练任务即可产生显著改进。</p>
-<h3 id="1088-agentless">10.8.8 Agentless 的启示：训练模型还是训练框架？</h3>
+<h3 id="1098-agentless">10.9.8 Agentless 的启示：训练模型还是训练框架？</h3>
 <p><a href="https://arxiv.org/abs/2407.01489">Agentless</a>（UIUC/CMU, 2024.07）用一个反直觉实验影响了整个 Agent RL 方向：</p>
 <blockquote>
 <p><strong>仅使用简单的两阶段流程（localization + patching），不依赖任何 agent scaffold，在 SWE-bench Lite 上达到 27.33%。</strong> 这个成绩超越了当时许多复杂的 agent 系统。</p>
@@ -6977,9 +7219,9 @@ Target Model（大，慢） → 一次 forward 验证 K 个 token
 2. 这直接催生了「RL 训练模型本身而非优化 agent harness」的思路
 3. 2025 年下半年共识：<strong>RL 训练 + harness 优化不是二选一，而是叠加——RL 提升模型上限，harness 确保下限</strong></p>
 <hr />
-<h2 id="109">10.9 前沿应用与趋势</h2>
+<h2 id="1010">10.10 前沿应用与趋势</h2>
 <p>掌握了 Agent 的架构、内幕技术和训练方法后，最后来看 2025-2026 年 Agent 技术的产业化进展和核心辩论。</p>
-<h3 id="1091-agent">10.9.1 自主编程 Agent 的军备竞赛</h3>
+<h3 id="10101-agent">10.10.1 自主编程 Agent 的军备竞赛</h3>
 <p>SWE-bench Verified 已成为 Agent 编程能力的"奥运会"。它的演进史本身就是 Agent 技术发展的缩影：</p>
 <table>
 <thead>
@@ -7054,9 +7296,9 @@ Target Model（大，慢） → 一次 forward 验证 K 个 token
 </li>
 </ul>
 <blockquote>
-<p>⚠️ SWE-MERA 报告指出 SWE-bench Verified 已有约 33% 的数据污染率，SOTA 得分含水分。详见 §10.9.8。</p>
+<p>⚠️ SWE-MERA 报告指出 SWE-bench Verified 已有约 33% 的数据污染率，SOTA 得分含水分。详见 §10.10。</p>
 </blockquote>
-<h3 id="1092-agent">10.9.2 多 Agent 协作系统</h3>
+<h3 id="10102-agent">10.10.2 多 Agent 协作系统</h3>
 <p>2025-2026 年，从"一个 super-agent 做所有事"转向<strong>专业化多 agent 协作</strong>。核心框架包括：</p>
 <table>
 <thead>
@@ -7105,7 +7347,7 @@ Target Model（大，慢） → 一次 forward 验证 K 个 token
 2. <strong>共识机制</strong>：多个 agent 对同一问题产生分歧时——投票、辩论、还是仲裁？
 3. <strong>任务分解</strong>：如何自动将复杂任务拆分为适合独立 agent 的子任务
 4. <strong>故障隔离</strong>：一个 agent 的失败不应级联影响整个系统</p>
-<h3 id="1093-agentcomputer-use">10.9.3 计算机使用 Agent（Computer Use）</h3>
+<h3 id="10103-agentcomputer-use">10.10.3 计算机使用 Agent（Computer Use）</h3>
 <p>2025 年是"Computer Use Agent"元年，两大主要玩家：</p>
 <p><strong>Claude Computer Use（Anthropic, 2024.10→2025.05 正式版）</strong>：
 首个商用 CUA API——发送截图给模型，模型返回鼠标/键盘操作指令。使用专门的视觉训练数据（大量截图 + 对应操作 pairs），在 OSWorld 上保持领先（正式版 ~30%+）。2025.05 更新支持更精细的鼠标控制（拖动、右键菜单）。促使 OpenAI 加速推出 Operator。</p>
@@ -7115,7 +7357,7 @@ Target Model（大，慢） → 一次 forward 验证 K 个 token
 369 个真实 OS 操作任务（安装软件、配置系统、编辑文档、处理邮件等），在 Ubuntu/Windows/macOS 虚拟机中运行。2025 年初最好模型成功率也仅 ~20-30%——说明真实计算机操作仍是 Agent 的巨大挑战。</p>
 <p>技术栈：<code>视觉理解 (截图/VNC) → 动作生成 (点击/输入/滚动) → 状态验证 → 循环</code></p>
 <p>最大挑战是<strong>跨应用泛化</strong>——在一个 UI 上学到的操作模式难以迁移到另一个 UI。</p>
-<h3 id="1094">10.9.4 长期自主执行</h3>
+<h3 id="10104">10.10.4 长期自主执行</h3>
 <p>Agent 正在从"几分钟"向"数小时甚至数天"自主执行演进：</p>
 <ul>
 <li>
@@ -7133,17 +7375,17 @@ Target Model（大，慢） → 一次 forward 验证 K 个 token
 2. <strong>检查点机制</strong>：保存中间状态，支持断点续跑和错误恢复
 3. <strong>资源管理</strong>：限制 token 预算、工具调用次数和 wall-clock 时间
 4. <strong>错误累积防御</strong>：长时间运行中 agent 容易逐渐偏离正轨，需定期重新锚定原始目标</p>
-<h3 id="1095-2025">10.9.5 产品化浪潮：2025 年的关键产品</h3>
+<h3 id="10105-2025">10.10.5 产品化浪潮：2025 年的关键产品</h3>
 <p>2025 年是 Agent 从 research demo 变成 real product 的转折年。本节聚焦几个里程碑产品。</p>
 <p><strong>Manus（Monica.im, 2025.01-03）</strong>：
-中国首个引起全球关注的通用型 AI Agent 产品。与传统 chatbot 不同，Manus 能自主完成复杂多步任务——从「订机票酒店 + 做旅行攻略」到「分析股票 + 生成投资报告」到「爬取数据 + 写研究论文」。技术架构：(a) 多模型调度（Claude + GPT + 自研），根据任务类型选择最合适的后端；(b) 内置 browser + code executor + file system 三大工具；(c) todo list + plan-execute-review 任务管理范式；(d) 云端异步执行——用户提交任务后可关闭浏览器，完成后通知。Manus 引发的「harness vs model capability」争论是 2025 年最重要的技术辩论之一（详见 §10.9.6）。</p>
+中国首个引起全球关注的通用型 AI Agent 产品。与传统 chatbot 不同，Manus 能自主完成复杂多步任务——从「订机票酒店 + 做旅行攻略」到「分析股票 + 生成投资报告」到「爬取数据 + 写研究论文」。技术架构：(a) 多模型调度（Claude + GPT + 自研），根据任务类型选择最合适的后端；(b) 内置 browser + code executor + file system 三大工具；(c) todo list + plan-execute-review 任务管理范式；(d) 云端异步执行——用户提交任务后可关闭浏览器，完成后通知。Manus 引发的「harness vs model capability」争论是 2025 年最重要的技术辩论之一（详见 §10.10）。</p>
 <p><strong>Devin（Cognition AI, 2024.03→2025.04）</strong>：
 2025 年最大的更新是 Devin 2.0——全面重构 agent architecture：(a) 引入 hierarchical planning（高层 plan + 低层 action executor）；(b) 新增 visual understanding（能看 UI 截图）；(c) 支持 multi-repo 跨仓库任务；(d) IDE 集成（VS Code 插件）+ Slack integration。SWE-bench Verified 达到 ~50%+。从 $500/月/席位 的定价引发的「agent 是否值得这个价格」讨论，到 2025 年企业用户增长验证了需求。</p>
 <p><strong>Claude Code（Anthropic, 2025.02→2025.04 GA）</strong>：
-具体架构已在 §10.3 详述。产品层面的里程碑意义：第一家模型厂商亲自下场做 agent 产品，对 Cursor、Copilot 等第三方工具形成直接竞争。其 MCP 协议深度集成推动了 MCP 在行业中的广泛采用。</p>
+具体架构已在 §10.4 详述。产品层面的里程碑意义：第一家模型厂商亲自下场做 agent 产品，对 Cursor、Copilot 等第三方工具形成直接竞争。其 MCP 协议深度集成推动了 MCP 在行业中的广泛采用。</p>
 <p><strong>Google ADK（2025.04 Google Cloud Next）</strong>：
-Google 的 Agent 开发框架，与 Gemini 模型生态深度集成：(a) 基于 A2A 协议——允许多个 agent 间通信和协作（详见 §10.9.9）；(b) 内置 Google Search/Maps/Calendar/Gmail 等生态工具；(c) Vertex AI Agent Builder 可视化构建；(d) 开源（Apache 2.0）。</p>
-<h3 id="1096-harness-vs-model-capability2025">10.9.6 Harness vs Model Capability：2025 年的核心辩论</h3>
+Google 的 Agent 开发框架，与 Gemini 模型生态深度集成：(a) 基于 A2A 协议——允许多个 agent 间通信和协作（详见 §10.10）；(b) 内置 Google Search/Maps/Calendar/Gmail 等生态工具；(c) Vertex AI Agent Builder 可视化构建；(d) 开源（Apache 2.0）。</p>
+<h3 id="10106-harness-vs-model-capability2025">10.10.6 Harness vs Model Capability：2025 年的核心辩论</h3>
 <p>这是 2025 年 AI Agent 领域最重要的一场辩论——Agent 的能力到底来自哪里？</p>
 <p><strong>Harness 派（架构驱动）</strong>：
 代表：Manus、LangChain 社区、多 agent 框架（CrewAI、AutoGen）支持者。</p>
@@ -7158,15 +7400,15 @@ Google 的 Agent 开发框架，与 Gemini 模型生态深度集成：(a) 基于
 2. <strong>RL 训练结合了二者</strong>——通过 agent-environment interaction 来提升模型原生能力，同时隐式学习了 harness 的逻辑
 3. <strong>不同任务需要不同平衡</strong>——简单定义清晰的任务（如 bug fix），模型能力主导；复杂模糊的开放任务（如「帮我做一个电商网站」），harness 更重要
 4. <strong>端到端 RL 是融合之路</strong>——2025 下半年的趋势是使用 RL 训练模型本身来承担更多 harness 的角色</p>
-<h3 id="1097-mcp">10.9.7 MCP 协议的行业采用</h3>
-<p>MCP（Model Context Protocol）由 Anthropic 在 2024.11 开源，定位为 Agent-to-Tool 通信标准（协议细节已在 §10.6.2 详述）。</p>
+<h3 id="10107-mcp">10.10.7 MCP 协议的行业采用</h3>
+<p>MCP（Model Context Protocol）由 Anthropic 在 2024.11 开源，定位为 Agent-to-Tool 通信标准（协议细节已在 §10.7 详述）。</p>
 <p>2025 年 MCP 经历了爆发式增长：
 - <strong>模型厂商</strong>：Anthropic 原生支持 → OpenAI（2025.04 ChatGPT 支持 MCP）→ Google（ADK 兼容 MCP）
 - <strong>工具/平台</strong>：Cursor、Windsurf、Sourcegraph Cody、Continue.dev 等 AI coding 工具集体支持
 - <strong>MCP Server 生态</strong>：2025 年中已有 <strong>2000+</strong> 社区维护的 MCP Server，覆盖数据库、GitHub API、文件系统、浏览器等
 - <strong>企业采用</strong>：2025 Q2 起金融、医疗、法律企业开始将 MCP 部署为内部 agent 架构标准</p>
 <p>竞争对手：OpenAI 的 Function Calling / GPT Actions 仍是 MCP 的主要竞争对手，但 MCP 的开源和跨模型特性使其在开发者社区中更受欢迎。</p>
-<h3 id="1098">10.9.8 评估污染与基准危机</h3>
+<h3 id="10108">10.10.8 评估污染与基准危机</h3>
 <p>2025 年初爆发了一场影响深远的信任危机：<strong>SWE-bench 等主流 agent benchmark 存在严重的数据污染问题</strong>。</p>
 <p><strong>问题的根源</strong>：
 SWE-bench 的测试用例来自开源 GitHub 仓库的 issue+PR pairs，这些数据在 Internet 上公开可用。大型模型的预训练数据（Common Crawl）几乎肯定包含了这些 GitHub 数据。引发核心质疑：「模型是否真正学会了 coding agent 能力，还是仅仅记忆了 correct fix？」</p>
@@ -7201,7 +7443,7 @@ SWE-bench 的测试用例来自开源 GitHub 仓库的 issue+PR pairs，这些�
 - 「benchmark SOTA」的含金量下降，社区越来越重视「生产环境实际表现」而非 benchmark 得分
 - <strong>Evaluation-as-a-Service</strong> 兴起：Scale AI、Braintrust、LangSmith 提供 private evaluation dataset；Meta 的 GAIA 2.0 计划发布完全非公开的 benchmark
 - SWE-MERA 报告指出 SWE-bench Verified 已有约 33% 的数据污染率——这意味着目前所有声称的 SOTA 分数都需要打折看待</p>
-<h3 id="1099-a2a-agent">10.9.9 A2A 协议与 Agent 通信标准</h3>
+<h3 id="10109-a2a-agent">10.10.9 A2A 协议与 Agent 通信标准</h3>
 <p>Google 在 2025.04（Cloud Next '25）发布了 <strong>A2A（Agent-to-Agent）协议</strong>——与 Anthropic MCP 形成互补而非竞争的关系：</p>
 <div class="codehilite"><pre><span></span><code>MCP：Agent ↔ Tool 通信    （agent 如何调用外部工具/数据源）
 A2A：Agent ↔ Agent 通信   （多个 agent 之间如何协作）
@@ -7249,7 +7491,7 @@ A2A：Agent ↔ Agent 通信   （多个 agent 之间如何协作）
 </tbody>
 </table>
 <p>预计还需要 1-2 年才能收敛到 1-2 个主流标准。胜利策略：谁能提供最好的开发者体验 + 最广泛的模型支持，谁就赢。</p>
-<h3 id="10910">10.9.10 关键趋势总结</h3>
+<h3 id="101010">10.10.10 关键趋势总结</h3>
 <table>
 <thead>
 <tr>
@@ -7294,23 +7536,23 @@ A2A：Agent ↔ Agent 通信   （多个 agent 之间如何协作）
 <hr />
 <h2 id="_1">参考来源</h2>
 <ul>
-<li><a href="https://arxiv.org/abs/2604.14228">Dive into Claude Code: The Design Space of Today's and Future AI Agent Systems</a> — VILA-Lab, 2026. [Used for: §10.3]</li>
-<li><a href="https://hermes-agent.nousresearch.com/docs/">Hermes Agent Documentation</a> — Nous Research. [Used for: §10.4, §10.6.2, §10.7]</li>
-<li><a href="https://modelcontextprotocol.io">Model Context Protocol Specification</a> — Anthropic. [Used for: §10.6.2]</li>
-<li><a href="https://arxiv.org/abs/2310.06770">SWE-bench: Can Language Models Resolve Real-world GitHub Issues?</a> — Jimenez et al., ICLR 2024. [Used for: §10.2.2]</li>
-<li><a href="https://arxiv.org/abs/2601.11868">Terminal-Bench: Benchmarking Agents on Hard, Realistic Tasks in the Terminal</a> — 2025. [Used for: §10.2.3]</li>
-<li><a href="https://arxiv.org/abs/2311.12983">GAIA: A General AI Assistant Benchmark</a> — Mialon et al., 2023. [Used for: §10.2.1]</li>
-<li><a href="https://arxiv.org/abs/2307.13854">WebArena: A Realistic Web Environment for Building Autonomous Agents</a> — Zhou et al., ICLR 2024. [Used for: §10.2.1]</li>
-<li><a href="https://arxiv.org/abs/2404.07972">OSWorld: Benchmarking Multimodal Agents for Open-Ended Tasks in Real Computer Environments</a> — Xie et al., NeurIPS 2024. [Used for: §10.2.1]</li>
-<li><a href="https://moogician.github.io/blog/2026/trustworthy-benchmarks-cont/">How We Broke Top AI Agent Benchmarks: And What Comes Next</a> — 2026. [Used for: §10.2.2]</li>
-<li><a href="https://kenhuangus.substack.com/p/the-claude-code-leak-10-agentic-ai">The Claude Code Leak: 10 Agentic AI Harness Patterns</a> — Ken Huang, 2026. [Used for: §10.3]</li>
-<li><a href="https://www.swebench.com/">SWE-bench Leaderboard</a> — SWE-bench Team. [Used for: §10.2.2]</li>
-<li><a href="https://arxiv.org/abs/2502.18449">SWE-RL: Advancing LLM Reasoning via Reinforcement Learning on Software Evolution</a> — Meta/ByteDance, 2025.02. [Used for: §10.8.6]</li>
-<li><a href="https://arxiv.org/abs/2407.01489">Agentless: Demystifying LLM-based Software Engineering Agents</a> — UIUC/CMU, 2024.07. [Used for: §10.8.8]</li>
-<li><a href="https://arxiv.org/abs/2405.15793">SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering</a> — Princeton, 2024.05. [Used for: §10.9.1]</li>
-<li><a href="https://developers.googleblog.com/en/a2a-a-new-era-of-agent-interoperability/">A2A Protocol Specification</a> — Google, 2025.04. [Used for: §10.9.9]</li>
-<li><a href="https://arxiv.org/abs/2310.08560">MemGPT: Towards LLMs as Operating Systems</a> — UC Berkeley, 2023-2025. [Used for: §10.7.1]</li>
-<li><a href="https://hermes-agent.nousresearch.com/docs/">Hermes Agent Native MCP Client Reference</a> — Nous Research. [Used for: §10.6.2, §10.7]</li>
+<li><a href="https://arxiv.org/abs/2604.14228">Dive into Claude Code: The Design Space of Today's and Future AI Agent Systems</a> — VILA-Lab, 2026. [Used for: §10.4]</li>
+<li><a href="https://hermes-agent.nousresearch.com/docs/">Hermes Agent Documentation</a> — Nous Research. [Used for: §10.5, §10.7, §10.8]</li>
+<li><a href="https://modelcontextprotocol.io">Model Context Protocol Specification</a> — Anthropic. [Used for: §10.7]</li>
+<li><a href="https://arxiv.org/abs/2310.06770">SWE-bench: Can Language Models Resolve Real-world GitHub Issues?</a> — Jimenez et al., ICLR 2024. [Used for: §10.3]</li>
+<li><a href="https://arxiv.org/abs/2601.11868">Terminal-Bench: Benchmarking Agents on Hard, Realistic Tasks in the Terminal</a> — 2025. [Used for: §10.3]</li>
+<li><a href="https://arxiv.org/abs/2311.12983">GAIA: A General AI Assistant Benchmark</a> — Mialon et al., 2023. [Used for: §10.3]</li>
+<li><a href="https://arxiv.org/abs/2307.13854">WebArena: A Realistic Web Environment for Building Autonomous Agents</a> — Zhou et al., ICLR 2024. [Used for: §10.3]</li>
+<li><a href="https://arxiv.org/abs/2404.07972">OSWorld: Benchmarking Multimodal Agents for Open-Ended Tasks in Real Computer Environments</a> — Xie et al., NeurIPS 2024. [Used for: §10.3]</li>
+<li><a href="https://moogician.github.io/blog/2026/trustworthy-benchmarks-cont/">How We Broke Top AI Agent Benchmarks: And What Comes Next</a> — 2026. [Used for: §10.3]</li>
+<li><a href="https://kenhuangus.substack.com/p/the-claude-code-leak-10-agentic-ai">The Claude Code Leak: 10 Agentic AI Harness Patterns</a> — Ken Huang, 2026. [Used for: §10.4]</li>
+<li><a href="https://www.swebench.com/">SWE-bench Leaderboard</a> — SWE-bench Team. [Used for: §10.3]</li>
+<li><a href="https://arxiv.org/abs/2502.18449">SWE-RL: Advancing LLM Reasoning via Reinforcement Learning on Software Evolution</a> — Meta/ByteDance, 2025.02. [Used for: §10.9]</li>
+<li><a href="https://arxiv.org/abs/2407.01489">Agentless: Demystifying LLM-based Software Engineering Agents</a> — UIUC/CMU, 2024.07. [Used for: §10.9]</li>
+<li><a href="https://arxiv.org/abs/2405.15793">SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering</a> — Princeton, 2024.05. [Used for: §10.10]</li>
+<li><a href="https://developers.googleblog.com/en/a2a-a-new-era-of-agent-interoperability/">A2A Protocol Specification</a> — Google, 2025.04. [Used for: §10.10]</li>
+<li><a href="https://arxiv.org/abs/2310.08560">MemGPT: Towards LLMs as Operating Systems</a> — UC Berkeley, 2023-2025. [Used for: §10.8]</li>
+<li><a href="https://hermes-agent.nousresearch.com/docs/">Hermes Agent Native MCP Client Reference</a> — Nous Research. [Used for: §10.7, §10.8]</li>
 </ul></div>
         </section>
         <section id="11-常用算法细讲" class="chapter">

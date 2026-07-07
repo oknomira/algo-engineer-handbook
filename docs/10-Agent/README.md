@@ -43,11 +43,204 @@ while task_not_complete:
 
 ---
 
-## 10.2 Agent 评测基准
+## 10.2 Agent 基础范式
+
+在深入具体系统和产品之前，必须先理解 Agent 的几种基础范式。这些范式是后续所有复杂 Agent 系统（Claude Code、Hermes、Devin 等）的构建基石。
+
+### 10.2.1 Function Calling Agent
+
+Function Calling（函数调用）是最基础、最通用的 Agent 范式。核心思想：LLM 输出**结构化的函数调用指令**（函数名 + 参数），由外部系统执行后将结果返回给 LLM，LLM 再根据结果继续推理或生成最终回复。
+
+```
+┌─────────────────────────────────────────────┐
+│              Function Calling Loop           │
+│                                             │
+│   User Query ──▶ LLM ──▶ Function Call?     │
+│                    ▲           │            │
+│                    │           ▼            │
+│                    │      Execute Tool      │
+│                    │           │            │
+│                    │           ▼            │
+│                    └──── Tool Result         │
+│                                             │
+│   LLM generates final text response         │
+└─────────────────────────────────────────────┘
+```
+
+**OpenAI Function Calling 示例**：
+
+```python
+import openai
+
+tools = [{
+    "type": "function",
+    "function": {
+        "name": "get_weather",
+        "description": "获取指定城市的天气",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "city": {"type": "string", "description": "城市名"}
+            },
+            "required": ["city"]
+        }
+    }
+}]
+
+response = openai.chat.completions.create(
+    model="gpt-4o",
+    messages=[{"role": "user", "content": "北京今天天气怎么样？"}],
+    tools=tools,
+    tool_choice="auto"
+)
+# LLM 返回 tool_call，而非文本
+tool_call = response.choices[0].message.tool_calls[0]
+# → function.name = "get_weather", arguments = '{"city": "北京"}'
+
+# 执行工具，结果返回 LLM
+result = execute_get_weather("北京")
+messages.append({"role": "tool", "content": result, "tool_call_id": tool_call.id})
+final = openai.chat.completions.create(model="gpt-4o", messages=messages)
+```
+
+**关键设计选择**：
+
+| 设计点 | 选项 | 说明 |
+|--------|------|------|
+| 工具定义方式 | JSON Schema / Python docstring / MCP | JSON Schema 最通用，MCP 正在成为标准 |
+| 调用模式 | `tool_choice="auto"` / `"required"` / `"none"` | auto 让模型判断是否需要工具 |
+| 并行调用 | 支持 / 不支持 | GPT-4o/Claude 3.5+ 支持一次返回多个 tool_call |
+| 错误处理 | 重试 / 降级 / 向用户求助 | 常见策略：tool 返回错误消息，LLM 自行修正参数后重试 |
+
+### 10.2.2 ReAct Agent
+
+ReAct（**Re**asoning + **Act**ing）由 Yao et al. (2022) 提出，是影响最深远的 Agent 范式。核心循环：**Thought → Action → Observation → Thought → ...**
+
+```
+┌──────────────────────────────────────────────────┐
+│                ReAct Loop                         │
+│                                                  │
+│  ┌──────────┐    ┌──────────┐    ┌────────────┐  │
+│  │ Thought  │───▶│  Action  │───▶│ Observation│  │
+│  │ 思考下一步 │    │ 执行工具  │    │ 观察结果    │  │
+│  └──────────┘    └──────────┘    └────────────┘  │
+│        ▲                              │          │
+│        └──────────────────────────────┘          │
+│              反馈循环，直到任务完成                 │
+└──────────────────────────────────────────────────┘
+```
+
+**ReAct 的关键特征**：
+
+1. **Thought（思考）**：模型在每次行动前显式写出推理过程——"我需要先查天气，然后根据天气决定是否带伞"
+2. **Action（行动）**：执行具体操作——搜索、计算、调用 API
+3. **Observation（观察）**：获取行动结果，作为下一步推理的输入
+
+**ReAct Prompt 示例**（LangChain 风格）：
+
+```
+You are an assistant that can use tools. Use the following format:
+
+Question: the input question you must answer
+Thought: you should always think about what to do
+Action: the action to take, should be one of [search, calculator]
+Action Input: the input to the action
+Observation: the result of the action
+... (this Thought/Action/Action Input/Observation can repeat N times)
+Thought: I now know the final answer
+Final Answer: the final answer to the original input question
+
+Question: 2024年奥运会金牌最多的国家是哪个？该国的GDP是多少？
+Thought: 我需要先搜索2024年奥运会金牌最多的国家
+Action: search
+Action Input: 2024年奥运会金牌最多国家
+Observation: 2024年巴黎奥运会金牌最多的是美国，共获得40枚金牌
+Thought: 现在我需要查询美国的GDP
+Action: search
+Action Input: 美国2024年GDP
+Observation: 美国2024年GDP约为29.2万亿美元
+Thought: I now know the final answer
+Final Answer: 2024年奥运会金牌最多的是美国（40枚金牌），其2024年GDP约为29.2万亿美元。
+```
+
+**ReAct vs 纯 Function Calling**：
+
+| 维度 | ReAct | 纯 Function Calling |
+|------|-------|-------------------|
+| 推理可见性 | 显式 Thought，可审计 | 隐式推理，不可见 |
+| 多步复杂度 | 天然支持链式推理 | 需额外编排逻辑 |
+| Token 消耗 | 较高（Thought 占 token） | 较低 |
+| 容错性 | 观察后可调整策略 | 需预设错误处理 |
+| 典型实现 | LangChain AgentExecutor | OpenAI tool_choice |
+
+### 10.2.3 Plan-and-Execute Agent
+
+Plan-and-Execute（先规划后执行）将 Agent 的任务分解为**规划阶段**和**执行阶段**，适合需要多步完成、有时间跨度的复杂任务。
+
+```
+┌─────────────────────────────────────────────────┐
+│           Plan-and-Execute                      │
+│                                                 │
+│  Phase 1: PLAN                                  │
+│    User Goal ──▶ LLM ──▶ [Step1, Step2, Step3]  │
+│                                                 │
+│  Phase 2: EXECUTE                               │
+│    For each Step:                               │
+│      Execute Step ──▶ Observe Result            │
+│      If failed → Replan affected steps          │
+│                                                 │
+│  Phase 3: VERIFY                                │
+│    Check all steps done → Final Answer          │
+└─────────────────────────────────────────────────┘
+```
+
+**实现示例**（简化版）：
+
+```python
+def plan_and_execute(goal, tools, llm):
+    # Phase 1: Plan
+    plan_prompt = f"""You are a planner. Break down the goal into steps.
+Goal: {goal}
+Available tools: {[t['name'] for t in tools]}
+Output a JSON list of steps, each with 'description' and 'tool' fields."""
+    
+    plan = json.loads(llm(plan_prompt))
+    
+    # Phase 2: Execute with monitoring
+    results = []
+    for i, step in enumerate(plan):
+        result = execute_tool(step['tool'], step['params'])
+        results.append(result)
+        if is_failed(result):
+            remaining = plan[i+1:]
+            new_steps = replan(llm, goal, results, remaining, tools)
+            plan = plan[:i+1] + new_steps
+    
+    # Phase 3: Synthesize
+    return synthesize(llm, goal, results)
+```
+
+**三种范式对比**：
+
+| 范式 | 最适合 | 不适合 |
+|------|--------|--------|
+| Function Calling | 单轮工具调用、API 集成 | 复杂多步推理 |
+| ReAct | 需要推理可见性、探索性任务 | Token 敏感场景 |
+| Plan-and-Execute | 多步确定性任务、长时间执行 | 高度不确定的探索任务 |
+
+**实际工程中的混合使用**：现代 Agent（Claude Code、Devin、Hermes）通常混合使用三种范式：
+- 高层用 **Plan-and-Execute**：分解 user story 为子任务
+- 中层用 **ReAct**：每个子任务内 Thought→Action→Observation
+- 底层用 **Function Calling**：具体工具调用用标准 tool_call 协议
+
+---
+
+
+## 10.3 Agent 评测基准
 
 在深入具体系统之前，首先需要知道如何评估一个 Agent。评估 agent 能力比评估 LLM 单模型复杂得多——不仅看模型智力，还看工具使用、规划、容错和长程任务执行能力。
 
-### 10.2.1 主要基准一览
+### 10.3.1 主要基准一览
 
 | 基准 | 年份 | 评估维度 | 任务类型 | 规模 | 特点 |
 |------|------|---------|---------|------|------|
@@ -62,7 +255,7 @@ while task_not_complete:
 | **Tau-Bench** | 2024 | 对话规划 | 客服/订餐 | 多轮对话 | 评估对话中的规划能力 |
 | **Aider Polyglot** | 2025 | 多语言编码 | 编辑/重构 | 多种语言 | 评估跨语言编码能力 |
 
-### 10.2.2 SWE-bench 详解
+### 10.3.2 SWE-bench 详解
 
 SWE-bench 是最具影响力的 agent 编码基准，由普林斯顿大学团队开发。方法：
 
@@ -86,7 +279,7 @@ SWE-bench 是最具影响力的 agent 编码基准，由普林斯顿大学团队
 - **SWE-bench Pro** 进一步提高了标注质量
 - 2026 年有研究发现 8 个主流 agent benchmark 存在系统性瑕疵，包括数据泄露
 
-### 10.2.3 Terminal-Bench 详解
+### 10.3.3 Terminal-Bench 详解
 
 Terminal-Bench（2601.11868）更注重**真实的工程环境**：
 
@@ -97,7 +290,7 @@ Terminal-Bench（2601.11868）更注重**真实的工程环境**：
 
 这是目前最能反映"一个工程师在终端上日常做什么"的基准。
 
-### 10.2.4 评估 agent 的独特挑战
+### 10.3.4 评估 agent 的独特挑战
 
 1. **结果（outcome）vs 过程（process）**：两个 agent 都通过了测试，但一个用了 2 步、一个用了 20 步——如何公平比较？
 2. **环境一致性**：agent 的运行环境（Python 版本、依赖版本、网络条件）不同，结果可能大不同
@@ -105,7 +298,7 @@ Terminal-Bench（2601.11868）更注重**真实的工程环境**：
 4. **数据泄露**：如果训练数据包含 benchmark 的测试用例，得分就会虚高
 5. **工具依赖**：agent 得分在很大程度上取决于可用的工具集，而不仅仅是模型能力
 
-### 10.2.5 如何选择基准
+### 10.3.5 如何选择基准
 
 | 你要评估…… | 推荐基准 |
 |-----------|---------|
@@ -120,11 +313,11 @@ Terminal-Bench（2601.11868）更注重**真实的工程环境**：
 
 ---
 
-## 10.3 Claude Code 架构深度分析
+## 10.4 Claude Code 架构深度分析
 
 Claude Code 是 Anthropic 推出的终端原生 coding agent。2026 年 3 月，其约 512,000 行 TypeScript 源码意外泄露（因 npm 包中包含 60MB 调试文件），引发了社区对 agent 系统架构的广泛研究。以下分析基于 VILA-Lab 的逆向工程论文 [2604.14228] 和社区研究成果。
 
-### 10.3.1 架构总览：五层 Harness
+### 10.4.1 架构总览：五层 Harness
 
 Claude Code 的核心不是模型能力，而是 **Harness（框架层）**——一个精密的执行系统，将模型能力安全地嵌入终端环境。社区将其架构总结为五层：
 
@@ -166,7 +359,7 @@ Claude Code 的核心不是模型能力，而是 **Harness（框架层）**—�
 └─────────────────────────────────────────────────┘
 ```
 
-### 10.3.2 十三项设计原则
+### 10.4.2 十三项设计原则
 
 VILA-Lab 的论文从 5 项 Human Values 推导出 13 项设计原则：
 
@@ -178,7 +371,7 @@ VILA-Lab 的论文从 5 项 Human Values 推导出 13 项设计原则：
 | **能力放大** | 9. 后台预加载；10. 持续的自我优化代码库（空闲时自动读文件更新文档） |
 | **上下文适应** | 11. 项目上下文文件（CLAUDE.md）；12. 分层记忆系统；13. 自适应窗口管理 |
 
-### 10.3.3 三層记忆系统
+### 10.4.3 三層记忆系统
 
 Claude Code 的记忆架构被认为是一个重要创新：
 
@@ -192,11 +385,11 @@ Claude Code 的记忆架构被认为是一个重要创新：
 
 ---
 
-## 10.4 Hermes Agent 架构分析
+## 10.5 Hermes Agent 架构分析
 
 Hermes Agent 是 Nous Research 开发的开源 agent 系统，其核心理念是**自我改进的学习循环**。
 
-### 10.4.1 核心架构
+### 10.5.1 核心架构
 
 ```
 ┌─────────────────────────────────────────────────┐
@@ -236,7 +429,7 @@ Hermes Agent 是 Nous Research 开发的开源 agent 系统，其核心理念是
 └─────────────────────────────────────────────────┘
 ```
 
-### 10.4.2 Hermes 的核心创新：学习循环
+### 10.5.2 Hermes 的核心创新：学习循环
 
 与 Claude Code 强调"安全精确的 harness"不同，Hermes 的独特价值在于 **Learning Loop**：
 
@@ -253,7 +446,7 @@ Hermes Agent 是 Nous Research 开发的开源 agent 系统，其核心理念是
 
 ---
 
-## 10.5 OpenClaw 架构分析
+## 10.6 OpenClaw 架构分析
 
 OpenClaw 是一个独立的开源 agent 框架，设计定位与 Claude Code 类似但完全开源。其架构深度分析如下。
 
@@ -322,11 +515,11 @@ OpenClaw 是一个独立的开源 agent 框架，设计定位与 Claude Code 类
 
 ---
 
-## 10.6 Agent 框架与协议全景
+## 10.7 Agent 框架与协议全景
 
 了解了三大 Agent 系统后，再看支撑它们的框架和协议生态。
 
-### 10.6.1 LangChain / LangGraph
+### 10.7.1 LangChain / LangGraph
 
 LangChain 是最广泛使用的 agent 开发框架，提供完整的工具链：
 
@@ -341,7 +534,7 @@ LangChain 是最广泛使用的 agent 开发框架，提供完整的工具链：
 - **Memory**：ConversationBufferMemory、SummaryMemory 等
 - **Runnable**：可组合的执行链
 
-### 10.6.2 MCP 协议深度解析
+### 10.7.2 MCP 协议深度解析
 
 MCP（Model Context Protocol）由 Anthropic 在 2024.11 开源，正逐步成为 Agent-to-Tool 通信的行业标准。与高层概述不同，本节深入协议实现层面。
 
@@ -417,11 +610,11 @@ Hermes 内置原生 MCP Client，实现细节如下：
 
 ---
 
-## 10.7 Agent 核心技术内幕
+## 10.8 Agent 核心技术内幕
 
 前三节从架构层面分析了三大 Agent 系统的设计哲学。本节下沉到实现层面，聚焦决定 Agent 可靠性和效率的核心技术——上下文管理、工具编排、多 Agent 协作。它们是各大 Agent 系统差异化的真正所在。
 
-### 10.7.1 上下文管理与 Token 预算策略
+### 10.8.1 上下文管理与 Token 预算策略
 
 Agent 面临一个根本矛盾：**上下文窗口有限，但 Agent 对话天然无界**。一次典型的长任务可能产生数百轮 LLM 调用，累积数十万 token 的对话历史。如何管理这个矛盾是 Agent 工程的核心问题。
 
@@ -474,7 +667,7 @@ MemGPT（UC Berkeley，后更名为 Letta）引入了类似操作系统的虚拟
 - **工具结果截断**：工具返回的超大结果（如 `read_file` 返回 500 行代码）在注入上下文前会被截断——保留头尾，丢弃中间——防止一次工具调用耗尽全部预算
 - **System Prompt 缓存**：Anthropic/OpenAI 提供 prompt caching——固定前缀（system prompt + 前几轮对话）可被缓存，后续轮次仅发送增量，显著降低 token 消耗和延迟
 
-### 10.7.2 工具调用编排与权限系统
+### 10.8.2 工具调用编排与权限系统
 
 Agent 的本质是 LLM + 工具循环。工具调用的编排质量直接影响 Agent 的可靠性和效率。
 
@@ -537,7 +730,7 @@ Agent 的工具调用可能因多种原因失败：超时、权限不足、参�
 
 Claude Code 在错误恢复上的投入最多——有专门的 `Error Recovery` 层（执行层），自动检测失败模式并回退重试。Hermes 依赖 LLM 自身的错误解读能力 + 工具调用循环中的重试逻辑。
 
-### 10.7.3 多 Agent 协作实现内幕
+### 10.8.3 多 Agent 协作实现内幕
 
 从单一 Agent 到多 Agent 协作，核心挑战不是"让更多 Agent 一起工作"，而是以下几个工程问题。
 
@@ -604,7 +797,7 @@ Claude Code 的子代理机制与 Hermes 不同：
 | **资源竞争** | 多个 Agent 同时修改同一文件/资源 | 文件锁、Git worktree 隔离（`hermes -w`）、看板任务分配 |
 | **观测性** | 多 Agent 系统的调试远难於单 Agent——需追踪消息流、状态变更、故障源 | 结构化日志、trace ID 贯穿、Kanban 的 runs/log 审计 |
 
-### 10.7.4 三大 Agent 技术实现深度对比
+### 10.8.4 三大 Agent 技术实现深度对比
 
 下表将 Claude Code、Hermes Agent、OpenClaw 三者的核心技术维度并排比较——聚焦"under the hood"而非产品功能：
 
@@ -635,11 +828,11 @@ Claude Code 的子代理机制与 Hermes 不同：
 
 ---
 
-## 10.8 Agent 训练方法 🔥
+## 10.9 Agent 训练方法 🔥
 
 Agent 能力的获取已从"靠更大的基座模型 + 更精巧的 prompt"转向**专门的 Agent RL 训练**。2025-2026 年，学术界和工业界在这条路径上取得了实质性突破。
 
-### 10.8.1 为什么 Agent 需要专门训练？
+### 10.9.1 为什么 Agent 需要专门训练？
 
 SFT 教模型"按格式回答"，但 Agent 需要的能力远超格式跟随：
 
@@ -651,7 +844,7 @@ SFT 教模型"按格式回答"，但 Agent 需要的能力远超格式跟随：
 | **长时域执行** | 不能 | 50 步以上的任务，中间奖励信号必不可少 |
 | **自我纠错** | 可以教 | RL 的试错机制天然适合纠错学习 |
 
-### 10.8.2 terminal-bench-rl：终端 Agent 的 GRPO 训练
+### 10.9.2 terminal-bench-rl：终端 Agent 的 GRPO 训练
 
 [terminal-bench-rl](https://github.com/Danau5tin/terminal-bench-rl) 是首个将 GRPO 大规模应用于终端 Agent 训练的完整 pipeline。
 
@@ -666,7 +859,7 @@ SFT 教模型"按格式回答"，但 Agent 需要的能力远超格式跟随：
 
 （参考：terminal-bench-rl GitHub, ⭐392）
 
-### 10.8.3 verl-agent：字节跳动的 Agent RL 框架
+### 10.9.3 verl-agent：字节跳动的 Agent RL 框架
 
 [verl-agent](https://github.com/langfengQ/verl-agent) 是 veRL 的 Agent 扩展（⭐1,991, NeurIPS 2025），国内团队的最佳起点。
 
@@ -686,7 +879,7 @@ SFT 教模型"按格式回答"，但 Agent 需要的能力远超格式跟随：
 
 > 对于国内团队，verl-agent 是目前最成熟的 Agent RL 训练方案——不需要从零搭建 pipeline。
 
-### 10.8.4 AHE：不训练模型，训练 Harness
+### 10.9.4 AHE：不训练模型，训练 Harness
 
 Agentic Harness Engineering（AHE, ⭐542）提出了一条**完全不同的路径**：固定基座模型，自动进化包围模型的 harness 组件。
 
@@ -699,7 +892,7 @@ Agentic Harness Engineering（AHE, ⭐542）提出了一条**完全不同的路�
 
 > AHE 的洞见：**RL 优化的是模型，AHE 优化的是包围模型的壳。** 两者可以叠加——先用 AHE 找到最优 harness 配置，再对配置下的模型做 RL。
 
-### 10.8.5 训练路径选择
+### 10.9.5 训练路径选择
 
 | 场景 | 推荐方案 | 理由 |
 |------|---------|------|
@@ -708,7 +901,7 @@ Agentic Harness Engineering（AHE, ⭐542）提出了一条**完全不同的路�
 | 资源有限 | AHE（不训练模型） | 只需 API 调用，无需 GPU 集群 |
 | SWE-bench 代码 Agent | mini-swe-agent + SWE-smith | Princeton/Stanford，专门为 FT/RL 研究设计 |
 
-### 10.8.6 SWE-RL：软件演化数据驱动的 Agent RL
+### 10.9.6 SWE-RL：软件演化数据驱动的 Agent RL
 
 [SWE-RL](https://arxiv.org/abs/2502.18449)（Meta/ByteDance, 2025.02）提出了一个核心洞察：**开源软件的演化历史本身就是天然的 Agent RL 训练数据**。
 
@@ -722,7 +915,7 @@ Agentic Harness Engineering（AHE, ⭐542）提出了一条**完全不同的路�
 
 > SWE-RL 的启示：Agent 训练数据不一定需要人工构造——真实世界的软件演化就是最好的「专家演示」。
 
-### 10.8.7 其他重要 Agent RL 方法
+### 10.9.7 其他重要 Agent RL 方法
 
 除了 terminal-bench-rl 和 verl-agent 两条主线，2025 年还涌现了多项关键技术：
 
@@ -735,7 +928,7 @@ Agentic Harness Engineering（AHE, ⭐542）提出了一条**完全不同的路�
 **AgentRx：Execution Feedback 嵌入 RL Loop（2025.06）**
 核心创新是将 execution sandbox 直接嵌入 RL training loop——模型生成代码 → 沙箱执行 → 获取 stdout/stderr + exit code 作为 reward 信号。这是客观且 scalable 的 reward：结合 test-passing reward + code-quality reward（linting、formatting）的多目标 RL，防止模型产生「通过测试但代码质量差」的 reward hacking。仅需 ~1000 条训练任务即可产生显著改进。
 
-### 10.8.8 Agentless 的启示：训练模型还是训练框架？
+### 10.9.8 Agentless 的启示：训练模型还是训练框架？
 
 [Agentless](https://arxiv.org/abs/2407.01489)（UIUC/CMU, 2024.07）用一个反直觉实验影响了整个 Agent RL 方向：
 
@@ -748,11 +941,11 @@ Agentic Harness Engineering（AHE, ⭐542）提出了一条**完全不同的路�
 
 ---
 
-## 10.9 前沿应用与趋势
+## 10.10 前沿应用与趋势
 
 掌握了 Agent 的架构、内幕技术和训练方法后，最后来看 2025-2026 年 Agent 技术的产业化进展和核心辩论。
 
-### 10.9.1 自主编程 Agent 的军备竞赛
+### 10.10.1 自主编程 Agent 的军备竞赛
 
 SWE-bench Verified 已成为 Agent 编程能力的"奥运会"。它的演进史本身就是 Agent 技术发展的缩影：
 
@@ -775,9 +968,9 @@ SWE-bench Verified 已成为 Agent 编程能力的"奥运会"。它的演进史�
 
 - **OpenAI Codex CLI + o3**（2025.03-06）：开源终端 coding agent（Apache 2.0），结合 o3 推理模型的 chain-of-thought + test-time compute scaling，在复杂 bug 修复上显著超越传统模型，支持 sandbox execution。
 
-> ⚠️ SWE-MERA 报告指出 SWE-bench Verified 已有约 33% 的数据污染率，SOTA 得分含水分。详见 §10.9.8。
+> ⚠️ SWE-MERA 报告指出 SWE-bench Verified 已有约 33% 的数据污染率，SOTA 得分含水分。详见 §10.10。
 
-### 10.9.2 多 Agent 协作系统
+### 10.10.2 多 Agent 协作系统
 
 2025-2026 年，从"一个 super-agent 做所有事"转向**专业化多 agent 协作**。核心框架包括：
 
@@ -795,7 +988,7 @@ SWE-bench Verified 已成为 Agent 编程能力的"奥运会"。它的演进史�
 3. **任务分解**：如何自动将复杂任务拆分为适合独立 agent 的子任务
 4. **故障隔离**：一个 agent 的失败不应级联影响整个系统
 
-### 10.9.3 计算机使用 Agent（Computer Use）
+### 10.10.3 计算机使用 Agent（Computer Use）
 
 2025 年是"Computer Use Agent"元年，两大主要玩家：
 
@@ -812,7 +1005,7 @@ SWE-bench Verified 已成为 Agent 编程能力的"奥运会"。它的演进史�
 
 最大挑战是**跨应用泛化**——在一个 UI 上学到的操作模式难以迁移到另一个 UI。
 
-### 10.9.4 长期自主执行
+### 10.10.4 长期自主执行
 
 Agent 正在从"几分钟"向"数小时甚至数天"自主执行演进：
 
@@ -828,23 +1021,23 @@ Agent 正在从"几分钟"向"数小时甚至数天"自主执行演进：
 3. **资源管理**：限制 token 预算、工具调用次数和 wall-clock 时间
 4. **错误累积防御**：长时间运行中 agent 容易逐渐偏离正轨，需定期重新锚定原始目标
 
-### 10.9.5 产品化浪潮：2025 年的关键产品
+### 10.10.5 产品化浪潮：2025 年的关键产品
 
 2025 年是 Agent 从 research demo 变成 real product 的转折年。本节聚焦几个里程碑产品。
 
 **Manus（Monica.im, 2025.01-03）**：
-中国首个引起全球关注的通用型 AI Agent 产品。与传统 chatbot 不同，Manus 能自主完成复杂多步任务——从「订机票酒店 + 做旅行攻略」到「分析股票 + 生成投资报告」到「爬取数据 + 写研究论文」。技术架构：(a) 多模型调度（Claude + GPT + 自研），根据任务类型选择最合适的后端；(b) 内置 browser + code executor + file system 三大工具；(c) todo list + plan-execute-review 任务管理范式；(d) 云端异步执行——用户提交任务后可关闭浏览器，完成后通知。Manus 引发的「harness vs model capability」争论是 2025 年最重要的技术辩论之一（详见 §10.9.6）。
+中国首个引起全球关注的通用型 AI Agent 产品。与传统 chatbot 不同，Manus 能自主完成复杂多步任务——从「订机票酒店 + 做旅行攻略」到「分析股票 + 生成投资报告」到「爬取数据 + 写研究论文」。技术架构：(a) 多模型调度（Claude + GPT + 自研），根据任务类型选择最合适的后端；(b) 内置 browser + code executor + file system 三大工具；(c) todo list + plan-execute-review 任务管理范式；(d) 云端异步执行——用户提交任务后可关闭浏览器，完成后通知。Manus 引发的「harness vs model capability」争论是 2025 年最重要的技术辩论之一（详见 §10.10）。
 
 **Devin（Cognition AI, 2024.03→2025.04）**：
 2025 年最大的更新是 Devin 2.0——全面重构 agent architecture：(a) 引入 hierarchical planning（高层 plan + 低层 action executor）；(b) 新增 visual understanding（能看 UI 截图）；(c) 支持 multi-repo 跨仓库任务；(d) IDE 集成（VS Code 插件）+ Slack integration。SWE-bench Verified 达到 ~50%+。从 $500/月/席位 的定价引发的「agent 是否值得这个价格」讨论，到 2025 年企业用户增长验证了需求。
 
 **Claude Code（Anthropic, 2025.02→2025.04 GA）**：
-具体架构已在 §10.3 详述。产品层面的里程碑意义：第一家模型厂商亲自下场做 agent 产品，对 Cursor、Copilot 等第三方工具形成直接竞争。其 MCP 协议深度集成推动了 MCP 在行业中的广泛采用。
+具体架构已在 §10.4 详述。产品层面的里程碑意义：第一家模型厂商亲自下场做 agent 产品，对 Cursor、Copilot 等第三方工具形成直接竞争。其 MCP 协议深度集成推动了 MCP 在行业中的广泛采用。
 
 **Google ADK（2025.04 Google Cloud Next）**：
-Google 的 Agent 开发框架，与 Gemini 模型生态深度集成：(a) 基于 A2A 协议——允许多个 agent 间通信和协作（详见 §10.9.9）；(b) 内置 Google Search/Maps/Calendar/Gmail 等生态工具；(c) Vertex AI Agent Builder 可视化构建；(d) 开源（Apache 2.0）。
+Google 的 Agent 开发框架，与 Gemini 模型生态深度集成：(a) 基于 A2A 协议——允许多个 agent 间通信和协作（详见 §10.10）；(b) 内置 Google Search/Maps/Calendar/Gmail 等生态工具；(c) Vertex AI Agent Builder 可视化构建；(d) 开源（Apache 2.0）。
 
-### 10.9.6 Harness vs Model Capability：2025 年的核心辩论
+### 10.10.6 Harness vs Model Capability：2025 年的核心辩论
 
 这是 2025 年 AI Agent 领域最重要的一场辩论——Agent 的能力到底来自哪里？
 
@@ -868,9 +1061,9 @@ Google 的 Agent 开发框架，与 Gemini 模型生态深度集成：(a) 基于
 3. **不同任务需要不同平衡**——简单定义清晰的任务（如 bug fix），模型能力主导；复杂模糊的开放任务（如「帮我做一个电商网站」），harness 更重要
 4. **端到端 RL 是融合之路**——2025 下半年的趋势是使用 RL 训练模型本身来承担更多 harness 的角色
 
-### 10.9.7 MCP 协议的行业采用
+### 10.10.7 MCP 协议的行业采用
 
-MCP（Model Context Protocol）由 Anthropic 在 2024.11 开源，定位为 Agent-to-Tool 通信标准（协议细节已在 §10.6.2 详述）。
+MCP（Model Context Protocol）由 Anthropic 在 2024.11 开源，定位为 Agent-to-Tool 通信标准（协议细节已在 §10.7 详述）。
 
 2025 年 MCP 经历了爆发式增长：
 - **模型厂商**：Anthropic 原生支持 → OpenAI（2025.04 ChatGPT 支持 MCP）→ Google（ADK 兼容 MCP）
@@ -880,7 +1073,7 @@ MCP（Model Context Protocol）由 Anthropic 在 2024.11 开源，定位为 Agen
 
 竞争对手：OpenAI 的 Function Calling / GPT Actions 仍是 MCP 的主要竞争对手，但 MCP 的开源和跨模型特性使其在开发者社区中更受欢迎。
 
-### 10.9.8 评估污染与基准危机
+### 10.10.8 评估污染与基准危机
 
 2025 年初爆发了一场影响深远的信任危机：**SWE-bench 等主流 agent benchmark 存在严重的数据污染问题**。
 
@@ -901,7 +1094,7 @@ SWE-bench 的测试用例来自开源 GitHub 仓库的 issue+PR pairs，这些�
 - **Evaluation-as-a-Service** 兴起：Scale AI、Braintrust、LangSmith 提供 private evaluation dataset；Meta 的 GAIA 2.0 计划发布完全非公开的 benchmark
 - SWE-MERA 报告指出 SWE-bench Verified 已有约 33% 的数据污染率——这意味着目前所有声称的 SOTA 分数都需要打折看待
 
-### 10.9.9 A2A 协议与 Agent 通信标准
+### 10.10.9 A2A 协议与 Agent 通信标准
 
 Google 在 2025.04（Cloud Next '25）发布了 **A2A（Agent-to-Agent）协议**——与 Anthropic MCP 形成互补而非竞争的关系：
 
@@ -926,7 +1119,7 @@ A2A 的核心设计：
 
 预计还需要 1-2 年才能收敛到 1-2 个主流标准。胜利策略：谁能提供最好的开发者体验 + 最广泛的模型支持，谁就赢。
 
-### 10.9.10 关键趋势总结
+### 10.10.10 关键趋势总结
 
 | 趋势 | 现状 | 影响 |
 |------|------|------|
@@ -941,20 +1134,20 @@ A2A 的核心设计：
 
 ## 参考来源
 
-- [Dive into Claude Code: The Design Space of Today's and Future AI Agent Systems](https://arxiv.org/abs/2604.14228) — VILA-Lab, 2026. [Used for: §10.3]
-- [Hermes Agent Documentation](https://hermes-agent.nousresearch.com/docs/) — Nous Research. [Used for: §10.4, §10.6.2, §10.7]
-- [Model Context Protocol Specification](https://modelcontextprotocol.io) — Anthropic. [Used for: §10.6.2]
-- [SWE-bench: Can Language Models Resolve Real-world GitHub Issues?](https://arxiv.org/abs/2310.06770) — Jimenez et al., ICLR 2024. [Used for: §10.2.2]
-- [Terminal-Bench: Benchmarking Agents on Hard, Realistic Tasks in the Terminal](https://arxiv.org/abs/2601.11868) — 2025. [Used for: §10.2.3]
-- [GAIA: A General AI Assistant Benchmark](https://arxiv.org/abs/2311.12983) — Mialon et al., 2023. [Used for: §10.2.1]
-- [WebArena: A Realistic Web Environment for Building Autonomous Agents](https://arxiv.org/abs/2307.13854) — Zhou et al., ICLR 2024. [Used for: §10.2.1]
-- [OSWorld: Benchmarking Multimodal Agents for Open-Ended Tasks in Real Computer Environments](https://arxiv.org/abs/2404.07972) — Xie et al., NeurIPS 2024. [Used for: §10.2.1]
-- [How We Broke Top AI Agent Benchmarks: And What Comes Next](https://moogician.github.io/blog/2026/trustworthy-benchmarks-cont/) — 2026. [Used for: §10.2.2]
-- [The Claude Code Leak: 10 Agentic AI Harness Patterns](https://kenhuangus.substack.com/p/the-claude-code-leak-10-agentic-ai) — Ken Huang, 2026. [Used for: §10.3]
-- [SWE-bench Leaderboard](https://www.swebench.com/) — SWE-bench Team. [Used for: §10.2.2]
-- [SWE-RL: Advancing LLM Reasoning via Reinforcement Learning on Software Evolution](https://arxiv.org/abs/2502.18449) — Meta/ByteDance, 2025.02. [Used for: §10.8.6]
-- [Agentless: Demystifying LLM-based Software Engineering Agents](https://arxiv.org/abs/2407.01489) — UIUC/CMU, 2024.07. [Used for: §10.8.8]
-- [SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering](https://arxiv.org/abs/2405.15793) — Princeton, 2024.05. [Used for: §10.9.1]
-- [A2A Protocol Specification](https://developers.googleblog.com/en/a2a-a-new-era-of-agent-interoperability/) — Google, 2025.04. [Used for: §10.9.9]
-- [MemGPT: Towards LLMs as Operating Systems](https://arxiv.org/abs/2310.08560) — UC Berkeley, 2023-2025. [Used for: §10.7.1]
-- [Hermes Agent Native MCP Client Reference](https://hermes-agent.nousresearch.com/docs/) — Nous Research. [Used for: §10.6.2, §10.7]
+- [Dive into Claude Code: The Design Space of Today's and Future AI Agent Systems](https://arxiv.org/abs/2604.14228) — VILA-Lab, 2026. [Used for: §10.4]
+- [Hermes Agent Documentation](https://hermes-agent.nousresearch.com/docs/) — Nous Research. [Used for: §10.5, §10.7, §10.8]
+- [Model Context Protocol Specification](https://modelcontextprotocol.io) — Anthropic. [Used for: §10.7]
+- [SWE-bench: Can Language Models Resolve Real-world GitHub Issues?](https://arxiv.org/abs/2310.06770) — Jimenez et al., ICLR 2024. [Used for: §10.3]
+- [Terminal-Bench: Benchmarking Agents on Hard, Realistic Tasks in the Terminal](https://arxiv.org/abs/2601.11868) — 2025. [Used for: §10.3]
+- [GAIA: A General AI Assistant Benchmark](https://arxiv.org/abs/2311.12983) — Mialon et al., 2023. [Used for: §10.3]
+- [WebArena: A Realistic Web Environment for Building Autonomous Agents](https://arxiv.org/abs/2307.13854) — Zhou et al., ICLR 2024. [Used for: §10.3]
+- [OSWorld: Benchmarking Multimodal Agents for Open-Ended Tasks in Real Computer Environments](https://arxiv.org/abs/2404.07972) — Xie et al., NeurIPS 2024. [Used for: §10.3]
+- [How We Broke Top AI Agent Benchmarks: And What Comes Next](https://moogician.github.io/blog/2026/trustworthy-benchmarks-cont/) — 2026. [Used for: §10.3]
+- [The Claude Code Leak: 10 Agentic AI Harness Patterns](https://kenhuangus.substack.com/p/the-claude-code-leak-10-agentic-ai) — Ken Huang, 2026. [Used for: §10.4]
+- [SWE-bench Leaderboard](https://www.swebench.com/) — SWE-bench Team. [Used for: §10.3]
+- [SWE-RL: Advancing LLM Reasoning via Reinforcement Learning on Software Evolution](https://arxiv.org/abs/2502.18449) — Meta/ByteDance, 2025.02. [Used for: §10.9]
+- [Agentless: Demystifying LLM-based Software Engineering Agents](https://arxiv.org/abs/2407.01489) — UIUC/CMU, 2024.07. [Used for: §10.9]
+- [SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering](https://arxiv.org/abs/2405.15793) — Princeton, 2024.05. [Used for: §10.10]
+- [A2A Protocol Specification](https://developers.googleblog.com/en/a2a-a-new-era-of-agent-interoperability/) — Google, 2025.04. [Used for: §10.10]
+- [MemGPT: Towards LLMs as Operating Systems](https://arxiv.org/abs/2310.08560) — UC Berkeley, 2023-2025. [Used for: §10.8]
+- [Hermes Agent Native MCP Client Reference](https://hermes-agent.nousresearch.com/docs/) — Nous Research. [Used for: §10.7, §10.8]
