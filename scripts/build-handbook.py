@@ -43,6 +43,7 @@ CHAPTERS = [
     ('11-常用算法细讲', '11 常用算法细讲'),
     ('12-框架指南', '12 常用框架指南'),
     ('13-参考文献', '13 参考文献与延伸阅读'),
+    ('14-符号说明', '14 常用符号说明'),
 ]
 
 
@@ -78,6 +79,27 @@ def render_math(text):
 
     text = re.sub(r'(?<!\$)\$(?!\$)(.+?)\$(?!\$)', repl_inline, text)
     return text
+
+
+def extract_headings(ch_dir):
+    """Extract h3 headings from a chapter's markdown (before KaTeX processing)."""
+    path = os.path.join(BASE, ch_dir, 'README.md')
+    if not os.path.exists(path):
+        return []
+    with open(path) as f:
+        md_content = f.read()
+    # Remove front-matter title
+    md_content = re.sub(r'^# .+\n\n', '', md_content, count=1)
+    headings = []
+    for line in md_content.split('\n'):
+        m = re.match(r'^### (.+)$', line)
+        if m:
+            # Strip markdown formatting from heading text for display
+            title = m.group(1).strip()
+            # Generate an ID matching what Python-Markdown toc would produce
+            # toc extension generates IDs from the heading text
+            headings.append(title)
+    return headings
 
 
 def convert_chapter(ch_dir, ch_title):
@@ -118,7 +140,15 @@ def build_html():
     chapters_html = []
     toc_entries = []
     for ch_dir, ch_title in CHAPTERS:
-        toc_entries.append(f'<li><a href="#{ch_dir}">{ch_title}</a></li>')
+        headings = extract_headings(ch_dir)
+        if headings:
+            sub_items = ''.join(f'<li class="sub-item">{h}</li>' for h in headings)
+            toc_entries.append(
+                f'<li><details><summary><a href="#{ch_dir}">{ch_title}</a></summary>'
+                f'<ul class="sub-toc">{sub_items}</ul></details></li>'
+            )
+        else:
+            toc_entries.append(f'<li><a href="#{ch_dir}">{ch_title}</a></li>')
         content = convert_chapter(ch_dir, ch_title)
         chapters_html.append(f'''
         <section id="{ch_dir}" class="chapter">
@@ -252,6 +282,49 @@ img {{ max-width: 100%; }}
 .sidebar a:hover {{
     background: var(--border);
     color: #f0f6fc;
+}}
+.sidebar details {{
+    margin: 0;
+}}
+.sidebar summary {{
+    cursor: pointer;
+    padding: 0.25rem 0.5rem;
+    border-radius: 3px;
+    color: var(--text-muted);
+    font-weight: 500;
+    list-style: none;
+}}
+.sidebar summary::-webkit-details-marker {{
+    display: none;
+}}
+.sidebar summary::before {{
+    content: '▸ ';
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    transition: transform 0.15s;
+    display: inline-block;
+}}
+.sidebar details[open] > summary::before {{
+    content: '▾ ';
+}}
+.sidebar summary:hover {{
+    background: var(--border);
+    color: #f0f6fc;
+}}
+.sidebar summary a {{
+    color: inherit;
+    text-decoration: none;
+}}
+.sidebar .sub-toc {{
+    padding-left: 1.2rem;
+    margin: 0.1rem 0 0.3rem;
+    border-left: 1px solid var(--border);
+}}
+.sidebar .sub-item {{
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    padding: 0.1rem 0;
+    line-height: 1.4;
 }}
 .main-content {{
     margin-left: 270px;
