@@ -81,38 +81,25 @@ def render_math(text):
     return text
 
 
-def extract_headings(ch_dir):
-    """Extract h3 headings from a chapter's markdown (before KaTeX processing)."""
-    path = os.path.join(BASE, ch_dir, 'README.md')
-    if not os.path.exists(path):
-        return []
-    with open(path) as f:
-        md_content = f.read()
-    # Remove front-matter title
-    md_content = re.sub(r'^# .+\n\n', '', md_content, count=1)
-    headings = []
-    for line in md_content.split('\n'):
-        m = re.match(r'^### (.+)$', line)
-        if m:
-            # Strip markdown formatting from heading text for display
-            title = m.group(1).strip()
-            # Generate an ID matching what Python-Markdown toc would produce
-            # toc extension generates IDs from the heading text
-            headings.append(title)
-    return headings
-
-
 def convert_chapter(ch_dir, ch_title):
-    """Convert a chapter README.md to HTML."""
+    """Convert a chapter README.md to HTML. Returns (html, heading_map) where
+    heading_map is {heading_text: id} for h3 elements."""
     path = os.path.join(BASE, ch_dir, 'README.md')
     if not os.path.exists(path):
-        return f'<p class="error">File not found: {path}</p>'
+        return f'<p class="error">File not found: {path}</p>', {}
 
     with open(path) as f:
         md_content = f.read()
 
     # Remove the front-matter title (first # heading)
     md_content = re.sub(r'^# .+\n\n', '', md_content, count=1)
+
+    # Extract h3 headings BEFORE KaTeX rendering (for sidebar)
+    heading_texts = []
+    for line in md_content.split('\n'):
+        m = re.match(r'^### (.+)$', line)
+        if m:
+            heading_texts.append(m.group(1).strip())
 
     # Render KaTeX formulas before markdown conversion
     md_content = render_math(md_content)
@@ -122,7 +109,16 @@ def convert_chapter(ch_dir, ch_title):
         md_content,
         extensions=['fenced_code', 'tables', 'codehilite', 'toc']
     )
-    return html
+
+    # Extract generated heading IDs and match them to heading texts
+    heading_map = {}
+    h3_matches = re.findall(r'<h3 id="([^"]*)">([^<]*)</h3>', html)
+    # Align heading_texts with h3_matches (both ordered by appearance)
+    for i, (hid, _) in enumerate(h3_matches):
+        if i < len(heading_texts):
+            heading_map[heading_texts[i]] = hid
+
+    return html, heading_map
 
 
 def build_html():
@@ -140,16 +136,18 @@ def build_html():
     chapters_html = []
     toc_entries = []
     for ch_dir, ch_title in CHAPTERS:
-        headings = extract_headings(ch_dir)
-        if headings:
-            sub_items = ''.join(f'<li class="sub-item">{h}</li>' for h in headings)
+        content, heading_map = convert_chapter(ch_dir, ch_title)
+        if heading_map:
+            sub_items = ''.join(
+                f'<li class="sub-item"><a href="#{hid}">{h}</a></li>'
+                for h, hid in heading_map.items()
+            )
             toc_entries.append(
                 f'<li><details><summary><a href="#{ch_dir}">{ch_title}</a></summary>'
                 f'<ul class="sub-toc">{sub_items}</ul></details></li>'
             )
         else:
             toc_entries.append(f'<li><a href="#{ch_dir}">{ch_title}</a></li>')
-        content = convert_chapter(ch_dir, ch_title)
         chapters_html.append(f'''
         <section id="{ch_dir}" class="chapter">
             <h2 class="chapter-title">{ch_title}</h2>
@@ -293,6 +291,9 @@ img {{ max-width: 100%; }}
     color: var(--text-muted);
     font-weight: 500;
     list-style: none;
+    display: flex;
+    align-items: baseline;
+    gap: 0;
 }}
 .sidebar summary::-webkit-details-marker {{
     display: none;
@@ -323,8 +324,19 @@ img {{ max-width: 100%; }}
 .sidebar .sub-item {{
     font-size: 0.78rem;
     color: var(--text-muted);
-    padding: 0.1rem 0;
+    padding: 0;
     line-height: 1.4;
+}}
+.sidebar .sub-item a {{
+    display: block;
+    padding: 0.1rem 0.3rem;
+    color: inherit;
+    text-decoration: none;
+    border-radius: 2px;
+}}
+.sidebar .sub-item a:hover {{
+    background: var(--border);
+    color: #f0f6fc;
 }}
 .main-content {{
     margin-left: 270px;

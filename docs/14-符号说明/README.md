@@ -54,7 +54,7 @@
 |------|------|-----------|------|
 | $\theta_i$ | RoPE 第 $i$ 维的旋转频率 | $\theta_i = \text{base}^{-2i/d}$ | §2.3.2, §11.2.1 |
 | $\text{RoPE}$ | Rotary Position Embedding | 复数旋转 $x \cdot e^{im\theta}$ | §2.3.2 |
-| $\text{ALiBi}$ | Attention with Linear Biases | $\text{bias}_{ij} = -m \cdot |i-j|$ | §2.3.3 |
+| $\text{ALiBi}$ | Attention with Linear Biases | $\text{bias}_{ij} = -m \cdot \lvert i-j \rvert$ | §2.3.3 |
 | $m, n$ | Token 位置索引 | $m, n \in [0, \text{seq\_len})$ | §2.3.2 |
 | $\text{NTK-aware}$ | NTK-aware RoPE 外推 | $\text{base}' = \text{base} \cdot \alpha^{d/(d-2)}$ | §11.2.2 |
 | $\text{YaRN}$ | Yet another RoPE extensioN | NTK + 温度缩放 | §11.2.2 |
