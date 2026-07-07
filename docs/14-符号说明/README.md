@@ -44,9 +44,9 @@
 | $\text{MQA}$ | Multi-Query Attention | K, V 共享 1 个头 | §2.2.5 |
 | $\text{GQA}$ | Grouped-Query Attention | K, V 按组共享 | §2.2.5 |
 | $\text{MLA}$ | Multi-Head Latent Attention | KV 压缩到低维 latent | §2.2.6 |
-| $\text{CSA}$ | Compressed Shared Attention | DeepSeek-V4 混合注意力 | §2.2.7 |
-| $\text{HCA}$ | Head-specific Compressed Attention | DeepSeek-V4 混合注意力 | §2.2.7 |
-| $\text{mask}$ | Causal Mask 矩阵 | $\text{mask}_{ij} = \begin{cases} 0 & j \le i \\ -\infty & j > i \end{cases}$ | §2.2.3 |
+| $\text{CSA}$ | Compressed Shared Attention | DeepSeek-V4 混合注意力 | §2.2.9 |
+| $\text{HCA}$ | Head-specific Compressed Attention | DeepSeek-V4 混合注意力 | §2.2.9 |
+| $\text{mask}$ | Causal Mask 矩阵 | $\text{mask}_{ij} = \begin{cases} 0 & j \le i \\ -\infty & j \gt i \end{cases}$ | §2.2.3 |
 
 ## 14.4 位置编码符号
 

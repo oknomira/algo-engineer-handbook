@@ -151,7 +151,7 @@ Causal Mask 是一个 $n \times n$ 的二值矩阵，允许每个位置只关注
     4 [ 1  1  1  1  1 ]
 ```
 
-**实现方式**：在 softmax 之前，将未来位置（$j > i$）的注意力分数设为 $-\infty$：
+**实现方式**：在 softmax 之前，将未来位置（$j \gt i$）的注意力分数设为 $-\infty$：
 
 $$\text{mask}_{ij} = \begin{cases} 0 & \text{if } j \le i \\ -\infty & \text{if } j > i \end{cases}$$
 
@@ -851,7 +851,7 @@ DeepSeek-V4 提出 mHC，是对传统残差连接的革新。其核心缺陷诊�
 
 mHC 将残差流的宽度从 $d$ **解耦**出来，允许一个**更宽的残差流宽度** $d_r$（ultra-wide residual stream）：
 
-- 残差流独立扩展（$d_r > d$），提高信息容量
+- 残差流独立扩展（$d_r \gt d$），提高信息容量
 - Attention/FFN 的输入/输出通过投影矩阵适配
 - 约束残差流位于某个**低维流形**上（manifold-constrained），防止维度灾难
 

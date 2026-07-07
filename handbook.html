@@ -769,7 +769,7 @@ f(x + \Delta x) = f(x) + f'(x) \Delta x + \frac{1}{2} f''(x) (\Delta x)^2 + O((\
     4 [ 1  1  1  1  1 ]
 </code></pre></div>
 
-<p><strong>实现方式</strong>：在 softmax 之前，将未来位置（<script type="math/tex">j &gt; i</script>）的注意力分数设为 <script type="math/tex">-\infty</script>：</p>
+<p><strong>实现方式</strong>：在 softmax 之前，将未来位置（<script type="math/tex">j \gt i</script>）的注意力分数设为 <script type="math/tex">-\infty</script>：</p>
 <script type="math/tex; mode=display">\text{mask}_{ij} = \begin{cases} 0 & \text{if } j \le i \\ -\infty & \text{if } j > i \end{cases}</script>
 
 <script type="math/tex; mode=display">\text{Attention}_{\text{causal}}(Q, K, V) = \text{softmax}\left(\frac{QK^T}{\sqrt{d_k}} + \text{mask}\right)V</script>
@@ -1820,7 +1820,7 @@ SwiGLU + GQA + RMSNorm + Pre-Norm = 现代 LLM 标准架构 (2023-)
 <h4 id="mhc">mHC 核心思想：超宽残差流</h4>
 <p>mHC 将残差流的宽度从 <script type="math/tex">d</script> <strong>解耦</strong>出来，允许一个<strong>更宽的残差流宽度</strong> <script type="math/tex">d_r</script>（ultra-wide residual stream）：</p>
 <ul>
-<li>残差流独立扩展（<script type="math/tex">d_r &gt; d</script>），提高信息容量</li>
+<li>残差流独立扩展（<script type="math/tex">d_r \gt d</script>），提高信息容量</li>
 <li>Attention/FFN 的输入/输出通过投影矩阵适配</li>
 <li>约束残差流位于某个<strong>低维流形</strong>上（manifold-constrained），防止维度灾难</li>
 </ul>
@@ -5851,7 +5851,7 @@ P(x_i) = \frac{\exp(z_i / T)}{\sum_j \exp(z_j / T)}
 <ul>
 <li><strong><script type="math/tex">T=0</script></strong> → Greedy（<script type="math/tex">\lim_{T \to 0^+}</script> 时 One-hot）</li>
 <li><strong><script type="math/tex">T=1</script></strong> → 原始模型分布</li>
-<li><strong><script type="math/tex">T &gt; 1</script></strong> → 分布更均匀（更多样）</li>
+<li><strong><script type="math/tex">T \gt 1</script></strong> → 分布更均匀（更多样）</li>
 <li><strong><script type="math/tex">0 \lt T \lt 1</script></strong> → 分布更尖锐（更确定性）</li>
 </ul>
 <p><strong>工程实践</strong>：推理时通常 <script type="math/tex">T \in [0.6, 1.0]</script>，超过 1.2 后质量显著下降。</p>
@@ -10298,18 +10298,18 @@ PagedAttention:  [KV 块 0] [KV 块 1] ... [KV 块 N]
 <td><script type="math/tex">\text{CSA}</script></td>
 <td>Compressed Shared Attention</td>
 <td>DeepSeek-V4 混合注意力</td>
-<td>§2.2.7</td>
+<td>§2.2.9</td>
 </tr>
 <tr>
 <td><script type="math/tex">\text{HCA}</script></td>
 <td>Head-specific Compressed Attention</td>
 <td>DeepSeek-V4 混合注意力</td>
-<td>§2.2.7</td>
+<td>§2.2.9</td>
 </tr>
 <tr>
 <td><script type="math/tex">\text{mask}</script></td>
 <td>Causal Mask 矩阵</td>
-<td><script type="math/tex">\text{mask}_{ij} = \begin{cases} 0 &amp; j \le i \ -\infty &amp; j &gt; i \end{cases}</script></td>
+<td><script type="math/tex">\text{mask}_{ij} = \begin{cases} 0 &amp; j \le i \ -\infty &amp; j \gt i \end{cases}</script></td>
 <td>§2.2.3</td>
 </tr>
 </tbody>
