@@ -352,20 +352,81 @@ img {{ max-width: 100%; }}
     max-width: 960px;
     padding: 2rem 1.5rem;
 }}
+/* === Hamburger toggle (checkbox hack, no JS) === */
+.sidebar-toggle {{
+    display: none;
+    position: fixed;
+    top: 0.5rem;
+    left: 0.5rem;
+    z-index: 200;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 1.4rem;
+    padding: 0.3rem 0.6rem;
+    border-radius: 4px;
+    cursor: pointer;
+    line-height: 1;
+}}
+#sidebar-cb {{ display: none; }}
 @media (max-width: 900px) {{
+    .sidebar-toggle {{ display: block; }}
     .sidebar {{
-        position: relative;
-        width: 100%;
-        height: auto;
-        max-height: 40vh;
-        border-right: none;
-        border-bottom: 1px solid var(--border);
+        position: fixed;
+        left: -280px;
+        top: 0;
+        width: 270px;
+        height: 100vh;
+        max-height: 100vh;
+        overflow-y: auto;
+        z-index: 150;
+        border-right: 1px solid var(--border);
+        border-bottom: none;
+        transition: left 0.2s ease;
     }}
-    .sidebar ul {{ columns: 2; }}
+    .sidebar ul {{ columns: 1; }}
+    #sidebar-cb:checked ~ .sidebar {{
+        left: 0;
+    }}
+    #sidebar-cb:checked ~ .sidebar-overlay {{
+        display: block;
+    }}
+    .sidebar-overlay {{
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,0.5);
+        z-index: 140;
+    }}
     .main-content {{
         margin-left: 0;
         max-width: 100%;
+        padding: 3rem 1rem 1.5rem;
     }}
+    h1 {{ font-size: 1.5rem; }}
+    h2.chapter-title {{ font-size: 1.2rem; }}
+    h3 {{ font-size: 1.05rem; }}
+    table {{
+        display: block;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }}
+    pre {{
+        font-size: 0.7em;
+        padding: 0.6rem;
+        border-radius: 4px;
+    }}
+    .katex-display {{ font-size: 0.92em; }}
+}}
+@media (max-width: 480px) {{
+    .main-content {{ padding: 2.8rem 0.6rem 1rem; }}
+    h1 {{ font-size: 1.3rem; }}
+    h2.chapter-title {{ font-size: 1.1rem; }}
+    pre {{ font-size: 0.65em; padding: 0.4rem; }}
+    table {{ font-size: 0.78em; }}
+    th, td {{ padding: 0.25rem 0.4rem; }}
+    .katex-display {{ font-size: 0.82em; }}
+    .sidebar-toggle {{ font-size: 1.2rem; padding: 0.2rem 0.5rem; }}
 }}
 @media print {{
     .sidebar {{ display: none; }}
@@ -384,6 +445,9 @@ img {{ max-width: 100%; }}
 </style>
 </head>
 <body>
+<input type="checkbox" id="sidebar-cb">
+<label for="sidebar-cb" class="sidebar-toggle" aria-label="目录">☰</label>
+<label for="sidebar-cb" class="sidebar-overlay"></label>
 <nav class="sidebar">
     <h3>📖 目录</h3>
     <ul>{''.join(toc_entries)}</ul>
