@@ -64,7 +64,7 @@
 | 符号 | 含义 | 公式 | 章节 |
 |------|------|------|------|
 | $\mathcal{L}$ | 损失函数（通用） | — | §11.5 |
-| $\mathcal{L}_{\text{NTP}}$ | Next-Token Prediction 损失 | $-\frac{1}{N}\sum \log P(x_i\|x_{<i})$ | §11.5.1, §11.5.3 |
+| $\mathcal{L}_{\text{NTP}}$ | Next-Token Prediction 损失 | $-\frac{1}{N}\sum \log P(x_i \mid x_{\lt i})$ | §11.5.1, §11.5.3 |
 | $\mathcal{L}_{\text{PPO}}$ | PPO 强化学习损失 | — | §7.3, §11.5.3 |
 | $\mathcal{L}_{\text{DPO}}$ | Direct Preference Optimization 损失 | — | §7.4, §11.5.3 |
 | $\mathcal{L}_{\text{GRPO}}$ | Group Relative Policy Optimization | — | §7.5, §11.5.3 |
@@ -126,7 +126,7 @@
 | 符号 | 含义 | 章节 |
 |------|------|------|
 | $\text{BPE}$ | Byte-Pair Encoding | §3.4, §11.4.1 |
-| $x_{<i}$ | 第 $i$ 个位置之前的所有 token | §11.5.1 |
+| $x_{\lt i}$ | 第 $i$ 个位置之前的所有 token | §11.5.1 |
 | $\text{</w>}$ | BPE 词尾标记 | §11.4.1 |
 | $\text{EOS}$ | 序列结束标记 | §9.1 |
 

@@ -1,0 +1,15 @@
+{
+  "img_0.png": "Top-1 LBL formula derivation",
+  "img_1.png": "MTP workflow (Verify+Generate phases) — EMBEDDED as mtp-workflow.jpg",
+  "img_2.png": "RULER benchmark table (Full-Attn vs SWA vs HySparse)",
+  "img_3.png": "EP (Expert Parallelism) load balancing formula",
+  "img_4.png": "Engram architecture diagram — EMBEDDED as engram-arch.jpg",
+  "img_5.png": "Engram training vs inference (All2All + offloading)",
+  "img_6.png": "Activation function comparison (sigmoid vs log-sqrt)",
+  "img_7.png": "DeepSeek-V4 MegaMoE fp4 code snippet",
+  "img_8.png": "U-shaped scaling law (Engram vs MoE ratio)",
+  "img_9.png": "Benchmark table (Dense/MoE/Engram on MMLU/C-Eval)",
+  "img_16.png": "CSA architecture — EMBEDDED as csa-arch.jpg",
+  "img_17.png": "HCA architecture — EMBEDDED as hca-arch.jpg",
+  "img_18.png": "MLA/DSA/CSA/HCA comparison table"
+}

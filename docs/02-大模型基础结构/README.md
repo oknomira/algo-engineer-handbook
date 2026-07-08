@@ -608,8 +608,8 @@ DeepSeek 系列在注意力机制上的演进体现了"压缩 × 稀疏"两个�
 
 （参考：DeepSeek-AI, 2025/2026, "DeepSeek-V4: Towards Highly Efficient Million-Token Context Intelligence" [2606.19348]）
 
-<p align="center"><img src="assets/csa-hca-arch.jpg" alt="CSA vs HCA Architecture" style="max-width:100%"></p>
-<p align="center"><em>图：CSA（左）与 HCA（右）架构对比 — 压缩率 128:1 vs 4:1，均保留 SWA 局部窗口</em></p>
+<p align="center"><img src="assets/csa-arch.jpg" alt="CSA Architecture" style="max-width:49%;display:inline-block"><img src="assets/hca-arch.jpg" alt="HCA Architecture" style="max-width:49%;display:inline-block"></p>
+<p align="center"><em>图：CSA（左）— 128:1 压缩率 + Top-K 选择；HCA（右）— 4:1 压缩率 + SWA 窗口</em></p>
 
 ### 2.2.10 注意力机制选型总结
 
