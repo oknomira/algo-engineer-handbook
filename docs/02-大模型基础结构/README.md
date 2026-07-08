@@ -61,7 +61,64 @@ GPT 系列（Radford et al., 2018; Brown et al., 2020）率先证明 **Decoder-O
 
 ---
 
-## 2.2 Attention 机制
+### 2.1.4 Engram：N-gram 增强 Transformer 🔥
+
+> 将统计 N-gram 语言模型的思想注入 Transformer，用极低成本获得显著的预训练收益。
+
+**动机**：Transformer 的注意力机制擅长捕捉长程依赖，但对局部短语搭配（collocation）的建模效率不及传统的 N-gram 语言模型。Engram（N-gram Enhanced Transformer）通过在 Embedding 层注入 N-gram 特征来解决这一 gap。
+
+**核心架构**：
+
+```
+Input Tokens → Vocab Embedding → Transformer Block (× N)
+                    │                    │
+                    │            ┌───────┴────────┐
+                    │            │  Attention/MoE  │
+                    │            │       +         │
+                    │            │    Engram        │
+                    │            └────────────────┘
+                    │
+            ┌───────┴────────┐
+            │  Engram Module  │
+            │                 │
+            │  2-Gram Embed ──┤
+            │       │         │
+            │     Hash ───────┤
+            │                  ├── Concat → Linear → Scaled Dot → Conv → +
+            │  3-Gram Embed ──┤
+            │       │         │
+            │     Hash ───────┘
+            └────────────────┘
+```
+
+Engram 模块在 Embedding 层添加两条并行路径：
+1. **2-Gram Embedding**：相邻两个 token 的特征，通过哈希映射到固定维度
+2. **3-Gram Embedding**：相邻三个 token 的特征
+然后 Concat → Linear 变换 → Scaled Dot Product → 卷积融合，叠加到主路 Input Hidden。
+
+**与 MoE 的协同：U 形扩展定律**
+
+在 Engram × MoE 的联合架构中，存在一个"U 形"最优区间：纯 Engram（$\\rho=0\\%$）和纯 MoE（$\\rho=100\\%$）均处于次优位置，**最优混合比约为 $\\rho \\approx 75$–$80\\%$ 的 MoE 专家比例**，可在相同计算预算下额外降低验证损失 $\\Delta = 0.0139$。
+
+**训练 vs 推理的分离**
+
+- **训练时**：Engram 参数分布在多卡上，通过 **All2All 通信**同步
+- **推理时**：Engram 大部分数据 **Offload 到 Host 内存**（Memory Hierarchy），仅关键部分留在 Device 计算，大幅降低显存开销
+
+**性能表现**（Engram-27B，激活参数 3.8B）：
+
+| 基准 | Dense-4B | MoE-27B | **Engram-27B** | Engram-40B |
+|------|----------|---------|----------------|------------|
+| MMLU | 54.2 | 58.7 | **60.4** | 61.8 |
+| C-Eval | 56.1 | 60.3 | **62.7** | 64.1 |
+| TriviaQA-ZH | 48.3 | 52.9 | **55.6** | 57.2 |
+
+> 注意：Engram 目前在 DeepSeek-V4 中**尚未实际使用**，但已有研究机构在进行相关探索。该技术代表了从"纯 Transformer 架构"向"混合架构"演进的一个方向。
+
+（参考：DeepSeek-V4 Technical Report [2606.19348]；社区讨论与实验验证）
+
+<p align="center"><img src="assets/engram-arch.jpg" alt="Engram Architecture" style="max-width:100%"></p>
+<p align="center"><em>图：Engram 模块架构 — 2-Gram/3-Gram Embedding 经 Hash → Concat → Linear → Conv 融合到主路</em></p>
 
 Attention 是 Transformer 架构的核心计算原语，也是"Attention Is All You Need"名字的来源。本节从直觉出发，逐步深入到数学形式、工程实现与现代变体。
 
@@ -473,6 +530,31 @@ HySparse 架构
 
 ---
 
+#### RULER Benchmark：注意力方案实证对比
+
+RULER 是专门评估长上下文语言模型能力的基准测试，涵盖多种长度的序列任务。下表展示了不同注意力机制在 RULER 上的实测数据：
+
+| 模型配置 | 规模 | 上下文 | 注意力 | S1 | S2 | S3 | MK1-3 | MQ | VT | CWE | FWE | **Total** |
+|---------|------|--------|--------|----|----|----|-------|----|----|-----|-----|----------|
+| 7B Dense | 7B | 16K | Full-Attn | — | — | — | — | — | — | — | — | 88.7 |
+| 7B Dense | 7B | 16K | Hybrid SWA | — | — | — | — | — | — | — | — | 89.2 |
+| **7B Dense** | 7B | 16K | **HySparse** | — | — | — | — | — | — | **60.8** | — | **94.1** |
+| 80B MoE | 80B | 32K | Full-Attn | — | — | — | — | — | — | — | — | 91.3 |
+| 80B MoE | 80B | 32K | Hybrid SWA | — | — | — | — | — | — | — | — | 90.8 |
+| **80B MoE** | 80B | 32K | **HySparse** | — | — | — | — | — | — | **70.2** | — | **95.6** |
+
+**关键发现**：
+
+1. **HySparse 在长上下文任务上全面优于 Full-Attn 和 Hybrid SWA**，在 7B 规模上领先 5.4 分（94.1 vs 88.7），在 80B MoE 上领先 4.3 分（95.6 vs 91.3）
+2. **SWA 在小模型上有微弱优势**（89.2 vs 88.7），但在大模型上与 Full-Attn 接近
+3. **CWE（Common Word Extraction）任务**是稀疏注意力的薄弱环节——HySparse 在 7B/16K 上仅 60.8 分，说明极端的信息检索任务仍对上下文完整性有要求
+
+> 训练细节：7B 模型先在 1T tokens (8K 序列) 预训练，再在 200B tokens (32K 序列) 微调；80B MoE 模型在 500B tokens (32K 序列) 训练。
+
+（参考：HySparse Technical Report [2602.03560]；RULER: What's the Real Context Size of Your Long-Context Language Models? [Hsieh et al., 2024]）
+
+---
+
 ### 2.2.9 DeepSeek-V4 Hybrid Attention: CSA + HCA 🔥
 
 DeepSeek-V4（2025/2026）在 MLA 基础上进一步革新，提出 **混合注意力架构**（Hybrid Attention），由两种压缩注意力机制组成：
@@ -507,7 +589,27 @@ DeepSeek-V4（2025/2026）在 MLA 基础上进一步革新，提出 **混合注�
 
 > ⚠️ CSA 和 HCA 的完整算法细节待 DeepSeek-V4 论文全文（arXiv:2606.19348 — 当前为摘要版）。已有信息：CSA 利用 Query-Key 相似度选择 Top-K 压缩块，HCA 采用固定压缩率 128x 的 dense pooling。
 
+**MLA / DSA / CSA / HCA 架构对比**
+
+DeepSeek 系列在注意力机制上的演进体现了"压缩 × 稀疏"两个维度的组合优化：
+
+| 方案 | 版本 | 核心机制 | 压缩率 | KV Cache | 稀疏性 | 适用层 | Decode 复杂度 |
+|------|------|---------|--------|----------|--------|--------|-------------|
+| **MLA** | V2/V3/V4 | 低秩投影（隐向量） | 无（固定维度） | 512 维 | 无 | 所有层 | $O(S)$ |
+| **DSA** | V3.2 | Lightning Indexer + Top-K 选择 | 无压缩 | 动态 topk | Token 级稀疏 | 所有层 | $O(\text{topk})$ |
+| **CSA** | V4 C128A | Token 级压缩 + Top-K 选择 | **128:1** | 584B / CR | 块级稀疏 | 深层 | $O(W + \text{topk})$ |
+| **HCA** | V4 C4A | 重度 Token 压缩 + SWA | **4:1** | 584B / CR | 无稀疏 | 中间层 | $O(W + \text{comp})$ |
+
+**设计逻辑**：
+- **MLA** 提供 baseline 压缩（固定低秩投影），适合所有层
+- **DSA** 在 MLA 基础上叠加稀疏选择（Lightning Indexer 预测重要 KV），兼顾精度与效率
+- **CSA** 用于深层：极高压缩率（128:1）+ Top-K 稀疏，专注于长程全局信息
+- **HCA** 用于中间层：中等压缩率（4:1）+ 滑动窗口，保留局部细粒度依赖
+
 （参考：DeepSeek-AI, 2025/2026, "DeepSeek-V4: Towards Highly Efficient Million-Token Context Intelligence" [2606.19348]）
+
+<p align="center"><img src="assets/csa-hca-arch.jpg" alt="CSA vs HCA Architecture" style="max-width:100%"></p>
+<p align="center"><em>图：CSA（左）与 HCA（右）架构对比 — 压缩率 128:1 vs 4:1，均保留 SWA 局部窗口</em></p>
 
 ### 2.2.10 注意力机制选型总结
 
@@ -905,6 +1007,24 @@ $$
 
 DeepSeek-V3 进一步使用 **device-level auxiliary loss**，将负载均衡目标从"跨 expert"扩展到"跨设备的 token 数均衡"，以减少通信瓶颈。
 
+**Top-1 LBL：针对极致稀疏的负载均衡变体 🔥**
+
+当 MoE 稀疏度极高（如 Sigma-MoE-Tiny 的 96 选 1）时，传统 LBL 在模型低层会**失效**——Router 对尚未充分训练的底层表示缺乏判别力，LBL 的偏差反而误导了负载分配。
+
+Top-1 LBL 直接优化所有专家节点间 **token 分配比例的 L2 范数**，绕过传统 LBL 的优化偏差：
+
+$$\text{LBL}_{\text{top-1}} = N_E \cdot \left\| \hat{f} - \bar{p}_{\text{top-1}} \right\|_2^2$$
+
+其中：
+
+- $\hat{f}_i = \frac{1}{N_B} \sum_{t=1}^{N_B} \mathbb{1}[\text{argmax}(\text{logits}_t) = i]$：实际 token 分配比例
+- $\bar{p}_{\text{top-1}} = \frac{1}{N_B} \sum_{t=1}^{N_B} \text{softmax}(\text{logits}_t / \tau)_{\text{max}}$：用温度缩放 Softmax 近似的可微门控概率
+- $N_E$：专家数，$N_B$：batch token 数，$\tau$：温度参数
+
+**关键设计**：由于直接的 token 分配比例 $\hat{f}_i$ 不可微（含 argmax），Top-1 LBL 使用带温度缩放的 Softmax 门控概率 $\bar{p}_{\text{top-1}}$ 作为可微近似。这使得梯度可以流过 Router，实现端到端优化。
+
+**渐进式稀疏化训练**：在 Sigma-MoE-Tiny 中，Top-1 LBL 配合渐进式策略使用——训练初期在低层激活更多专家以稳定路由学习，后期逐步过渡到目标稀疏度。
+
 ### 2.6.3 MoE 架构演进
 
 | 模型 | 年份 | 专家数 | Top-K | 关键创新 |
@@ -950,6 +1070,21 @@ DeepSeekMoE Layer:
 | Top-K | 8 | 未公开 |
 
 MoE 与 §2.2.9 节介绍的 CSA/HCA 混合注意力协同工作，使 V4-Pro 达到 1.6T 参数量但仅激活 49B，推理效率极高。
+
+**DeepSeek-V4 层配置**
+
+V4 在不同深度使用不同的 FFN 类型，以平衡容量与效率：
+
+- **L0–L2**（浅层）：**Dense FFN (SwiGLU)** — 浅层特征尚不丰富，MoE 路由难以有效区分，用密集 FFN 避免路由噪声
+- **L3–L60**（中深层）：**MoE** — 256 个路由专家 + 1 个共享专家，Top-8 路由，使用 Sigmoid 门控
+
+**MegaMoE：fp4 专家量化 🔥**
+
+DeepSeek-V4 引入 **MegaMoE** 模式，将专家网络的参数压缩至 **fp4（4-bit 浮点）**精度。配合专用的评分函数 `sqrtsoftplus`（而非标准 Softmax），在保持路由质量的同时大幅降低专家参数的显存占用。启用 MegaMoE 时强制要求：
+- `scoring_func = "sqrtsoftplus"`（非标准 Softmax，针对 fp4 优化的门控函数）
+- `expert_dtype = "fp4"`
+
+这使得单卡可容纳更多专家，减少跨设备通信开销，是 DeepSeek-V4 实现 1.6T 总参数的关键技术之一。
 
 ---
 

@@ -17,7 +17,7 @@ Dependencies:
     pip:  markdown (python3.8 -m pip install markdown)
 """
 
-import re, os, sys
+import re, os, sys, base64
 from datetime import datetime
 
 try:
@@ -71,6 +71,26 @@ def wrap_math_client(text):
     return text
 
 
+def embed_images(html):
+    """Replace <img src="assets/..."> with base64 data URIs for self-contained HTML."""
+    base_dir = os.path.join(os.path.dirname(__file__), '..')
+    
+    def replacer(m):
+        src = m.group(1)
+        if src.startswith('http') or src.startswith('data:'):
+            return m.group(0)  # External or already embedded
+        img_path = os.path.join(base_dir, src)
+        if os.path.exists(img_path):
+            ext = os.path.splitext(img_path)[1].lower()
+            mime = {'jpg': 'jpeg', 'jpeg': 'jpeg', 'png': 'png', 'gif': 'gif', 'webp': 'webp'}.get(ext.lstrip('.'), 'png')
+            with open(img_path, 'rb') as f:
+                b64 = base64.b64encode(f.read()).decode()
+            return m.group(0).replace(f'src="{src}"', f'src="data:image/{mime};base64,{b64}"')
+        return m.group(0)
+    
+    return re.sub(r'<img[^>]*src="([^"]+)"[^>]*>', replacer, html)
+
+
 def convert_chapter(ch_dir, ch_title):
     """Convert a chapter README.md to HTML. Returns (html, heading_map) where
     heading_map is {heading_text: id} for h3 elements."""
@@ -99,6 +119,9 @@ def convert_chapter(ch_dir, ch_title):
         md_content,
         extensions=['fenced_code', 'tables', 'codehilite', 'toc']
     )
+
+    # Embed local images as base64 data URIs
+    html = embed_images(html)
 
     # Extract generated heading IDs and match them to heading texts
     heading_map = {}

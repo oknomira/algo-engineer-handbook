@@ -184,6 +184,59 @@ DeepSpec 提供完整的数据准备 → draft 训练 → 评测流水线，并�
 
 > **DeepSeek-V4-Pro-DSpark**：V4-Pro 的同一个 checkpoint，附加了 DSpark 投机解码模块。用户无需切换模型即可享受无痛加速。
 
+#### MTP：Multi-Token Prediction（多 Token 预测）🔥
+
+MTP 是一种**训练时**的推测解码范式——模型在训练阶段就学会一次预测多个未来 token，推理时直接利用这个能力加速。
+
+**工作流程**（Verify + Generate 双阶段）：
+
+```
+        VERIFY 阶段                          GENERATE 阶段
+  ┌──────────────────────┐          ┌──────────────────────┐
+  │  Language Model       │          │  Language Model       │
+  │  (验证候选 token)      │          │  (从最后 accept 位置  │
+  │                       │          │   继续生成 MTP 步)     │
+  │  Token i (当前)       │          │                       │
+  │  Token i+1 → Accept  ✓│          │  MTP 1 → Token i+4   │
+  │  Token i+2 → Accept  ✓│          │  MTP 2 → Token i+5   │
+  │  Token i+3 → Reject  ✗│          │  MTP 3 → Token i+6   │
+  │  Token i+4 → Abandoned│          │                       │
+  └──────────────────────┘          └──────────────────────┘
+          ↓                                   ↓
+    接受 i+1, i+2                      生成新的 Draft 序列
+    从 i+3 重新开始                    (i+4, i+5, i+6)
+```
+
+**与 MHA（Multi-Head Attention）的区分**：
+
+MTP 的 "multi-head" 是指模型输出端有多个预测头（prediction heads），每个 head 负责预测未来不同位置的 token——与注意力机制中的多头（MHA）是完全不同的概念。
+
+**关键设计**：
+
+- **Draft 复用**：MTP 生成的草稿序列可以直接用于下一轮的 Verify 阶段，避免额外 draft model 的加载开销
+- **权重共享 vs 独立**：MTP 的各层预测头可以共享权重（减少参数）或独立权重（更强表达能力），不同模型有不同的选择
+- **密度模式**：MTP 默认对所有 token 做多步预测（dense），但也可以稀疏化——仅对特定 token 开启 MTP 以节省计算
+
+**代表实现**：
+
+| 模型 | MTP 步数 | 特点 |
+|------|---------|------|
+| **MiMo-V2** | 3 步 | SWA + GQA + MTP，逐步预测 |
+| **DeepSeek-V3** | 1 步 | 单步 MTP，配合 DSA 稀疏注意力 |
+| **Glam** | 3-4 步 | Google 的多步预测变体 |
+
+**与投机解码的关系**：
+
+MTP 和投机解码（Speculative Decoding）是互补的：
+- **投机解码**：推理时的加速技巧，需要额外的 draft model 或 head
+- **MTP**：训练时的架构设计，让模型本身具备多步预测能力
+- **结合使用**：MTP 训练出的多步预测头可以直接作为投机解码的 draft source，无需额外模型加载，减少显存开销
+
+（参考：MiMo-V2-Flash Technical Report [2601.02780]；DeepSeek-V3 Technical Report [2412.19437]）
+
+<p align="center"><img src="assets/mtp-workflow.jpg" alt="MTP Workflow" style="max-width:100%"></p>
+<p align="center"><em>图：MTP 工作流程 — Verify 阶段验证候选 token（Accept/Reject/Abandoned），Generate 阶段生成新 Draft 序列</em></p>
+
 #### Self-Speculative Decoding（arXiv:2307.14111）
 
 使用**同一个模型**的提前退出（Early Exit）作为 draft：Target Model 的浅层输出作为 draft，完整 forward 作为验证。无需额外模型，但受限于同一模型的速度。
